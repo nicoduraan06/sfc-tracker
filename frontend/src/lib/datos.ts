@@ -12,6 +12,22 @@ export type JugadorPlantilla = {
   asistencias: number;
 };
 
+export type Noticia = {
+  id: string;
+  titulo: string;
+  tipo: "lesion" | "fichaje" | "rumor" | "general";
+  fecha: string;
+  fuente: string | null;
+  url: string | null;
+};
+
+export type Baja = {
+  id: string;
+  jugador: string;
+  motivo: string;
+  vuelta: string | null;
+};
+
 // La temporada actual es la que tiene la fecha de inicio más reciente
 async function getTemporadaActualId() {
   const { data } = await supabase
@@ -104,4 +120,32 @@ export async function getPlantilla(): Promise<JugadorPlantilla[]> {
     goles: totales.get(j.id)?.goles ?? 0,
     asistencias: totales.get(j.id)?.asistencias ?? 0,
   }));
+}
+
+export async function getNoticias(limite = 60) {
+  const { data } = await supabase
+    .from("noticias")
+    .select("id, titulo, tipo, fecha, fuente, url")
+    .not("url", "is", null)
+    .order("fecha", { ascending: false })
+    .limit(limite);
+  return (data ?? []) as Noticia[];
+}
+
+export async function getBajas(): Promise<Baja[]> {
+  const { data } = await supabase
+    .from("lesiones")
+    .select("id, motivo, fecha_estimada_vuelta, jugadores(nombre)")
+    .eq("activa", true)
+    .order("fecha_estimada_vuelta", { ascending: true });
+
+  return (data ?? []).map((l) => {
+    const j = Array.isArray(l.jugadores) ? l.jugadores[0] : l.jugadores;
+    return {
+      id: l.id as string,
+      jugador: (j?.nombre as string | undefined) ?? "Jugador",
+      motivo: l.motivo as string,
+      vuelta: l.fecha_estimada_vuelta as string | null,
+    };
+  });
 }

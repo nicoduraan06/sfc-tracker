@@ -9,6 +9,7 @@ const ENLACES = [
   { href: "/", texto: "Inicio" },
   { href: "/plantilla", texto: "Plantilla" },
   { href: "/porra", texto: "Porra" },
+  { href: "/noticias", texto: "Noticias" },
 ];
 
 function Sesion() {
