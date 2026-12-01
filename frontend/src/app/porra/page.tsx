@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { nombreCorto } from "@/lib/equipos";
 import BotonNotificaciones from "@/components/BotonNotificaciones";
 import MiLiga from "@/components/MiLiga";
 import TarjetaPorra, { type MiPorra, type PartidoPorra } from "@/components/TarjetaPorra";
@@ -9,34 +10,67 @@ import Seccion from "@/components/ui/Seccion";
 import { supabase } from "@/lib/supabase";
 import { useUsuario } from "@/lib/useUsuario";
 
-// Próximos partidos con porra abierta (los amistosos no tienen) y las porras
-// que el usuario ya ha hecho en ellos
-async function cargarPartidos(usuarioId: string) {
+// La porra es siempre del siguiente partido oficial (los amistosos no tienen) y
+// el siguiente no se abre hasta que ese termina. Los que llevan más de 6 h sin
+// terminar (aplazados con la fecha antigua) se ignoran, igual que en Supabase.
+async function cargarPorra(usuarioId: string) {
+  const desde = new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString();
   const { data, error } = await supabase
     .from("partidos")
     .select("id, rival, rival_escudo, fecha, competicion, es_local")
-    .eq("estado", "programado")
+    .neq("estado", "finalizado")
     .neq("competicion", "Amistoso")
-    .gt("fecha", new Date().toISOString())
+    .gt("fecha", desde)
     .order("fecha", { ascending: true })
-    .limit(5);
+    .limit(1);
   if (error) throw error;
 
-  const partidos = (data ?? []) as PartidoPorra[];
-  const { data: porras } = await supabase
+  const partido = ((data ?? [])[0] ?? null) as PartidoPorra | null;
+  if (!partido) return { partido, mia: undefined };
+
+  const { data: porra } = await supabase
     .from("porras")
     .select("partido_id, goles_local, goles_visitante")
     .eq("usuario_id", usuarioId)
-    .in("partido_id", partidos.map((p) => p.id));
+    .eq("partido_id", partido.id)
+    .maybeSingle();
+  return { partido, mia: (porra ?? undefined) as MiPorra | undefined };
+}
 
-  const mias = Object.fromEntries(((porras ?? []) as MiPorra[]).map((p) => [p.partido_id, p]));
-  return { partidos, mias };
+// Mientras se juega el partido: tu porra a la vista y aviso de cuándo se abre la siguiente
+function PorraEnJuego({ partido, mia }: { partido: PartidoPorra; mia?: MiPorra }) {
+  const local = nombreCorto(partido.es_local ? "Sevilla FC" : partido.rival);
+  const visitante = nombreCorto(partido.es_local ? partido.rival : "Sevilla FC");
+  return (
+    <div className="tarjeta p-6 text-center">
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-sevilla/10 px-3 py-1 text-xs font-bold text-acento">
+        <span className="size-2 rounded-full bg-sevilla" style={{ animation: "latido 1.2s ease-in-out infinite" }} />
+        Porra cerrada · partido en juego
+      </span>
+      <p className="mt-4 text-lg font-bold">
+        {local} - {visitante}
+      </p>
+      {mia ? (
+        <p className="mt-2 text-sm text-texto-3">
+          Tu porra:{" "}
+          <span className="font-mono text-2xl font-black text-texto">
+            {mia.goles_local}-{mia.goles_visitante}
+          </span>
+        </p>
+      ) : (
+        <p className="mt-2 text-sm text-texto-3">No hiciste porra en este partido.</p>
+      )}
+      <p className="mt-4 text-xs text-texto-4">
+        La porra del siguiente partido se abrirá cuando termine este.
+      </p>
+    </div>
+  );
 }
 
 export default function PorraPage() {
   const usuario = useUsuario();
   const usuarioId = usuario?.id;
-  const [datos, setDatos] = useState<Awaited<ReturnType<typeof cargarPartidos>> | null>(null);
+  const [datos, setDatos] = useState<Awaited<ReturnType<typeof cargarPorra>> | null>(null);
   const [error, setError] = useState(false);
   // Sube cada vez que se guarda una porra, para recargar lo que depende de ella
   const [version, setVersion] = useState(0);
@@ -55,7 +89,7 @@ export default function PorraPage() {
   useEffect(() => {
     if (!usuarioId) return;
     let cancelado = false;
-    cargarPartidos(usuarioId)
+    cargarPorra(usuarioId)
       .then((d) => !cancelado && setDatos(d))
       .catch(() => !cancelado && setError(true));
     return () => {
@@ -63,7 +97,8 @@ export default function PorraPage() {
     };
   }, [usuarioId, version]);
 
-  const pendientes = datos?.partidos.filter((p) => !datos.mias[p.id]).length ?? 0;
+  const partido = datos?.partido ?? null;
+  const abierta = partido !== null && ahora !== null && new Date(partido.fecha).getTime() > ahora;
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 pt-6">
@@ -94,27 +129,34 @@ export default function PorraPage() {
         <>
           <MiLiga usuarioId={usuarioId} version={version} />
 
-          <Seccion titulo={pendientes > 0 ? `Te faltan ${pendientes}` : "Próximos partidos"}>
+          <Seccion titulo={datos?.mia ? "Tu porra" : "Haz tu porra"}>
             <div className="flex flex-col gap-4">
-              {error && <p className="text-acento">No se pudieron cargar los partidos.</p>}
-              {datos === null &&
-                !error &&
-                [0, 1].map((i) => <div key={i} className="tarjeta h-80 animate-pulse" />)}
-              {datos?.partidos.length === 0 && (
+              {error && <p className="text-acento">No se pudo cargar el partido.</p>}
+              {(datos === null || ahora === null) && !error && (
+                <div className="tarjeta h-80 animate-pulse" />
+              )}
+              {datos && ahora !== null && !partido && (
                 <p className="tarjeta p-6 text-center text-texto-3">
-                  No hay partidos abiertos ahora mismo.
+                  No hay partidos próximos con porra.
                 </p>
               )}
-              {datos?.partidos.map((p) => (
+              {partido && abierta && (
                 <TarjetaPorra
-                  key={p.id}
-                  partido={p}
-                  mia={datos.mias[p.id]}
+                  key={partido.id}
+                  partido={partido}
+                  mia={datos?.mia}
                   usuarioId={usuarioId}
                   ahora={ahora}
                   onGuardada={() => setVersion((v) => v + 1)}
                 />
-              ))}
+              )}
+              {partido && ahora !== null && !abierta && (
+                <PorraEnJuego partido={partido} mia={datos?.mia} />
+              )}
+              <p className="px-2 text-center text-xs text-texto-4">
+                Solo se juega la porra del siguiente partido. Puedes cambiarla
+                hasta que empiece.
+              </p>
             </div>
           </Seccion>
 

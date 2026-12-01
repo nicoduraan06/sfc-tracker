@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import RondaProgreso from "@/components/RondaProgreso";
 import Avatar from "@/components/ui/Avatar";
 import { Boton } from "@/components/ui/Boton";
 import { nombreCorto } from "@/lib/equipos";
@@ -11,9 +12,11 @@ import {
   compartirLiga,
   getClasificacionLiga,
   getLiga,
+  getRondaActual,
   salirDeLiga,
   type Liga,
   type Miembro,
+  type Ronda,
 } from "@/lib/ligas";
 import { supabase } from "@/lib/supabase";
 import { useUsuario } from "@/lib/useUsuario";
@@ -91,6 +94,7 @@ export default function LigaPage() {
   const router = useRouter();
   const [liga, setLiga] = useState<Omit<Liga, "miembros"> | null | undefined>(undefined);
   const [ranking, setRanking] = useState<Miembro[]>([]);
+  const [ronda, setRonda] = useState<Ronda | null>(null);
   const [partidos, setPartidos] = useState<PartidoJugado[]>([]);
   const [aviso, setAviso] = useState<string | null>(null);
   const [confirmarSalida, setConfirmarSalida] = useState(false);
@@ -100,10 +104,15 @@ export default function LigaPage() {
     let cancelado = false;
 
     async function cargar() {
-      const [l, r] = await Promise.all([getLiga(id), getClasificacionLiga(id).catch(() => [])]);
+      const [l, r, rd] = await Promise.all([
+        getLiga(id),
+        getClasificacionLiga(id).catch(() => []),
+        getRondaActual(),
+      ]);
       if (cancelado) return;
       setLiga(l);
       setRanking(r);
+      setRonda(rd);
       if (!l) return;
 
       // Porras de los miembros en los últimos partidos ya empezados
@@ -188,13 +197,18 @@ export default function LigaPage() {
         </Link>
         <h1 className="mt-2 text-3xl font-black tracking-tight">{liga?.nombre ?? " "}</h1>
         <p className="mt-1 text-sm text-texto-3">
-          {ranking.length} {ranking.length === 1 ? "miembro" : "miembros"} · Temporada 2026/27
+          {ranking.length} {ranking.length === 1 ? "miembro" : "miembros"}
         </p>
       </div>
 
       {/* Clasificación */}
       <section className="tarjeta overflow-hidden p-4">
         <p className="etiqueta px-1">Clasificación</p>
+        {ronda && (
+          <div className="mt-3 px-1">
+            <RondaProgreso ronda={ronda} />
+          </div>
+        )}
         {ranking.length > 0 && <Podio top={top} yo={usuario?.id} />}
         {resto.length > 0 && (
           <ol className="mt-4 flex flex-col gap-1.5">
@@ -223,6 +237,12 @@ export default function LigaPage() {
           </p>
         )}
       </section>
+
+      <p className="-mt-2 px-2 text-xs leading-relaxed text-texto-4">
+        Cada ronda dura {ronda?.objetivo ?? 5} partidos oficiales. Al acabar, los
+        tres primeros ganan Bilardines y todos vuelven a 0. Quien entra en la
+        liga empieza con 0 puntos.
+      </p>
 
       {/* Invitación */}
       {liga && (

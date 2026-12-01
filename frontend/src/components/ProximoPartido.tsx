@@ -193,7 +193,7 @@ export default function ProximoPartido({ partido }: { partido: Partido }) {
           </p>
         )}
 
-        {!empezado && (
+        {!empezado && partido.competicion !== "Amistoso" && (
           <Link
             href="/porra"
             className="mt-5 flex items-center justify-center gap-2 rounded-full bg-white py-3.5 text-sm font-bold text-sevilla shadow-lg transition-transform active:scale-[0.97]"

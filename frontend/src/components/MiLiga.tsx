@@ -5,7 +5,15 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import Avatar from "@/components/ui/Avatar";
 import { BotonEnlace } from "@/components/ui/Boton";
-import { getClasificacionLiga, getMisLigas, type Liga, type Miembro } from "@/lib/ligas";
+import RondaProgreso from "@/components/RondaProgreso";
+import {
+  getClasificacionLiga,
+  getMisLigas,
+  getRondaActual,
+  type Liga,
+  type Miembro,
+  type Ronda,
+} from "@/lib/ligas";
 
 const CLAVE = "pisalo.liga";
 const MEDALLAS = ["🥇", "🥈", "🥉"];
@@ -16,6 +24,7 @@ export default function MiLiga({ usuarioId, version }: { usuarioId: string; vers
   const [ligas, setLigas] = useState<Liga[] | null>(null);
   const [elegida, setElegida] = useState<string | null>(null);
   const [ranking, setRanking] = useState<Miembro[] | null>(null);
+  const [ronda, setRonda] = useState<Ronda | null>(null);
 
   useEffect(() => {
     let cancelado = false;
@@ -31,6 +40,14 @@ export default function MiLiga({ usuarioId, version }: { usuarioId: string; vers
       cancelado = true;
     };
   }, [usuarioId]);
+
+  useEffect(() => {
+    let cancelado = false;
+    getRondaActual().then((r) => !cancelado && setRonda(r));
+    return () => {
+      cancelado = true;
+    };
+  }, [version]);
 
   useEffect(() => {
     if (!elegida) return;
@@ -114,6 +131,12 @@ export default function MiLiga({ usuarioId, version }: { usuarioId: string; vers
             </div>
           )}
         </div>
+
+        {ronda && (
+          <div className="mt-4">
+            <RondaProgreso ronda={ronda} />
+          </div>
+        )}
 
         <AnimatePresence mode="wait">
           <motion.ol

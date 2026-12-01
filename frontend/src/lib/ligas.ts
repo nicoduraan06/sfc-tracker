@@ -12,6 +12,7 @@ export type Miembro = {
   id: string;
   nombre: string;
   puntos: number;
+  exactos: number;
   posicion: number;
 };
 
@@ -42,32 +43,52 @@ export async function getLiga(id: string) {
   return data as Omit<Liga, "miembros"> | null;
 }
 
-// Clasificación de una liga: los puntos de la porra de la temporada de cada
-// miembro. Con empate a puntos se comparte posición.
+// Clasificación de una liga en la ronda en curso. Solo cuentan los partidos
+// que empezaron después de que cada uno entrara en la liga, así que quien llega
+// nuevo empieza con 0. Con empate a puntos se comparte posición.
 export async function getClasificacionLiga(ligaId: string): Promise<Miembro[]> {
-  const { data, error } = await supabase
-    .from("liga_miembros")
-    .select("usuario_id, usuarios(nombre, puntos_totales_temporada_actual)")
-    .eq("liga_id", ligaId);
+  const { data, error } = await supabase.rpc("clasificacion_liga", { p_liga: ligaId });
   if (error) throw error;
 
-  const filas = (data ?? []).map((m) => {
-    const u = (Array.isArray(m.usuarios) ? m.usuarios[0] : m.usuarios) as {
-      nombre: string;
-      puntos_totales_temporada_actual: number | null;
-    } | null;
-    return {
-      id: m.usuario_id as string,
-      nombre: u?.nombre ?? "?",
-      puntos: u?.puntos_totales_temporada_actual ?? 0,
-    };
-  });
-
+  const filas = ((data ?? []) as { usuario_id: string; nombre: string; puntos: number; exactos: number }[]).map(
+    (f) => ({ id: f.usuario_id, nombre: f.nombre, puntos: Number(f.puntos), exactos: Number(f.exactos) }),
+  );
   filas.sort((a, b) => b.puntos - a.puntos || a.nombre.localeCompare(b.nombre));
   return filas.map((f) => ({
     ...f,
     posicion: 1 + filas.filter((o) => o.puntos > f.puntos).length,
   }));
+}
+
+export type Ronda = {
+  numero: number;
+  jugados: number;
+  objetivo: number;
+};
+
+// Ronda en curso y cuántos de sus partidos oficiales se han jugado ya
+export async function getRondaActual(): Promise<Ronda | null> {
+  const { data } = await supabase
+    .from("rondas")
+    .select("numero, inicio, partidos_objetivo")
+    .is("fin", null)
+    .order("numero", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (!data) return null;
+
+  const { count } = await supabase
+    .from("partidos")
+    .select("id", { count: "exact", head: true })
+    .eq("estado", "finalizado")
+    .neq("competicion", "Amistoso")
+    .gte("fecha", data.inicio);
+
+  return {
+    numero: data.numero,
+    jugados: Math.min(count ?? 0, data.partidos_objetivo),
+    objetivo: data.partidos_objetivo,
+  };
 }
 
 export async function crearLiga(nombre: string) {

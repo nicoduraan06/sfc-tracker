@@ -180,6 +180,9 @@ def sync_avisos() -> dict:
         .data
     )
 
+    # Solo el siguiente partido tiene porra abierta (ver sql/003)
+    abierta = supabase.rpc("partido_porra_abierta").execute().data
+
     enviados = 0
     for p in partidos:
         inicio = _inicio(p)
@@ -204,7 +207,7 @@ def sync_avisos() -> dict:
         if p["estado"] == "programado" and hora_confirmada:
             if 0 < minutos <= 75:
                 enviados += _aviso_proximo(p, minutos, todos, con_porra, sin_porra)
-            elif 75 < minutos <= 26 * 60 and p.get("competicion") != AMISTOSO:
+            elif 75 < minutos <= 26 * 60 and p["id"] == abierta:
                 enviados += _aviso_porra_abierta(p, inicio, sin_porra)
         elif (
             p["estado"] == "finalizado"
