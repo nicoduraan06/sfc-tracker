@@ -1,3 +1,10 @@
+"use client";
+
+import { AnimatePresence, motion } from "motion/react";
+import { useState } from "react";
+import Escudo from "@/components/Escudo";
+import { nombreCorto, zonaTabla } from "@/lib/equipos";
+
 export type FilaClasificacion = {
   equipo: string;
   posicion: number;
@@ -12,16 +19,6 @@ export type FilaClasificacion = {
 
 const EQUIPO_PROPIO = "Sevilla FC";
 
-// Las plazas europeas cambian según la temporada (Copa, coeficiente UEFA...),
-// por eso viven aquí, fáciles de ajustar.
-function zona(posicion: number) {
-  if (posicion <= 4) return "border-l-blue-500";
-  if (posicion <= 6) return "border-l-orange-500";
-  if (posicion === 7) return "border-l-green-500";
-  if (posicion >= 18) return "border-l-red-600";
-  return "border-l-transparent";
-}
-
 const LEYENDA = [
   { color: "bg-blue-500", texto: "Champions" },
   { color: "bg-orange-500", texto: "Europa League" },
@@ -29,6 +26,45 @@ const LEYENDA = [
   { color: "bg-red-600", texto: "Descenso" },
 ];
 
+function Fila({ f, indice }: { f: FilaClasificacion; indice: number }) {
+  const propio = f.equipo === EQUIPO_PROPIO;
+  const dg = f.goles_favor - f.goles_contra;
+  const zona = zonaTabla(f.posicion);
+
+  return (
+    <motion.li
+      layout
+      initial={{ opacity: 0, x: -12 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, height: 0 }}
+      transition={{ duration: 0.35, delay: Math.min(indice, 10) * 0.025, ease: [0.22, 1, 0.36, 1] }}
+      className={`relative flex items-center gap-3 px-4 py-2.5 text-sm ${
+        propio
+          ? "my-1 rounded-2xl bg-gradient-to-r from-sevilla to-sevilla-oscuro font-semibold text-white shadow-lg shadow-sevilla/25"
+          : ""
+      }`}
+    >
+      <span
+        className={`absolute inset-y-2 left-0 w-1 rounded-full ${zona && !propio ? zona.color : ""}`}
+      />
+      <span className={`w-5 text-center tabular-nums ${propio ? "" : "text-texto-3"}`}>
+        {f.posicion}
+      </span>
+      <Escudo equipo={f.equipo} tamano={22} />
+      <span className="min-w-0 flex-1 truncate">{nombreCorto(f.equipo)}</span>
+      <span className={`w-6 text-center tabular-nums ${propio ? "text-white/80" : "text-texto-3"}`}>
+        {f.partidos_jugados}
+      </span>
+      <span className={`w-8 text-center tabular-nums ${propio ? "text-white/80" : "text-texto-3"}`}>
+        {dg > 0 ? `+${dg}` : dg}
+      </span>
+      <span className="w-7 text-right font-bold tabular-nums">{f.puntos}</span>
+    </motion.li>
+  );
+}
+
+// Por defecto se ve solo la zona de la tabla alrededor del Sevilla; con el
+// botón se despliega entera.
 export default function TablaClasificacion({
   filas,
   jornada,
@@ -36,73 +72,55 @@ export default function TablaClasificacion({
   filas: FilaClasificacion[];
   jornada: number;
 }) {
+  const [completa, setCompleta] = useState(false);
+
+  const i = Math.max(0, filas.findIndex((f) => f.equipo === EQUIPO_PROPIO));
+  const desde = Math.max(0, Math.min(i - 2, filas.length - 5));
+  const visibles = completa ? filas : filas.slice(desde, desde + 5);
+
   return (
-    <section className="w-full max-w-2xl rounded-2xl border border-borde bg-superficie p-4 shadow-xl sm:p-6">
-      <div className="flex items-baseline justify-between">
-        <h2 className="text-xs font-semibold uppercase tracking-widest text-acento">
-          Clasificación · LaLiga
-        </h2>
-        <span className="text-xs text-texto-4">Jornada {jornada}</span>
+    <div className="tarjeta p-2">
+      <div className="flex items-center gap-3 px-4 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wider text-texto-4">
+        <span className="w-5 text-center">#</span>
+        <span className="flex-1">Jornada {jornada}</span>
+        <span className="w-6 text-center">PJ</span>
+        <span className="w-8 text-center">DG</span>
+        <span className="w-7 text-right">Pts</span>
       </div>
 
-      <div className="mt-4 overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="text-xs uppercase text-texto-4">
-              <th className="py-2 pl-3 text-left font-medium">#</th>
-              <th className="py-2 text-left font-medium">Equipo</th>
-              <th className="py-2 text-center font-medium">PJ</th>
-              <th className="hidden py-2 text-center font-medium sm:table-cell">G</th>
-              <th className="hidden py-2 text-center font-medium sm:table-cell">E</th>
-              <th className="hidden py-2 text-center font-medium sm:table-cell">P</th>
-              <th className="hidden py-2 text-center font-medium sm:table-cell">GF</th>
-              <th className="hidden py-2 text-center font-medium sm:table-cell">GC</th>
-              <th className="py-2 text-center font-medium">DG</th>
-              <th className="py-2 pr-3 text-center font-medium">Pts</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filas.map((f) => {
-              const propio = f.equipo === EQUIPO_PROPIO;
-              const dg = f.goles_favor - f.goles_contra;
-              return (
-                <tr
-                  key={f.equipo}
-                  className={
-                    propio
-                      ? "bg-red-500/15 font-semibold text-texto"
-                      : "text-texto-2"
-                  }
-                >
-                  <td className={`border-l-4 py-2 pl-3 ${zona(f.posicion)}`}>
-                    {f.posicion}
-                  </td>
-                  <td className="py-2">{f.equipo}</td>
-                  <td className="py-2 text-center">{f.partidos_jugados}</td>
-                  <td className="hidden py-2 text-center sm:table-cell">{f.ganados}</td>
-                  <td className="hidden py-2 text-center sm:table-cell">{f.empatados}</td>
-                  <td className="hidden py-2 text-center sm:table-cell">{f.perdidos}</td>
-                  <td className="hidden py-2 text-center sm:table-cell">{f.goles_favor}</td>
-                  <td className="hidden py-2 text-center sm:table-cell">{f.goles_contra}</td>
-                  <td className="py-2 text-center">{dg > 0 ? `+${dg}` : dg}</td>
-                  <td className="py-2 pr-3 text-center font-bold text-texto">
-                    {f.puntos}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-
-      <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-texto-3">
-        {LEYENDA.map((l) => (
-          <li key={l.texto} className="flex items-center gap-1.5">
-            <span className={`inline-block size-2.5 rounded-full ${l.color}`} />
-            {l.texto}
-          </li>
-        ))}
+      <ul>
+        <AnimatePresence initial={false}>
+          {visibles.map((f, n) => (
+            <Fila key={f.equipo} f={f} indice={completa ? n : 0} />
+          ))}
+        </AnimatePresence>
       </ul>
-    </section>
+
+      <AnimatePresence>
+        {completa && (
+          <motion.ul
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="flex flex-wrap gap-x-4 gap-y-1 px-4 pt-3 text-xs text-texto-3"
+          >
+            {LEYENDA.map((l) => (
+              <li key={l.texto} className="flex items-center gap-1.5">
+                <span className={`inline-block size-2 rounded-full ${l.color}`} />
+                {l.texto}
+              </li>
+            ))}
+          </motion.ul>
+        )}
+      </AnimatePresence>
+
+      <button
+        type="button"
+        onClick={() => setCompleta((c) => !c)}
+        className="mt-2 w-full rounded-2xl bg-superficie-2 py-3 text-sm font-semibold transition-transform active:scale-[0.98]"
+      >
+        {completa ? "Ver menos" : "Ver tabla completa"}
+      </button>
+    </div>
   );
 }

@@ -1,90 +1,79 @@
-import Link from "next/link";
 import Bajas from "@/components/Bajas";
 import ProximoPartido from "@/components/ProximoPartido";
 import Racha from "@/components/Racha";
+import Resumen from "@/components/Resumen";
+import Saludo from "@/components/Saludo";
 import TablaClasificacion from "@/components/TablaClasificacion";
+import UltimaHora from "@/components/UltimaHora";
+import Seccion from "@/components/ui/Seccion";
 import {
   getBajas,
   getClasificacion,
   getNoticias,
   getProximoPartido,
   getUltimosResultados,
-  type Noticia,
 } from "@/lib/datos";
 
 // La página se regenera como mucho cada 60 segundos
 export const revalidate = 60;
 
-const formato = new Intl.DateTimeFormat("es-ES", {
-  day: "numeric",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "Europe/Madrid",
-});
-
-function UltimaHora({ noticias }: { noticias: Noticia[] }) {
-  if (noticias.length === 0) return null;
-
-  return (
-    <section className="w-full max-w-2xl rounded-2xl border border-borde bg-superficie p-6 shadow-xl">
-      <div className="flex items-baseline justify-between">
-        <h2 className="text-xs font-semibold uppercase tracking-widest text-acento">
-          Última hora
-        </h2>
-        <Link href="/noticias" className="text-xs text-acento-2 hover:underline">
-          Ver todas →
-        </Link>
-      </div>
-      <ul className="mt-4 divide-y divide-borde-suave text-sm">
-        {noticias.map((n) => (
-          <li key={n.id} className="py-2">
-            <a
-              href={n.url ?? "#"}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-medium transition-colors hover:text-acento-2"
-            >
-              {n.titulo}
-            </a>
-            <p className="mt-0.5 text-xs text-texto-4">
-              {n.fuente} · {formato.format(new Date(n.fecha))}
-            </p>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
+// Orden de la portada: lo más inmediato arriba (el partido y la porra), luego
+// cómo va el equipo, quién no está, qué se cuenta y, al final, la tabla.
 export default async function Home() {
   const [partido, bajas, noticias, resultados, clasificacion] = await Promise.all([
     getProximoPartido(),
     getBajas(),
-    getNoticias(3),
-    getUltimosResultados(),
+    getNoticias(8),
+    getUltimosResultados(8),
     getClasificacion(),
   ]);
 
+  const sevilla = clasificacion?.filas.find((f) => f.equipo === "Sevilla FC");
+
   return (
-    <main className="flex flex-col items-center gap-6 px-4 py-8">
-      {partido ? (
-        <ProximoPartido partido={partido} />
-      ) : (
-        <p className="text-texto-3">No hay partidos próximos.</p>
+    <main className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 pt-5">
+      <div className="flex flex-col gap-4">
+        <Saludo />
+        {partido ? (
+          <ProximoPartido partido={partido} />
+        ) : (
+          <div className="tarjeta p-6 text-center text-texto-3">
+            No hay partidos próximos.
+          </div>
+        )}
+      </div>
+
+      {sevilla && (
+        <Seccion titulo="Cómo va el Sevilla">
+          <Resumen
+            posicion={sevilla.posicion}
+            puntos={sevilla.puntos}
+            jugados={sevilla.partidos_jugados}
+            resultados={resultados}
+          />
+        </Seccion>
       )}
 
-      <Bajas bajas={bajas} />
+      {resultados.length > 0 && (
+        <Seccion titulo="Últimos partidos">
+          <Racha resultados={resultados} />
+        </Seccion>
+      )}
 
-      <UltimaHora noticias={noticias} />
+      <Seccion titulo="Enfermería">
+        <Bajas bajas={bajas} />
+      </Seccion>
 
-      <Racha resultados={resultados} />
+      {noticias.length > 0 && (
+        <Seccion titulo="Última hora" enlace={{ href: "/noticias", texto: "Ver todas" }}>
+          <UltimaHora noticias={noticias} />
+        </Seccion>
+      )}
 
       {clasificacion && (
-        <TablaClasificacion
-          filas={clasificacion.filas}
-          jornada={clasificacion.jornada}
-        />
+        <Seccion titulo="Clasificación">
+          <TablaClasificacion filas={clasificacion.filas} jornada={clasificacion.jornada} />
+        </Seccion>
       )}
     </main>
   );

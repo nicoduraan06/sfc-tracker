@@ -1,29 +1,73 @@
 "use client";
 
+import { AnimatePresence, motion } from "motion/react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useUsuario } from "@/lib/useUsuario";
 
+const muelle = { type: "spring", stiffness: 500, damping: 38 } as const;
+
+// Iconos de la barra inferior (trazo de 1.8 px, estilo iOS)
+const ICONOS = {
+  inicio: (
+    <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />
+  ),
+  plantilla: (
+    <>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5" />
+      <circle cx="17" cy="9" r="2.5" />
+      <path d="M17 14.5c2.2 0 3.9 1.4 4.5 4" />
+    </>
+  ),
+  porra: (
+    <>
+      <path d="M7 4h10v5a5 5 0 0 1-10 0z" />
+      <path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v3M8 21h8M9 17h6v4H9z" />
+    </>
+  ),
+  noticias: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2.5" />
+      <path d="M7 9h10M7 13h10M7 17h6" />
+    </>
+  ),
+};
+
 const ENLACES = [
-  { href: "/", texto: "Inicio" },
-  { href: "/plantilla", texto: "Plantilla" },
-  { href: "/porra", texto: "Porra" },
-  { href: "/noticias", texto: "Noticias" },
+  { href: "/", texto: "Inicio", icono: ICONOS.inicio },
+  { href: "/plantilla", texto: "Plantilla", icono: ICONOS.plantilla },
+  { href: "/porra", texto: "Porra", icono: ICONOS.porra },
+  { href: "/noticias", texto: "Noticias", icono: ICONOS.noticias },
 ];
 
 function Sesion() {
   const usuario = useUsuario();
   const router = useRouter();
+  const [abierto, setAbierto] = useState(false);
+  const caja = useRef<HTMLDivElement>(null);
+
+  // Cerrar el menú al tocar fuera
+  useEffect(() => {
+    if (!abierto) return;
+    const fuera = (e: PointerEvent) => {
+      if (!caja.current?.contains(e.target as Node)) setAbierto(false);
+    };
+    document.addEventListener("pointerdown", fuera);
+    return () => document.removeEventListener("pointerdown", fuera);
+  }, [abierto]);
 
   // Mientras se comprueba la sesión reservamos el hueco para que nada salte
-  if (usuario === undefined) return <span className="h-8 w-16" />;
+  if (usuario === undefined) return <span className="size-9" />;
 
   if (usuario === null) {
     return (
       <Link
         href="/login"
-        className="rounded-lg bg-red-600 text-white px-3 py-1.5 text-sm font-medium transition-colors hover:bg-red-500"
+        className="rounded-full bg-sevilla px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-sevilla/30 transition-transform active:scale-95"
       >
         Entrar
       </Link>
@@ -32,60 +76,124 @@ function Sesion() {
 
   const nombre =
     (usuario.user_metadata?.nombre as string | undefined) ||
-    usuario.email?.split("@")[0];
+    usuario.email?.split("@")[0] ||
+    "?";
 
   async function salir() {
+    setAbierto(false);
     await supabase.auth.signOut();
     router.push("/");
   }
 
   return (
-    <div className="flex items-center gap-3 text-sm">
-      <span className="max-w-28 truncate text-texto-2">{nombre}</span>
+    <div ref={caja} className="relative">
       <button
         type="button"
-        onClick={salir}
-        className="text-texto-3 transition-colors hover:text-texto"
+        onClick={() => setAbierto((a) => !a)}
+        aria-label="Tu cuenta"
+        aria-expanded={abierto}
+        className="flex size-9 items-center justify-center rounded-full bg-gradient-to-br from-sevilla to-sevilla-oscuro text-sm font-bold text-white shadow-md transition-transform active:scale-90"
       >
-        Salir
+        {nombre[0].toUpperCase()}
       </button>
+
+      <AnimatePresence>
+        {abierto && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9, y: -6 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.9, y: -6 }}
+            transition={muelle}
+            style={{ transformOrigin: "top right" }}
+            className="cristal absolute right-0 top-11 w-48 rounded-2xl p-2 shadow-xl"
+          >
+            <p className="truncate px-3 py-2 text-sm font-semibold">{nombre}</p>
+            <button
+              type="button"
+              onClick={salir}
+              className="w-full rounded-xl px-3 py-2 text-left text-sm text-acento transition-colors hover:bg-superficie-2"
+            >
+              Cerrar sesión
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
 
-export default function Navegacion() {
+function BarraInferior() {
   const pathname = usePathname();
 
   return (
-    <header className="border-b border-borde bg-fondo">
-      <nav className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
-        <Link href="/" className="text-lg font-bold tracking-tight">
-          PÍSALO
-        </Link>
-
-        <ul className="order-last flex w-full gap-1 text-sm sm:order-none sm:w-auto">
-          {ENLACES.map((e) => {
-            const activo =
-              e.href === "/" ? pathname === "/" : pathname.startsWith(e.href);
-            return (
-              <li key={e.href}>
-                <Link
-                  href={e.href}
-                  className={`rounded-lg px-3 py-1.5 transition-colors ${
-                    activo
-                      ? "bg-red-500/15 text-texto"
-                      : "text-texto-3 hover:text-texto"
-                  }`}
+    <nav
+      aria-label="Secciones"
+      className="fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[max(env(safe-area-inset-bottom),12px)]"
+    >
+      <ul className="cristal flex w-full max-w-md items-center justify-between rounded-full p-1.5 shadow-2xl shadow-black/20">
+        {ENLACES.map((e) => {
+          const activo =
+            e.href === "/" ? pathname === "/" : pathname.startsWith(e.href);
+          return (
+            <li key={e.href} className="flex-1">
+              <Link
+                href={e.href}
+                aria-current={activo ? "page" : undefined}
+                className={`relative flex flex-col items-center gap-0.5 rounded-full py-2 text-[10px] font-semibold transition-colors active:scale-95 ${
+                  activo ? "text-white" : "text-texto-3"
+                }`}
+              >
+                {activo && (
+                  <motion.span
+                    layoutId="pestana-activa"
+                    transition={muelle}
+                    className="absolute inset-0 rounded-full bg-gradient-to-b from-sevilla to-sevilla-oscuro shadow-lg shadow-sevilla/40"
+                  />
+                )}
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="relative size-[22px]"
+                  aria-hidden
                 >
-                  {e.texto}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+                  {e.icono}
+                </svg>
+                <span className="relative">{e.texto}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
 
-        <Sesion />
-      </nav>
-    </header>
+export default function Navegacion() {
+  return (
+    <>
+      <header className="sticky top-0 z-40 pt-[env(safe-area-inset-top)]">
+        <div className="cristal mx-auto flex max-w-2xl items-center justify-between border-x-0 border-t-0 px-4 py-2.5 sm:mt-2 sm:rounded-full sm:border">
+          <Link href="/" className="flex items-center gap-2.5 active:scale-95">
+            <Image
+              src="/icons/icon-192.png"
+              alt=""
+              width={34}
+              height={34}
+              className="rounded-[10px] shadow-md"
+              priority
+            />
+            <span className="text-xl font-black italic tracking-tight">
+              PÍSALO
+            </span>
+          </Link>
+          <Sesion />
+        </div>
+      </header>
+      <BarraInferior />
+    </>
   );
 }

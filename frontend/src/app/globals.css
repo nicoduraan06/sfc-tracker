@@ -58,4 +58,93 @@
   --color-exito: var(--exito);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --color-sevilla: #d70f1d;
+  --color-sevilla-oscuro: #7a0811;
+  --ease-suave: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+  scroll-behavior: smooth;
+}
+
+body {
+  /* Brillo rojo muy suave arriba, como un foco de estadio */
+  background-image: radial-gradient(
+    120% 60% at 50% -10%,
+    rgb(215 15 29 / 0.12),
+    transparent 60%
+  );
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+/* Tarjeta base de toda la app */
+@utility tarjeta {
+  border-radius: 1.75rem;
+  background-color: var(--superficie);
+  border: 1px solid var(--borde);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.04),
+    0 12px 32px -12px rgb(0 0 0 / 0.12);
+}
+
+/* Cristal esmerilado para barras flotantes */
+@utility cristal {
+  background-color: color-mix(in srgb, var(--superficie) 72%, transparent);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border: 1px solid var(--borde);
+}
+
+/* Título pequeño de cada sección */
+@utility etiqueta {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--texto-4);
+}
+
+/* Carrusel horizontal que encaja tarjeta a tarjeta, sin barra visible */
+@utility carrusel {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+  & > * {
+    scroll-snap-align: start;
+    flex-shrink: 0;
+  }
+}
+
+@keyframes latido {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.4;
+    transform: scale(0.8);
+  }
+}
+
+@keyframes brillo {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }

@@ -81,7 +81,7 @@ export default function InstalarApp() {
 
   return (
     <div className="mx-auto mt-4 w-full max-w-2xl px-4">
-      <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-sm">
+      <div className="tarjeta border-sevilla/30 p-4 text-sm">
         <div className="flex items-start justify-between gap-3">
           <p className="font-medium">Instala PÍSALO en tu móvil</p>
           <button
@@ -102,7 +102,7 @@ export default function InstalarApp() {
             <button
               type="button"
               onClick={instalar}
-              className="mt-3 rounded-lg bg-red-600 text-white px-3 py-1.5 font-medium transition-colors hover:bg-red-500"
+              className="mt-3 rounded-full bg-sevilla px-4 py-2 font-semibold text-white transition-transform active:scale-95"
             >
               Instalar
             </button>

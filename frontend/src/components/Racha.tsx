@@ -1,3 +1,6 @@
+import Escudo from "@/components/Escudo";
+import { nombreCompeticion, nombreCorto } from "@/lib/equipos";
+
 export type ResultadoPartido = {
   id: string;
   rival: string;
@@ -8,28 +11,25 @@ export type ResultadoPartido = {
   goles_rival: number;
 };
 
-type Letra = "G" | "E" | "P";
+export type Letra = "G" | "E" | "P";
 
-function letraDe(r: ResultadoPartido): Letra {
+export function letraDe(r: ResultadoPartido): Letra {
   if (r.goles_sevilla > r.goles_rival) return "G";
   if (r.goles_sevilla < r.goles_rival) return "P";
   return "E";
 }
 
-const ESTILOS: Record<Letra, string> = {
-  G: "bg-green-600",
-  E: "bg-neutral-500",
-  P: "bg-red-600",
+export const COLOR_LETRA: Record<Letra, string> = {
+  G: "bg-emerald-500",
+  E: "bg-zinc-400 dark:bg-zinc-500",
+  P: "bg-sevilla",
 };
 
-// "Sevilla FC 2-1 Rival", respetando quién jugó de local
-function lineaResultado(r: ResultadoPartido) {
-  const local = r.es_local ? "Sevilla FC" : r.rival;
-  const visitante = r.es_local ? r.rival : "Sevilla FC";
-  const golesLocal = r.es_local ? r.goles_sevilla : r.goles_rival;
-  const golesVisitante = r.es_local ? r.goles_rival : r.goles_sevilla;
-  return `${local} ${golesLocal}-${golesVisitante} ${visitante}`;
-}
+const TEXTO_LETRA: Record<Letra, string> = {
+  G: "Victoria",
+  E: "Empate",
+  P: "Derrota",
+};
 
 const formatoFecha = new Intl.DateTimeFormat("es-ES", {
   day: "numeric",
@@ -37,46 +37,48 @@ const formatoFecha = new Intl.DateTimeFormat("es-ES", {
   timeZone: "Europe/Madrid",
 });
 
+// Últimos resultados en tarjetas que se deslizan con el dedo
 export default function Racha({ resultados }: { resultados: ResultadoPartido[] }) {
   if (resultados.length === 0) return null;
 
-  // De más antiguo a más reciente, para que el último resultado quede a la derecha
-  const cronologico = [...resultados].reverse();
-
   return (
-    <section className="w-full max-w-2xl rounded-2xl border border-borde bg-superficie p-6 shadow-xl">
-      <div className="flex items-baseline justify-between">
-        <h2 className="text-xs font-semibold uppercase tracking-widest text-acento">
-          Racha reciente
-        </h2>
-        <span className="text-xs text-texto-4">Último resultado a la derecha</span>
-      </div>
+    <ul className="carrusel -mx-4 gap-3 px-4 pb-2 [scroll-padding-inline:1rem]">
+      {resultados.map((r) => {
+        const letra = letraDe(r);
+        const local = r.es_local ? "Sevilla FC" : r.rival;
+        const visitante = r.es_local ? r.rival : "Sevilla FC";
+        const golesLocal = r.es_local ? r.goles_sevilla : r.goles_rival;
+        const golesVisitante = r.es_local ? r.goles_rival : r.goles_sevilla;
 
-      <div className="mt-4 flex justify-center gap-3">
-        {cronologico.map((r) => {
-          const letra = letraDe(r);
-          return (
-            <span
-              key={r.id}
-              title={lineaResultado(r)}
-              className={`flex size-10 items-center justify-center rounded-full text-sm font-bold text-white ${ESTILOS[letra]}`}
-            >
-              {letra}
-            </span>
-          );
-        })}
-      </div>
+        return (
+          <li key={r.id} className="tarjeta w-44 p-4">
+            <div className="flex items-center justify-between">
+              <span
+                className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white ${COLOR_LETRA[letra]}`}
+              >
+                {TEXTO_LETRA[letra]}
+              </span>
+              <span className="text-[11px] font-medium text-texto-4">
+                {formatoFecha.format(new Date(r.fecha))}
+              </span>
+            </div>
 
-      <ul className="mt-5 divide-y divide-borde-suave text-sm">
-        {resultados.map((r) => (
-          <li key={r.id} className="flex items-center gap-3 py-2">
-            <span className="w-14 shrink-0 text-texto-4">
-              {formatoFecha.format(new Date(r.fecha))}
-            </span>
-            <span className="text-texto-2">{lineaResultado(r)}</span>
+            <div className="mt-4 flex items-center justify-between">
+              <Escudo equipo={local} tamano={34} />
+              <span className="text-2xl font-black tabular-nums tracking-tight">
+                {golesLocal}
+                <span className="mx-1 text-texto-4">-</span>
+                {golesVisitante}
+              </span>
+              <Escudo equipo={visitante} tamano={34} />
+            </div>
+
+            <p className="mt-3 truncate text-center text-xs font-medium text-texto-3">
+              {r.es_local ? "vs" : "en"} {nombreCorto(r.rival)} · {nombreCompeticion(r.competicion)}
+            </p>
           </li>
-        ))}
-      </ul>
-    </section>
+        );
+      })}
+    </ul>
   );
 }

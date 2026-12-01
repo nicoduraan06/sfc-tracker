@@ -1,6 +1,10 @@
 "use client";
 
+import { AnimatePresence, motion } from "motion/react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
+import Escudo from "@/components/Escudo";
+import { nombreCompeticion, nombreCorto } from "@/lib/equipos";
 
 export type Partido = {
   id: string;
@@ -12,6 +16,42 @@ export type Partido = {
 };
 
 const dosDigitos = (n: number) => String(n).padStart(2, "0");
+
+// Un dígito que, al cambiar, cae y deja paso al nuevo como un marcador
+function Digito({ valor }: { valor: string }) {
+  return (
+    <span className="relative inline-flex h-[1.1em] w-[0.62em] justify-center overflow-hidden">
+      <AnimatePresence mode="popLayout" initial={false}>
+        <motion.span
+          key={valor}
+          initial={{ y: "-100%", opacity: 0 }}
+          animate={{ y: "0%", opacity: 1 }}
+          exit={{ y: "100%", opacity: 0 }}
+          transition={{ type: "spring", stiffness: 400, damping: 30 }}
+          className="absolute"
+        >
+          {valor}
+        </motion.span>
+      </AnimatePresence>
+    </span>
+  );
+}
+
+function Equipo({ nombre }: { nombre: string }) {
+  return (
+    <div className="flex flex-1 flex-col items-center gap-3 text-center">
+      <motion.div
+        initial={{ scale: 0.6, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ type: "spring", stiffness: 260, damping: 18, delay: 0.15 }}
+        className="flex size-20 items-center justify-center rounded-[1.6rem] bg-white shadow-xl shadow-black/25"
+      >
+        <Escudo equipo={nombre} tamano={52} />
+      </motion.div>
+      <span className="text-base leading-tight font-bold">{nombreCorto(nombre)}</span>
+    </div>
+  );
+}
 
 export default function ProximoPartido({ partido }: { partido: Partido }) {
   // Hasta que el componente está en el navegador no hay "ahora" (null): así el
@@ -31,6 +71,7 @@ export default function ProximoPartido({ partido }: { partido: Partido }) {
   const fecha = new Date(partido.fecha);
   const ms = ahora === null ? null : fecha.getTime() - ahora;
   const empezado = ms !== null && ms <= 0;
+  const enDirecto = partido.estado === "en_directo";
 
   // La API manda 00:00 UTC cuando la liga aún no ha fijado la hora
   const horaPorConfirmar =
@@ -54,60 +95,113 @@ export default function ProximoPartido({ partido }: { partido: Partido }) {
 
   const segundos = ms === null ? null : Math.max(0, Math.floor(ms / 1000));
   const unidades = [
-    {
-      etiqueta: "días",
-      valor: segundos === null ? null : Math.floor(segundos / 86400),
-    },
-    {
-      etiqueta: "horas",
-      valor: segundos === null ? null : Math.floor((segundos % 86400) / 3600),
-    },
-    {
-      etiqueta: "min",
-      valor: segundos === null ? null : Math.floor((segundos % 3600) / 60),
-    },
+    { etiqueta: "días", valor: segundos === null ? null : Math.floor(segundos / 86400) },
+    { etiqueta: "horas", valor: segundos === null ? null : Math.floor((segundos % 86400) / 3600) },
+    { etiqueta: "min", valor: segundos === null ? null : Math.floor((segundos % 3600) / 60) },
     { etiqueta: "seg", valor: segundos === null ? null : segundos % 60 },
   ];
 
   return (
-    <section className="w-full max-w-2xl rounded-2xl border border-borde bg-superficie p-6 shadow-xl">
-      <p className="text-xs font-semibold uppercase tracking-widest text-acento">
-        Próximo partido · {partido.competicion}
-      </p>
-
-      <div className="mt-4 flex items-center justify-center gap-4 text-center text-xl font-bold sm:text-3xl">
-        <span className="flex-1 text-right">{local}</span>
-        <span className="text-sm font-medium text-texto-4">vs</span>
-        <span className="flex-1 text-left">{visitante}</span>
+    <motion.section
+      initial={{ opacity: 0, scale: 0.96 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+      className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#ef1b2a] via-sevilla to-sevilla-oscuro p-6 text-white shadow-2xl shadow-sevilla/30"
+    >
+      {/* Rayas diagonales muy suaves, guiño a la camiseta */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 opacity-[0.07]"
+        style={{
+          backgroundImage:
+            "repeating-linear-gradient(115deg, #fff 0 14px, transparent 14px 44px)",
+        }}
+      />
+      {/* Destello de luz que cruza la tarjeta de vez en cuando */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div
+          className="absolute inset-y-0 w-full bg-gradient-to-r from-transparent via-white/15 to-transparent"
+          style={{ animation: "brillo 6s var(--ease-suave) infinite 1.5s" }}
+        />
       </div>
+      <div aria-hidden className="pointer-events-none absolute -right-16 -top-20 size-56 rounded-full bg-white/10 blur-3xl" />
 
-      <p className="mt-3 text-center text-sm text-texto-3 first-letter:uppercase">
-        {dia}
-        {horaPorConfirmar ? " · hora por confirmar" : ` · ${hora}`}
-      </p>
-
-      {!horaPorConfirmar && (
-        <div className="mt-6">
-          {empezado ? (
-            <p className="text-center text-lg font-semibold text-acento">
-              {partido.estado === "en_directo" ? "¡En juego!" : "Ya ha comenzado"}
-            </p>
+      <div className="relative">
+        <div className="flex items-center justify-between gap-2">
+          <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold backdrop-blur">
+            {nombreCompeticion(partido.competicion)}
+          </span>
+          {enDirecto ? (
+            <span className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-bold text-sevilla">
+              <span
+                className="size-2 rounded-full bg-sevilla"
+                style={{ animation: "latido 1.2s ease-in-out infinite" }}
+              />
+              EN DIRECTO
+            </span>
           ) : (
-            <div className="grid grid-cols-4 gap-3 text-center">
-              {unidades.map((u) => (
-                <div key={u.etiqueta} className="rounded-xl bg-superficie-2 py-3">
-                  <p className="text-2xl font-bold tabular-nums sm:text-3xl">
-                    {u.valor === null ? "--" : dosDigitos(u.valor)}
-                  </p>
-                  <p className="text-xs uppercase tracking-wide text-texto-3">
-                    {u.etiqueta}
-                  </p>
-                </div>
-              ))}
-            </div>
+            <span className="text-xs font-medium text-white/75">Próximo partido</span>
           )}
         </div>
-      )}
-    </section>
+
+        <div className="mt-6 flex items-start justify-between gap-2">
+          <Equipo nombre={local} />
+          <div className="flex flex-col items-center pt-5">
+            <span className="text-2xl font-black tabular-nums">
+              {horaPorConfirmar ? "VS" : hora}
+            </span>
+            <span className="mt-1 text-[11px] font-medium uppercase tracking-wider text-white/70">
+              {partido.es_local ? "En casa" : "Fuera"}
+            </span>
+          </div>
+          <Equipo nombre={visitante} />
+        </div>
+
+        <p className="mt-5 text-center text-sm font-medium text-white/85 first-letter:uppercase">
+          {dia}
+          {horaPorConfirmar && " · hora por confirmar"}
+        </p>
+
+        {!horaPorConfirmar && !empezado && (
+          <div className="mt-5 grid grid-cols-4 gap-2">
+            {unidades.map((u) => (
+              <div
+                key={u.etiqueta}
+                className="rounded-2xl bg-black/20 py-3 text-center ring-1 ring-white/10 backdrop-blur-sm"
+              >
+                <p className="flex justify-center text-3xl font-black tabular-nums leading-none">
+                  {u.valor === null ? (
+                    "--"
+                  ) : (
+                    dosDigitos(u.valor)
+                      .split("")
+                      .map((d, i) => <Digito key={i} valor={d} />)
+                  )}
+                </p>
+                <p className="mt-1.5 text-[10px] font-semibold uppercase tracking-widest text-white/65">
+                  {u.etiqueta}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {empezado && (
+          <p className="mt-5 text-center text-lg font-bold">
+            {enDirecto ? "¡Se está jugando!" : "Ya ha comenzado"}
+          </p>
+        )}
+
+        {!empezado && (
+          <Link
+            href="/porra"
+            className="mt-5 flex items-center justify-center gap-2 rounded-full bg-white py-3.5 text-sm font-bold text-sevilla shadow-lg transition-transform active:scale-[0.97]"
+          >
+            Haz tu porra
+            <span aria-hidden>→</span>
+          </Link>
+        )}
+      </div>
+    </motion.section>
   );
 }
