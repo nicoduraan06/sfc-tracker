@@ -86,7 +86,9 @@ export default function BotonNotificaciones() {
   if (estado === "cargando") return null;
 
   return (
-    <div className="mt-3 rounded-xl border border-borde bg-superficie-2 p-3 text-sm">
+    <div className="tarjeta flex items-start gap-3 p-4 text-sm">
+      <span aria-hidden className="text-2xl">🔔</span>
+      <div className="flex-1">
       {estado === "no-disponible" && (
         <p className="text-texto-3">
           Los avisos solo funcionan en la web publicada y en navegadores
@@ -119,7 +121,7 @@ export default function BotonNotificaciones() {
             type="button"
             onClick={() => cambiar(true)}
             disabled={trabajando}
-            className="shrink-0 rounded-lg bg-red-600 text-white px-3 py-1.5 font-medium transition-colors hover:bg-red-500 disabled:opacity-60"
+            className="shrink-0 rounded-full bg-sevilla px-4 py-2 font-bold text-white transition-transform active:scale-95 disabled:opacity-60"
           >
             Activar avisos
           </button>
@@ -128,7 +130,7 @@ export default function BotonNotificaciones() {
 
       {estado === "activo" && (
         <div className="flex items-center justify-between gap-3">
-          <p className="text-exito">Avisos activados ✓</p>
+          <p className="font-semibold text-exito">Avisos activados ✓</p>
           <button
             type="button"
             onClick={() => cambiar(false)}
@@ -139,6 +141,7 @@ export default function BotonNotificaciones() {
           </button>
         </div>
       )}
+      </div>
     </div>
   );
 }

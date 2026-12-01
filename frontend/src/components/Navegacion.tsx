@@ -132,8 +132,9 @@ function BarraInferior() {
     >
       <ul className="cristal flex w-full max-w-md items-center justify-between rounded-full p-1.5 shadow-2xl shadow-black/20">
         {ENLACES.map((e) => {
-          const activo =
-            e.href === "/" ? pathname === "/" : pathname.startsWith(e.href);
+          // Las ligas y las invitaciones forman parte de la sección de la porra
+          const ruta = /^\/(ligas|unirse)/.test(pathname) ? "/porra" : pathname;
+          const activo = e.href === "/" ? ruta === "/" : ruta.startsWith(e.href);
           return (
             <li key={e.href} className="flex-1">
               <Link

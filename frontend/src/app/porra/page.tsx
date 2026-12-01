@@ -1,301 +1,126 @@
 "use client";
 
-import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import BotonNotificaciones from "@/components/BotonNotificaciones";
+import MiLiga from "@/components/MiLiga";
+import TarjetaPorra, { type MiPorra, type PartidoPorra } from "@/components/TarjetaPorra";
+import { BotonEnlace } from "@/components/ui/Boton";
+import Seccion from "@/components/ui/Seccion";
 import { supabase } from "@/lib/supabase";
 import { useUsuario } from "@/lib/useUsuario";
-import BotonNotificaciones from "@/components/BotonNotificaciones";
 
-type PartidoPorra = {
-  id: string;
-  rival: string;
-  fecha: string;
-  competicion: string;
-  es_local: boolean;
-};
+// Próximos partidos con porra abierta (los amistosos no tienen) y las porras
+// que el usuario ya ha hecho en ellos
+async function cargarPartidos(usuarioId: string) {
+  const { data, error } = await supabase
+    .from("partidos")
+    .select("id, rival, rival_escudo, fecha, competicion, es_local")
+    .eq("estado", "programado")
+    .neq("competicion", "Amistoso")
+    .gt("fecha", new Date().toISOString())
+    .order("fecha", { ascending: true })
+    .limit(5);
+  if (error) throw error;
 
-type MiPorra = {
-  partido_id: string;
-  goles_local: number;
-  goles_visitante: number;
-};
+  const partidos = (data ?? []) as PartidoPorra[];
+  const { data: porras } = await supabase
+    .from("porras")
+    .select("partido_id, goles_local, goles_visitante")
+    .eq("usuario_id", usuarioId)
+    .in("partido_id", partidos.map((p) => p.id));
 
-const formatoDia = new Intl.DateTimeFormat("es-ES", {
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-  timeZone: "Europe/Madrid",
-});
-
-const formatoHora = new Intl.DateTimeFormat("es-ES", {
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "Europe/Madrid",
-});
-
-function Marcador({
-  valor,
-  onCambio,
-  etiqueta,
-}: {
-  valor: string;
-  onCambio: (v: string) => void;
-  etiqueta: string;
-}) {
-  return (
-    <input
-      type="number"
-      inputMode="numeric"
-      min={0}
-      max={20}
-      required
-      value={valor}
-      onChange={(e) => onCambio(e.target.value)}
-      aria-label={etiqueta}
-      className="size-12 rounded-lg border border-borde bg-superficie-2 text-center text-xl font-bold text-texto outline-none focus:border-red-500"
-    />
-  );
-}
-
-function TarjetaPorra({
-  partido,
-  mia,
-  usuarioId,
-  onGuardada,
-}: {
-  partido: PartidoPorra;
-  mia?: MiPorra;
-  usuarioId: string;
-  onGuardada: () => void;
-}) {
-  const [local, setLocal] = useState(mia ? String(mia.goles_local) : "");
-  const [visitante, setVisitante] = useState(
-    mia ? String(mia.goles_visitante) : "",
-  );
-  const [guardando, setGuardando] = useState(false);
-  const [mensaje, setMensaje] = useState<{ texto: string; ok: boolean } | null>(
-    null,
-  );
-
-  const fecha = new Date(partido.fecha);
-  const horaPorConfirmar =
-    fecha.getUTCHours() === 0 && fecha.getUTCMinutes() === 0;
-  const equipoLocal = partido.es_local ? "Sevilla FC" : partido.rival;
-  const equipoVisitante = partido.es_local ? partido.rival : "Sevilla FC";
-
-  async function guardar(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const golesLocal = Number(local);
-    const golesVisitante = Number(visitante);
-
-    if (
-      !Number.isInteger(golesLocal) ||
-      !Number.isInteger(golesVisitante) ||
-      golesLocal < 0 ||
-      golesVisitante < 0
-    ) {
-      setMensaje({ texto: "Pon dos números enteros, de 0 en adelante.", ok: false });
-      return;
-    }
-
-    setGuardando(true);
-    setMensaje(null);
-    let fallo: string | null = null;
-
-    if (mia) {
-      // Si la porra ya está cerrada, las reglas de Supabase no dejan modificar
-      // ninguna fila y la respuesta llega vacía
-      const { data, error } = await supabase
-        .from("porras")
-        .update({ goles_local: golesLocal, goles_visitante: golesVisitante })
-        .eq("usuario_id", usuarioId)
-        .eq("partido_id", partido.id)
-        .select();
-      if (error) fallo = "No se pudo guardar.";
-      else if (!data?.length) fallo = "La porra de este partido ya está cerrada.";
-    } else {
-      const { error } = await supabase.from("porras").insert({
-        usuario_id: usuarioId,
-        partido_id: partido.id,
-        goles_local: golesLocal,
-        goles_visitante: golesVisitante,
-      });
-      if (error) {
-        fallo =
-          error.code === "42501"
-            ? "La porra de este partido ya está cerrada."
-            : "No se pudo guardar.";
-      }
-    }
-
-    setGuardando(false);
-    if (fallo) {
-      setMensaje({ texto: fallo, ok: false });
-      return;
-    }
-    setMensaje({ texto: "Guardada ✓", ok: true });
-    onGuardada();
-  }
-
-  return (
-    <section className="rounded-2xl border border-borde bg-superficie p-4 shadow-xl sm:p-6">
-      <div className="flex items-baseline justify-between gap-3">
-        <p className="text-xs font-semibold uppercase tracking-widest text-acento">
-          {partido.competicion}
-        </p>
-        {mia && <span className="text-xs text-exito">Porra guardada</span>}
-      </div>
-      <p className="mt-1 text-sm text-texto-3 first-letter:uppercase">
-        {formatoDia.format(fecha)}
-        {horaPorConfirmar
-          ? " · hora por confirmar"
-          : ` · ${formatoHora.format(fecha)}`}
-      </p>
-
-      <form onSubmit={guardar} className="mt-4">
-        <div className="flex items-center justify-center gap-3">
-          <span className="flex-1 text-right text-sm font-medium sm:text-base">
-            {equipoLocal}
-          </span>
-          <Marcador
-            valor={local}
-            onCambio={setLocal}
-            etiqueta={`Goles de ${equipoLocal}`}
-          />
-          <span className="text-texto-4">-</span>
-          <Marcador
-            valor={visitante}
-            onCambio={setVisitante}
-            etiqueta={`Goles de ${equipoVisitante}`}
-          />
-          <span className="flex-1 text-left text-sm font-medium sm:text-base">
-            {equipoVisitante}
-          </span>
-        </div>
-
-        <div className="mt-4 flex items-center justify-between gap-3">
-          <p className={`text-sm ${mensaje?.ok ? "text-exito" : "text-acento-2"}`}>
-            {mensaje?.texto}
-          </p>
-          <button
-            type="submit"
-            disabled={guardando}
-            className="rounded-lg bg-red-600 text-white px-4 py-2 text-sm font-medium transition-colors hover:bg-red-500 disabled:opacity-60"
-          >
-            {guardando ? "Guardando…" : mia ? "Actualizar" : "Guardar porra"}
-          </button>
-        </div>
-      </form>
-    </section>
-  );
+  const mias = Object.fromEntries(((porras ?? []) as MiPorra[]).map((p) => [p.partido_id, p]));
+  return { partidos, mias };
 }
 
 export default function PorraPage() {
   const usuario = useUsuario();
   const usuarioId = usuario?.id;
-  const [partidos, setPartidos] = useState<PartidoPorra[] | null>(null);
-  const [misPorras, setMisPorras] = useState<Record<string, MiPorra>>({});
-  const [error, setError] = useState<string | null>(null);
-
-  const cargar = useCallback(async () => {
-    if (!usuarioId) return;
-
-    const { data, error: fallo } = await supabase
-      .from("partidos")
-      .select("id, rival, fecha, competicion, es_local")
-      .eq("estado", "programado")
-      // En los amistosos no hay porra
-      .neq("competicion", "Amistoso")
-      .gt("fecha", new Date().toISOString())
-      .order("fecha", { ascending: true })
-      .limit(5);
-
-    if (fallo) {
-      setError("No se pudieron cargar los partidos.");
-      return;
-    }
-
-    const lista = (data ?? []) as PartidoPorra[];
-    const { data: porras } = await supabase
-      .from("porras")
-      .select("partido_id, goles_local, goles_visitante")
-      .eq("usuario_id", usuarioId)
-      .in(
-        "partido_id",
-        lista.map((p) => p.id),
-      );
-
-    setPartidos(lista);
-    setMisPorras(
-      Object.fromEntries(
-        ((porras ?? []) as MiPorra[]).map((p) => [p.partido_id, p]),
-      ),
-    );
-  }, [usuarioId]);
+  const [datos, setDatos] = useState<Awaited<ReturnType<typeof cargarPartidos>> | null>(null);
+  const [error, setError] = useState(false);
+  // Sube cada vez que se guarda una porra, para recargar lo que depende de ella
+  const [version, setVersion] = useState(0);
+  const [ahora, setAhora] = useState<number | null>(null);
 
   useEffect(() => {
-    cargar();
-  }, [cargar]);
+    const actualizar = () => setAhora(Date.now());
+    const primero = setTimeout(actualizar, 0);
+    const id = setInterval(actualizar, 30_000);
+    return () => {
+      clearTimeout(primero);
+      clearInterval(id);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!usuarioId) return;
+    let cancelado = false;
+    cargarPartidos(usuarioId)
+      .then((d) => !cancelado && setDatos(d))
+      .catch(() => !cancelado && setError(true));
+    return () => {
+      cancelado = true;
+    };
+  }, [usuarioId, version]);
+
+  const pendientes = datos?.partidos.filter((p) => !datos.mias[p.id]).length ?? 0;
 
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-8">
-      <div>
-        <h1 className="text-2xl font-bold">
-          La <span className="text-acento">porra</span>
-        </h1>
+    <main className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 pt-6">
+      <div className="px-1">
+        <h1 className="text-3xl font-black tracking-tight">La porra</h1>
         <p className="mt-1 text-sm text-texto-3">
-          Pronostica el resultado exacto antes de que empiece el partido: 3
-          puntos si lo clavas, 1 si aciertas quién gana (o el empate).
+          Pronostica el resultado antes de que empiece el partido.
         </p>
-        <Link
-          href="/ligas"
-          className="tarjeta mt-4 flex items-center gap-3 p-4 transition-transform active:scale-[0.98]"
-        >
-          <span className="text-3xl">🏆</span>
-          <span className="flex-1">
-            <span className="block font-bold text-texto">Tus ligas</span>
-            <span className="block text-sm text-texto-3">
-              Clasificación, invitar amigos o unirte a una liga
-            </span>
+        <div className="mt-3 flex flex-wrap gap-2 text-xs font-semibold">
+          <span className="rounded-full bg-emerald-500/15 px-3 py-1.5 text-emerald-700 dark:text-emerald-300">
+            🎯 Resultado exacto · +3
           </span>
-          <span aria-hidden className="text-2xl text-texto-4">›</span>
-        </Link>
+          <span className="rounded-full bg-sky-500/15 px-3 py-1.5 text-sky-700 dark:text-sky-300">
+            ✓ Aciertas quién gana · +1
+          </span>
+        </div>
       </div>
 
-      {usuario && <BotonNotificaciones />}
-
-      {usuario === undefined && <p className="text-texto-3">Cargando…</p>}
-
       {usuario === null && (
-        <section className="rounded-2xl border border-borde bg-superficie p-6 shadow-xl">
-          <p className="text-texto-2">
-            Para jugar a la porra necesitas una cuenta.
-          </p>
-          <Link
-            href="/login?siguiente=/porra"
-            className="mt-4 inline-block rounded-lg bg-red-600 text-white px-4 py-2 text-sm font-medium transition-colors hover:bg-red-500"
-          >
-            Entrar o crear cuenta
-          </Link>
-        </section>
+        <div className="tarjeta flex flex-col items-center gap-4 p-8 text-center">
+          <span className="text-5xl">⚽</span>
+          <p className="font-medium">Para jugar a la porra necesitas una cuenta.</p>
+          <BotonEnlace href="/login?siguiente=/porra">Entrar o crear cuenta</BotonEnlace>
+        </div>
       )}
 
-      {error && <p className="text-acento-2">{error}</p>}
+      {usuarioId && (
+        <>
+          <MiLiga usuarioId={usuarioId} version={version} />
 
-      {usuario && partidos !== null && partidos.length === 0 && (
-        <p className="text-texto-3">No hay partidos abiertos ahora mismo.</p>
+          <Seccion titulo={pendientes > 0 ? `Te faltan ${pendientes}` : "Próximos partidos"}>
+            <div className="flex flex-col gap-4">
+              {error && <p className="text-acento">No se pudieron cargar los partidos.</p>}
+              {datos === null &&
+                !error &&
+                [0, 1].map((i) => <div key={i} className="tarjeta h-80 animate-pulse" />)}
+              {datos?.partidos.length === 0 && (
+                <p className="tarjeta p-6 text-center text-texto-3">
+                  No hay partidos abiertos ahora mismo.
+                </p>
+              )}
+              {datos?.partidos.map((p) => (
+                <TarjetaPorra
+                  key={p.id}
+                  partido={p}
+                  mia={datos.mias[p.id]}
+                  usuarioId={usuarioId}
+                  ahora={ahora}
+                  onGuardada={() => setVersion((v) => v + 1)}
+                />
+              ))}
+            </div>
+          </Seccion>
+
+          <BotonNotificaciones />
+        </>
       )}
-
-      {usuario &&
-        partidos?.map((p) => (
-          <TarjetaPorra
-            key={p.id}
-            partido={p}
-            mia={misPorras[p.id]}
-            usuarioId={usuario.id}
-            onGuardada={cargar}
-          />
-        ))}
     </main>
   );
 }
