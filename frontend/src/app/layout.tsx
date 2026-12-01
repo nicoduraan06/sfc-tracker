@@ -12,18 +12,22 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SFC Tracker",
+  title: "PÍSALO",
   description: "Dashboard visual del Sevilla FC",
   icons: { apple: "/icons/apple-touch-icon.png" },
   appleWebApp: {
     capable: true,
-    title: "SFC Tracker",
-    statusBarStyle: "black",
+    title: "PÍSALO",
+    statusBarStyle: "default",
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0a0a0a",
+  // Color de la barra del navegador en el móvil, a juego con cada tema
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f5f5f7" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
+  ],
 };
 
 export default function RootLayout({
@@ -32,7 +36,7 @@ export default function RootLayout({
   return (
     <html lang="es">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} min-h-screen bg-neutral-950 text-white antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} min-h-screen bg-fondo text-texto antialiased`}
       >
         <Navegacion />
         <InstalarApp />

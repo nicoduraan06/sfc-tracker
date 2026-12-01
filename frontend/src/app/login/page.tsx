@@ -40,7 +40,7 @@ function Campo({
   minLength?: number;
 }) {
   return (
-    <label className="flex flex-col gap-1 text-sm text-neutral-300">
+    <label className="flex flex-col gap-1 text-sm text-texto-2">
       {etiqueta}
       <input
         type={tipo}
@@ -49,7 +49,7 @@ function Campo({
         required
         minLength={minLength}
         autoComplete={autoComplete}
-        className="rounded-lg border border-white/10 bg-neutral-800 px-3 py-2 text-base text-white outline-none focus:border-red-500"
+        className="rounded-lg border border-borde bg-superficie-2 px-3 py-2 text-base text-texto outline-none focus:border-red-500"
       />
     </label>
   );
@@ -103,7 +103,7 @@ export default function LoginPage() {
 
   return (
     <main className="mx-auto w-full max-w-md px-4 py-10">
-      <section className="rounded-2xl border border-white/10 bg-neutral-900 p-6 shadow-xl">
+      <section className="rounded-2xl border border-borde bg-superficie p-6 shadow-xl">
         <h1 className="text-xl font-bold">
           {modo === "entrar" ? "Entrar" : "Crear cuenta"}
         </h1>
@@ -140,12 +140,12 @@ export default function LoginPage() {
             />
           )}
 
-          {error && <p className="text-sm text-red-400">{error}</p>}
+          {error && <p className="text-sm text-acento-2">{error}</p>}
 
           <button
             type="submit"
             disabled={cargando}
-            className="rounded-lg bg-red-600 px-4 py-2.5 font-medium transition-colors hover:bg-red-500 disabled:opacity-60"
+            className="rounded-lg bg-red-600 text-white px-4 py-2.5 font-medium transition-colors hover:bg-red-500 disabled:opacity-60"
           >
             {cargando
               ? "Un momento…"
@@ -155,7 +155,7 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <p className="mt-4 text-center text-sm text-neutral-400">
+        <p className="mt-4 text-center text-sm text-texto-3">
           {modo === "entrar" ? "¿Primera vez?" : "¿Ya tienes cuenta?"}{" "}
           <button
             type="button"
@@ -163,7 +163,7 @@ export default function LoginPage() {
               setModo(modo === "entrar" ? "registro" : "entrar");
               setError(null);
             }}
-            className="text-red-400 hover:underline"
+            className="text-acento-2 hover:underline"
           >
             {modo === "entrar" ? "Crea tu cuenta" : "Entra"}
           </button>

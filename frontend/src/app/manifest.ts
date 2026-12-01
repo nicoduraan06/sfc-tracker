@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "SFC Tracker",
-    short_name: "SFC Tracker",
+    name: "PÍSALO",
+    short_name: "PÍSALO",
     description:
       "Dashboard visual del Sevilla FC: partidos, clasificación, plantilla y la porra del grupo.",
     start_url: "/",

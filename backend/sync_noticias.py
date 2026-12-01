@@ -28,7 +28,7 @@ FUENTES = [
     },
 ]
 
-CABECERAS = {"User-Agent": "Mozilla/5.0 (compatible; SFCTracker/1.0; uso personal)"}
+CABECERAS = {"User-Agent": "Mozilla/5.0 (compatible; PISALO/1.0; uso personal)"}
 
 # Palabras que descartan una noticia (publicidad de casas de apuestas)
 BLOQUEO = ("bet365", "apuestas", "pronostico", "cuotas", "predicciones")

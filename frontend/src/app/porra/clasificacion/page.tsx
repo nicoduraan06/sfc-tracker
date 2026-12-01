@@ -143,36 +143,36 @@ export default function ClasificacionPorraPage() {
       <div>
         <Link
           href="/porra"
-          className="text-sm text-neutral-400 transition-colors hover:text-white"
+          className="text-sm text-texto-3 transition-colors hover:text-texto"
         >
           ← Volver a la porra
         </Link>
         <h1 className="mt-2 text-2xl font-bold">
-          Clasificación <span className="text-red-500">de la porra</span>
+          Clasificación <span className="text-acento">de la porra</span>
         </h1>
       </div>
 
-      {usuario === undefined && <p className="text-neutral-400">Cargando…</p>}
+      {usuario === undefined && <p className="text-texto-3">Cargando…</p>}
 
       {usuario === null && (
-        <section className="rounded-2xl border border-white/10 bg-neutral-900 p-6 shadow-xl">
-          <p className="text-neutral-300">
+        <section className="rounded-2xl border border-borde bg-superficie p-6 shadow-xl">
+          <p className="text-texto-2">
             Entra con tu cuenta para ver la clasificación.
           </p>
           <Link
             href="/login"
-            className="mt-4 inline-block rounded-lg bg-red-600 px-4 py-2 text-sm font-medium transition-colors hover:bg-red-500"
+            className="mt-4 inline-block rounded-lg bg-red-600 text-white px-4 py-2 text-sm font-medium transition-colors hover:bg-red-500"
           >
             Entrar o crear cuenta
           </Link>
         </section>
       )}
 
-      {error && <p className="text-red-400">{error}</p>}
+      {error && <p className="text-acento-2">{error}</p>}
 
       {ranking && (
-        <section className="rounded-2xl border border-white/10 bg-neutral-900 p-4 shadow-xl sm:p-6">
-          <h2 className="text-xs font-semibold uppercase tracking-widest text-red-500">
+        <section className="rounded-2xl border border-borde bg-superficie p-4 shadow-xl sm:p-6">
+          <h2 className="text-xs font-semibold uppercase tracking-widest text-acento">
             Temporada 2026/27
           </h2>
           <ol className="mt-4 flex flex-col gap-2">
@@ -180,15 +180,15 @@ export default function ClasificacionPorraPage() {
               <li
                 key={f.id}
                 className={`flex items-center gap-3 rounded-xl px-3 py-2 ${
-                  f.id === usuarioId ? "bg-red-500/15" : "bg-neutral-800/60"
+                  f.id === usuarioId ? "bg-red-500/15" : "bg-superficie-2"
                 }`}
               >
-                <span className="w-6 text-center font-bold text-neutral-400">
+                <span className="w-6 text-center font-bold text-texto-3">
                   {f.posicion}
                 </span>
                 <span className="flex-1 truncate font-medium">{f.nombre}</span>
                 <span className="text-lg font-bold tabular-nums">{f.puntos}</span>
-                <span className="text-xs uppercase text-neutral-400">pts</span>
+                <span className="text-xs uppercase text-texto-3">pts</span>
               </li>
             ))}
           </ol>
@@ -196,39 +196,39 @@ export default function ClasificacionPorraPage() {
       )}
 
       {ranking && empezados.length > 0 && (
-        <section className="rounded-2xl border border-white/10 bg-neutral-900 p-4 shadow-xl sm:p-6">
-          <h2 className="text-xs font-semibold uppercase tracking-widest text-red-500">
+        <section className="rounded-2xl border border-borde bg-superficie p-4 shadow-xl sm:p-6">
+          <h2 className="text-xs font-semibold uppercase tracking-widest text-acento">
             Porras del grupo
           </h2>
-          <p className="mt-1 text-xs text-neutral-500">
+          <p className="mt-1 text-xs text-texto-4">
             Se destapan cuando el partido ya ha empezado.
           </p>
 
           {empezados.map((p) => (
             <div key={p.id} className="mt-5">
               <p className="font-medium">{titulo(p)}</p>
-              <p className="text-xs text-neutral-500">
+              <p className="text-xs text-texto-4">
                 {formatoFecha.format(new Date(p.fecha))}
                 {p.estado !== "finalizado" && " · resultado pendiente"}
               </p>
 
               {p.porras.length === 0 ? (
-                <p className="mt-2 text-sm text-neutral-500">Nadie hizo porra.</p>
+                <p className="mt-2 text-sm text-texto-4">Nadie hizo porra.</p>
               ) : (
                 <ul className="mt-2 flex flex-col gap-1 text-sm">
                   {p.porras.map((x) => (
                     <li
                       key={x.usuarioId}
-                      className="flex items-center justify-between rounded-lg bg-neutral-800/60 px-3 py-1.5"
+                      className="flex items-center justify-between rounded-lg bg-superficie-2 px-3 py-1.5"
                     >
                       <span className="truncate">{x.nombre}</span>
                       <span className="flex items-center gap-3">
-                        <span className="tabular-nums text-neutral-300">
+                        <span className="tabular-nums text-texto-2">
                           {x.local}-{x.visitante}
                         </span>
                         <span
                           className={`w-10 text-right font-semibold tabular-nums ${
-                            x.puntos ? "text-green-400" : "text-neutral-500"
+                            x.puntos ? "text-exito" : "text-texto-4"
                           }`}
                         >
                           {x.puntos === null ? "—" : `+${x.puntos}`}

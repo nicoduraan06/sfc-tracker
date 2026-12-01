@@ -83,12 +83,12 @@ export default function InstalarApp() {
     <div className="mx-auto mt-4 w-full max-w-2xl px-4">
       <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-sm">
         <div className="flex items-start justify-between gap-3">
-          <p className="font-medium">Instala SFC Tracker en tu móvil</p>
+          <p className="font-medium">Instala PÍSALO en tu móvil</p>
           <button
             type="button"
             onClick={cerrar}
             aria-label="Cerrar aviso"
-            className="text-neutral-400 transition-colors hover:text-white"
+            className="text-texto-3 transition-colors hover:text-texto"
           >
             ✕
           </button>
@@ -96,13 +96,13 @@ export default function InstalarApp() {
 
         {modo === "android" && (
           <>
-            <p className="mt-1 text-neutral-300">
+            <p className="mt-1 text-texto-2">
               Ábrela como una app, a pantalla completa y con avisos de partido.
             </p>
             <button
               type="button"
               onClick={instalar}
-              className="mt-3 rounded-lg bg-red-600 px-3 py-1.5 font-medium transition-colors hover:bg-red-500"
+              className="mt-3 rounded-lg bg-red-600 text-white px-3 py-1.5 font-medium transition-colors hover:bg-red-500"
             >
               Instalar
             </button>
@@ -110,7 +110,7 @@ export default function InstalarApp() {
         )}
 
         {modo === "android-manual" && (
-          <ol className="mt-2 list-decimal space-y-1 pl-5 text-neutral-300">
+          <ol className="mt-2 list-decimal space-y-1 pl-5 text-texto-2">
             <li>
               Abre el menú <strong>⋮</strong> del navegador (arriba a la
               derecha).
@@ -119,12 +119,12 @@ export default function InstalarApp() {
               Elige <strong>Instalar aplicación</strong> o{" "}
               <strong>Añadir a pantalla de inicio</strong>.
             </li>
-            <li>Abre SFC Tracker desde el icono nuevo.</li>
+            <li>Abre PÍSALO desde el icono nuevo.</li>
           </ol>
         )}
 
         {modo === "ios" && (
-          <ol className="mt-2 list-decimal space-y-1 pl-5 text-neutral-300">
+          <ol className="mt-2 list-decimal space-y-1 pl-5 text-texto-2">
             <li>
               Pulsa el botón <strong>Compartir</strong> (el cuadrado con la
               flecha hacia arriba) del navegador.
@@ -132,7 +132,7 @@ export default function InstalarApp() {
             <li>
               Elige <strong>Añadir a pantalla de inicio</strong>.
             </li>
-            <li>Abre SFC Tracker desde el icono nuevo.</li>
+            <li>Abre PÍSALO desde el icono nuevo.</li>
           </ol>
         )}
       </div>

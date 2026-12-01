@@ -52,7 +52,7 @@ function Marcador({
       value={valor}
       onChange={(e) => onCambio(e.target.value)}
       aria-label={etiqueta}
-      className="size-12 rounded-lg border border-white/10 bg-neutral-800 text-center text-xl font-bold text-white outline-none focus:border-red-500"
+      className="size-12 rounded-lg border border-borde bg-superficie-2 text-center text-xl font-bold text-texto outline-none focus:border-red-500"
     />
   );
 }
@@ -138,14 +138,14 @@ function TarjetaPorra({
   }
 
   return (
-    <section className="rounded-2xl border border-white/10 bg-neutral-900 p-4 shadow-xl sm:p-6">
+    <section className="rounded-2xl border border-borde bg-superficie p-4 shadow-xl sm:p-6">
       <div className="flex items-baseline justify-between gap-3">
-        <p className="text-xs font-semibold uppercase tracking-widest text-red-500">
+        <p className="text-xs font-semibold uppercase tracking-widest text-acento">
           {partido.competicion}
         </p>
-        {mia && <span className="text-xs text-green-400">Porra guardada</span>}
+        {mia && <span className="text-xs text-exito">Porra guardada</span>}
       </div>
-      <p className="mt-1 text-sm text-neutral-400 first-letter:uppercase">
+      <p className="mt-1 text-sm text-texto-3 first-letter:uppercase">
         {formatoDia.format(fecha)}
         {horaPorConfirmar
           ? " · hora por confirmar"
@@ -162,7 +162,7 @@ function TarjetaPorra({
             onCambio={setLocal}
             etiqueta={`Goles de ${equipoLocal}`}
           />
-          <span className="text-neutral-500">-</span>
+          <span className="text-texto-4">-</span>
           <Marcador
             valor={visitante}
             onCambio={setVisitante}
@@ -174,13 +174,13 @@ function TarjetaPorra({
         </div>
 
         <div className="mt-4 flex items-center justify-between gap-3">
-          <p className={`text-sm ${mensaje?.ok ? "text-green-400" : "text-red-400"}`}>
+          <p className={`text-sm ${mensaje?.ok ? "text-exito" : "text-acento-2"}`}>
             {mensaje?.texto}
           </p>
           <button
             type="submit"
             disabled={guardando}
-            className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium transition-colors hover:bg-red-500 disabled:opacity-60"
+            className="rounded-lg bg-red-600 text-white px-4 py-2 text-sm font-medium transition-colors hover:bg-red-500 disabled:opacity-60"
           >
             {guardando ? "Guardando…" : mia ? "Actualizar" : "Guardar porra"}
           </button>
@@ -239,15 +239,15 @@ export default function PorraPage() {
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-8">
       <div>
         <h1 className="text-2xl font-bold">
-          La <span className="text-red-500">porra</span>
+          La <span className="text-acento">porra</span>
         </h1>
-        <p className="mt-1 text-sm text-neutral-400">
+        <p className="mt-1 text-sm text-texto-3">
           Pronostica el resultado exacto antes de que empiece el partido: 3
           puntos si lo clavas, 1 si aciertas quién gana (o el empate).
         </p>
         <Link
           href="/porra/clasificacion"
-          className="mt-3 inline-block text-sm text-red-400 hover:underline"
+          className="mt-3 inline-block text-sm text-acento-2 hover:underline"
         >
           Ver la clasificación →
         </Link>
@@ -255,26 +255,26 @@ export default function PorraPage() {
 
       {usuario && <BotonNotificaciones />}
 
-      {usuario === undefined && <p className="text-neutral-400">Cargando…</p>}
+      {usuario === undefined && <p className="text-texto-3">Cargando…</p>}
 
       {usuario === null && (
-        <section className="rounded-2xl border border-white/10 bg-neutral-900 p-6 shadow-xl">
-          <p className="text-neutral-300">
+        <section className="rounded-2xl border border-borde bg-superficie p-6 shadow-xl">
+          <p className="text-texto-2">
             Para jugar a la porra necesitas una cuenta.
           </p>
           <Link
             href="/login"
-            className="mt-4 inline-block rounded-lg bg-red-600 px-4 py-2 text-sm font-medium transition-colors hover:bg-red-500"
+            className="mt-4 inline-block rounded-lg bg-red-600 text-white px-4 py-2 text-sm font-medium transition-colors hover:bg-red-500"
           >
             Entrar o crear cuenta
           </Link>
         </section>
       )}
 
-      {error && <p className="text-red-400">{error}</p>}
+      {error && <p className="text-acento-2">{error}</p>}
 
       {usuario && partidos !== null && partidos.length === 0 && (
-        <p className="text-neutral-400">No hay partidos abiertos ahora mismo.</p>
+        <p className="text-texto-3">No hay partidos abiertos ahora mismo.</p>
       )}
 
       {usuario &&

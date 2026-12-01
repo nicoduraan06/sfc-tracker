@@ -31,7 +31,7 @@ ESTADOS = {
 
 supabase: Client = create_client(SUPABASE_URL, SUPABASE_SECRET_KEY)
 
-app = FastAPI(title="SFC Tracker API")
+app = FastAPI(title="PÍSALO API")
 
 
 def fd_get(path: str, params: dict | None = None) -> dict:
@@ -66,7 +66,7 @@ def get_temporada_id() -> str:
 
 @app.get("/health")
 def health_check():
-    return {"status": "ok", "message": "SFC Tracker API funcionando"}
+    return {"status": "ok", "message": "PÍSALO API funcionando"}
 
 
 @app.get("/db-check")

@@ -44,12 +44,12 @@ export default function Racha({ resultados }: { resultados: ResultadoPartido[] }
   const cronologico = [...resultados].reverse();
 
   return (
-    <section className="w-full max-w-2xl rounded-2xl border border-white/10 bg-neutral-900 p-6 shadow-xl">
+    <section className="w-full max-w-2xl rounded-2xl border border-borde bg-superficie p-6 shadow-xl">
       <div className="flex items-baseline justify-between">
-        <h2 className="text-xs font-semibold uppercase tracking-widest text-red-500">
+        <h2 className="text-xs font-semibold uppercase tracking-widest text-acento">
           Racha reciente
         </h2>
-        <span className="text-xs text-neutral-500">Último resultado a la derecha</span>
+        <span className="text-xs text-texto-4">Último resultado a la derecha</span>
       </div>
 
       <div className="mt-4 flex justify-center gap-3">
@@ -67,13 +67,13 @@ export default function Racha({ resultados }: { resultados: ResultadoPartido[] }
         })}
       </div>
 
-      <ul className="mt-5 divide-y divide-white/5 text-sm">
+      <ul className="mt-5 divide-y divide-borde-suave text-sm">
         {resultados.map((r) => (
           <li key={r.id} className="flex items-center gap-3 py-2">
-            <span className="w-14 shrink-0 text-neutral-500">
+            <span className="w-14 shrink-0 text-texto-4">
               {formatoFecha.format(new Date(r.fecha))}
             </span>
-            <span className="text-neutral-200">{lineaResultado(r)}</span>
+            <span className="text-texto-2">{lineaResultado(r)}</span>
           </li>
         ))}
       </ul>

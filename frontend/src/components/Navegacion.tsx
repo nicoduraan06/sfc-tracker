@@ -23,7 +23,7 @@ function Sesion() {
     return (
       <Link
         href="/login"
-        className="rounded-lg bg-red-600 px-3 py-1.5 text-sm font-medium transition-colors hover:bg-red-500"
+        className="rounded-lg bg-red-600 text-white px-3 py-1.5 text-sm font-medium transition-colors hover:bg-red-500"
       >
         Entrar
       </Link>
@@ -41,11 +41,11 @@ function Sesion() {
 
   return (
     <div className="flex items-center gap-3 text-sm">
-      <span className="max-w-28 truncate text-neutral-300">{nombre}</span>
+      <span className="max-w-28 truncate text-texto-2">{nombre}</span>
       <button
         type="button"
         onClick={salir}
-        className="text-neutral-400 transition-colors hover:text-white"
+        className="text-texto-3 transition-colors hover:text-texto"
       >
         Salir
       </button>
@@ -57,10 +57,10 @@ export default function Navegacion() {
   const pathname = usePathname();
 
   return (
-    <header className="border-b border-white/10 bg-neutral-950">
+    <header className="border-b border-borde bg-fondo">
       <nav className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
         <Link href="/" className="text-lg font-bold tracking-tight">
-          SFC <span className="text-red-500">Tracker</span>
+          PÍSALO
         </Link>
 
         <ul className="order-last flex w-full gap-1 text-sm sm:order-none sm:w-auto">
@@ -73,8 +73,8 @@ export default function Navegacion() {
                   href={e.href}
                   className={`rounded-lg px-3 py-1.5 transition-colors ${
                     activo
-                      ? "bg-red-500/15 text-white"
-                      : "text-neutral-400 hover:text-white"
+                      ? "bg-red-500/15 text-texto"
+                      : "text-texto-3 hover:text-texto"
                   }`}
                 >
                   {e.texto}

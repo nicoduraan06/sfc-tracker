@@ -70,18 +70,18 @@ export default function ProximoPartido({ partido }: { partido: Partido }) {
   ];
 
   return (
-    <section className="w-full max-w-2xl rounded-2xl border border-white/10 bg-neutral-900 p-6 shadow-xl">
-      <p className="text-xs font-semibold uppercase tracking-widest text-red-500">
+    <section className="w-full max-w-2xl rounded-2xl border border-borde bg-superficie p-6 shadow-xl">
+      <p className="text-xs font-semibold uppercase tracking-widest text-acento">
         Próximo partido · {partido.competicion}
       </p>
 
       <div className="mt-4 flex items-center justify-center gap-4 text-center text-xl font-bold sm:text-3xl">
         <span className="flex-1 text-right">{local}</span>
-        <span className="text-sm font-medium text-neutral-500">vs</span>
+        <span className="text-sm font-medium text-texto-4">vs</span>
         <span className="flex-1 text-left">{visitante}</span>
       </div>
 
-      <p className="mt-3 text-center text-sm text-neutral-400 first-letter:uppercase">
+      <p className="mt-3 text-center text-sm text-texto-3 first-letter:uppercase">
         {dia}
         {horaPorConfirmar ? " · hora por confirmar" : ` · ${hora}`}
       </p>
@@ -89,17 +89,17 @@ export default function ProximoPartido({ partido }: { partido: Partido }) {
       {!horaPorConfirmar && (
         <div className="mt-6">
           {empezado ? (
-            <p className="text-center text-lg font-semibold text-red-500">
+            <p className="text-center text-lg font-semibold text-acento">
               {partido.estado === "en_directo" ? "¡En juego!" : "Ya ha comenzado"}
             </p>
           ) : (
             <div className="grid grid-cols-4 gap-3 text-center">
               {unidades.map((u) => (
-                <div key={u.etiqueta} className="rounded-xl bg-neutral-800 py-3">
+                <div key={u.etiqueta} className="rounded-xl bg-superficie-2 py-3">
                   <p className="text-2xl font-bold tabular-nums sm:text-3xl">
                     {u.valor === null ? "--" : dosDigitos(u.valor)}
                   </p>
-                  <p className="text-xs uppercase tracking-wide text-neutral-400">
+                  <p className="text-xs uppercase tracking-wide text-texto-3">
                     {u.etiqueta}
                   </p>
                 </div>

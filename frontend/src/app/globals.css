@@ -1,26 +1,61 @@
 @import "tailwindcss";
 
+/*
+  Colores de la app. Cada uno tiene versión clara y oscura y la app usa la que
+  tenga el móvil o el ordenador del usuario. En los componentes se usan por su
+  nombre (bg-superficie, text-texto-3...) en vez de colores fijos, para que los
+  dos temas se vean bien sin repetir clases.
+*/
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  color-scheme: light;
+  --fondo: #f5f5f7;
+  --superficie: #ffffff;
+  --superficie-2: #f0f0f3;
+  --superficie-3: #e3e3e8;
+  --texto: #1d1d1f;
+  --texto-2: #3a3a3c;
+  --texto-3: #6e6e73;
+  --texto-4: #8e8e93;
+  --borde: rgb(0 0 0 / 0.08);
+  --borde-suave: rgb(0 0 0 / 0.05);
+  --acento: #d70f1d;
+  --acento-2: #c20d1a;
+  --exito: #15803d;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    color-scheme: dark;
+    --fondo: #0a0a0a;
+    --superficie: #171717;
+    --superficie-2: #262626;
+    --superficie-3: #404040;
+    --texto: #ffffff;
+    --texto-2: #d4d4d4;
+    --texto-3: #a3a3a3;
+    --texto-4: #737373;
+    --borde: rgb(255 255 255 / 0.1);
+    --borde-suave: rgb(255 255 255 / 0.05);
+    --acento: #ef4444;
+    --acento-2: #f87171;
+    --exito: #4ade80;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@theme inline {
+  --color-fondo: var(--fondo);
+  --color-superficie: var(--superficie);
+  --color-superficie-2: var(--superficie-2);
+  --color-superficie-3: var(--superficie-3);
+  --color-texto: var(--texto);
+  --color-texto-2: var(--texto-2);
+  --color-texto-3: var(--texto-3);
+  --color-texto-4: var(--texto-4);
+  --color-borde: var(--borde);
+  --color-borde-suave: var(--borde-suave);
+  --color-acento: var(--acento);
+  --color-acento-2: var(--acento-2);
+  --color-exito: var(--exito);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
 }

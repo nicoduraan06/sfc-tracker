@@ -86,16 +86,16 @@ export default function BotonNotificaciones() {
   if (estado === "cargando") return null;
 
   return (
-    <div className="mt-3 rounded-xl border border-white/10 bg-neutral-800/60 p-3 text-sm">
+    <div className="mt-3 rounded-xl border border-borde bg-superficie-2 p-3 text-sm">
       {estado === "no-disponible" && (
-        <p className="text-neutral-400">
+        <p className="text-texto-3">
           Los avisos solo funcionan en la web publicada y en navegadores
           compatibles.
         </p>
       )}
 
       {estado === "ios-instalar" && (
-        <p className="text-neutral-300">
+        <p className="text-texto-2">
           En iPhone los avisos solo funcionan con la app instalada: pulsa{" "}
           <strong>Compartir</strong> y luego{" "}
           <strong>Añadir a pantalla de inicio</strong>, abre la app desde su
@@ -104,7 +104,7 @@ export default function BotonNotificaciones() {
       )}
 
       {estado === "bloqueado" && (
-        <p className="text-neutral-300">
+        <p className="text-texto-2">
           Has bloqueado las notificaciones de esta web. Para recibirlas,
           actívalas en los ajustes del navegador o del móvil.
         </p>
@@ -112,14 +112,14 @@ export default function BotonNotificaciones() {
 
       {estado === "inactivo" && (
         <div className="flex items-center justify-between gap-3">
-          <p className="text-neutral-300">
+          <p className="text-texto-2">
             Recibe avisos de partido y de porra.
           </p>
           <button
             type="button"
             onClick={() => cambiar(true)}
             disabled={trabajando}
-            className="shrink-0 rounded-lg bg-red-600 px-3 py-1.5 font-medium transition-colors hover:bg-red-500 disabled:opacity-60"
+            className="shrink-0 rounded-lg bg-red-600 text-white px-3 py-1.5 font-medium transition-colors hover:bg-red-500 disabled:opacity-60"
           >
             Activar avisos
           </button>
@@ -128,12 +128,12 @@ export default function BotonNotificaciones() {
 
       {estado === "activo" && (
         <div className="flex items-center justify-between gap-3">
-          <p className="text-green-400">Avisos activados ✓</p>
+          <p className="text-exito">Avisos activados ✓</p>
           <button
             type="button"
             onClick={() => cambiar(false)}
             disabled={trabajando}
-            className="text-neutral-400 transition-colors hover:text-white disabled:opacity-60"
+            className="text-texto-3 transition-colors hover:text-texto disabled:opacity-60"
           >
             Desactivar
           </button>

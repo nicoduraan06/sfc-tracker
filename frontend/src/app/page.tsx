@@ -27,27 +27,27 @@ function UltimaHora({ noticias }: { noticias: Noticia[] }) {
   if (noticias.length === 0) return null;
 
   return (
-    <section className="w-full max-w-2xl rounded-2xl border border-white/10 bg-neutral-900 p-6 shadow-xl">
+    <section className="w-full max-w-2xl rounded-2xl border border-borde bg-superficie p-6 shadow-xl">
       <div className="flex items-baseline justify-between">
-        <h2 className="text-xs font-semibold uppercase tracking-widest text-red-500">
+        <h2 className="text-xs font-semibold uppercase tracking-widest text-acento">
           Última hora
         </h2>
-        <Link href="/noticias" className="text-xs text-red-400 hover:underline">
+        <Link href="/noticias" className="text-xs text-acento-2 hover:underline">
           Ver todas →
         </Link>
       </div>
-      <ul className="mt-4 divide-y divide-white/5 text-sm">
+      <ul className="mt-4 divide-y divide-borde-suave text-sm">
         {noticias.map((n) => (
           <li key={n.id} className="py-2">
             <a
               href={n.url ?? "#"}
               target="_blank"
               rel="noopener noreferrer"
-              className="font-medium transition-colors hover:text-red-400"
+              className="font-medium transition-colors hover:text-acento-2"
             >
               {n.titulo}
             </a>
-            <p className="mt-0.5 text-xs text-neutral-500">
+            <p className="mt-0.5 text-xs text-texto-4">
               {n.fuente} · {formato.format(new Date(n.fecha))}
             </p>
           </li>
@@ -71,7 +71,7 @@ export default async function Home() {
       {partido ? (
         <ProximoPartido partido={partido} />
       ) : (
-        <p className="text-neutral-400">No hay partidos próximos.</p>
+        <p className="text-texto-3">No hay partidos próximos.</p>
       )}
 
       <Bajas bajas={bajas} />
