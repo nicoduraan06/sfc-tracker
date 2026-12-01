@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import PreferenciasAvisos from "@/components/PreferenciasAvisos";
 import { getOneSignal, type OneSignalApi } from "@/lib/onesignal";
 
 type Estado =
@@ -141,6 +142,7 @@ export default function BotonNotificaciones() {
           </button>
         </div>
       )}
+      {estado === "activo" && <PreferenciasAvisos />}
       </div>
     </div>
   );

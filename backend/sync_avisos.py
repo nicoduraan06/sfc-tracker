@@ -1,13 +1,21 @@
-"""Envía las notificaciones push (OneSignal): partido próximo, porra abierta y resultado final.
+"""Envía las notificaciones push (OneSignal) que no tienen que ser al segundo:
 
-Se ejecuta dentro de sync_all.py, cada 30 minutos desde GitHub Actions.
+  porra abierta, última llamada, puntos tras el partido, convocatoria,
+  fichajes oficiales, lesiones nuevas, alguien entra en tu liga y fin de ronda.
+
+Los del partido en directo (alineación, inicio, goles, expulsión y final) los
+manda frontend/src/app/api/avisos-directo cada minuto.
+Cada usuario elige qué grupos recibe (directo, porra, club) en la app.
+Se ejecuta dentro de sync_all.py, cada 15 minutos.
 Cada aviso se registra en la tabla `notificaciones_enviadas` para no repetirlo.
 
 Prueba segura: con la variable AVISOS_SOLO_PARA=<nombre> solo se avisa a ese usuario.
 """
 
 import os
+import re
 import sys
+import unicodedata
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
@@ -21,6 +29,13 @@ WEB = "https://sfc-tracker.vercel.app"
 AMISTOSO = "Amistoso"
 MADRID = ZoneInfo("Europe/Madrid")
 DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+FORMATO = "%Y-%m-%dT%H:%M:%SZ"
+CONVOCATORIA = r"convocatoria|convocados|lista de \d+"
+
+
+def _norm(texto: str) -> str:
+    t = unicodedata.normalize("NFD", (texto or "").lower())
+    return "".join(c for c in t if unicodedata.category(c) != "Mn")
 
 
 def _inicio(p: dict) -> datetime:
@@ -96,40 +111,15 @@ def _avisar(clave: str, grupos: list[tuple[str, str, str, list[str]]]) -> int:
     return 1
 
 
-def _aviso_proximo(p, minutos, todos, con_porra, sin_porra) -> int:
+def _aviso_ultima_llamada(p, minutos, sin_porra) -> int:
     local, visitante = _equipos(p)
     cuando = "en 1 hora" if minutos >= 55 else f"en {round(minutos)} minutos"
-    con = [u for u in todos if u in con_porra]
     return _avisar(
         f"partido_1h:{p['id']}",
         [
             (
-                f"⚽ {local} - {visitante}",
-                f"El partido empieza {cuando}."
-                + ("" if p.get("competicion") == AMISTOSO else " ¡Suerte con tu porra!"),
-                f"{WEB}/",
-                con,
-            ),
-            (
                 "⏰ ¡Última llamada!",
                 f"{local} - {visitante} empieza {cuando} y aún no has hecho tu porra.",
-                f"{WEB}/porra",
-                sin_porra,
-            ),
-        ],
-    )
-
-
-def _aviso_porra_abierta(p, inicio, sin_porra) -> int:
-    local, visitante = _equipos(p)
-    madrid = inicio.astimezone(MADRID)
-    cuando = f"{DIAS[madrid.weekday()]} a las {madrid:%H:%M}"
-    return _avisar(
-        f"porra_abierta:{p['id']}",
-        [
-            (
-                "📅 Porra abierta",
-                f"{local} - {visitante}, {cuando}. ¡Haz tu porra antes de que empiece!",
                 f"{WEB}/porra",
                 sin_porra,
             )
@@ -137,45 +127,211 @@ def _aviso_porra_abierta(p, inicio, sin_porra) -> int:
     )
 
 
-def _aviso_resultado(p, todos, porras, sin_porra) -> int:
-    marcador = _marcador(p)
-    grupos = [("🏁 Final", marcador, f"{WEB}/", sin_porra)]
+def _aviso_porra_abierta(p, inicio, sin_porra) -> int:
+    local, visitante = _equipos(p)
+    madrid = inicio.astimezone(MADRID)
+    cuando = f"el {DIAS[madrid.weekday()]} a las {madrid:%H:%M}"
+    return _avisar(
+        f"porra_abierta:{p['id']}",
+        [
+            (
+                "📅 Porra abierta",
+                f"Ya puedes hacer tu porra del {local} - {visitante} ({cuando}).",
+                f"{WEB}/porra",
+                sin_porra,
+            )
+        ],
+    )
 
-    # Un aviso por cada cantidad de puntos distinta, para decir "has sumado +3"
+
+def _aviso_puntos(p, porras, porra_ok) -> int:
+    """Tras el partido, los puntos que ha sumado cada uno (el marcador final ya lo
+    manda al momento el aviso en directo)."""
+    marcador = _marcador(p)
     por_puntos: dict[int, list[str]] = {}
     for x in porras:
-        if x["usuario_id"] in todos:
+        if x["usuario_id"] in porra_ok:
             por_puntos.setdefault(x["puntos_obtenidos"] or 0, []).append(x["usuario_id"])
+    grupos = []
     for puntos, ids in por_puntos.items():
-        extra = (
-            f"Has sumado +{puntos} en la porra."
+        titulo = "🎯 ¡Resultado exacto! +3" if puntos == 3 else f"🎯 Porra: +{puntos}"
+        texto = (
+            f"{marcador}. Has sumado {puntos} {'punto' if puntos == 1 else 'puntos'} en tus ligas."
             if puntos
-            else "Esta vez no has sumado en la porra."
+            else f"{marcador}. Esta vez no has sumado en la porra."
         )
-        grupos.append(("🏁 Final", f"{marcador}. {extra}", f"{WEB}/ligas", ids))
+        grupos.append((titulo, texto, f"{WEB}/ligas", ids))
     return _avisar(f"resultado:{p['id']}", grupos)
+
+
+def _avisos_convocatoria(siguiente, directo_ok) -> int:
+    """Cuando un medio publica la lista de convocados del próximo partido."""
+    if not siguiente:
+        return 0
+    inicio = _inicio(siguiente)
+    desde = (inicio - timedelta(days=3)).strftime(FORMATO)
+    noticias = (
+        supabase.table("noticias")
+        .select("titulo, url")
+        .gte("fecha", desde)
+        .order("fecha", desc=True)
+        .limit(200)
+        .execute()
+        .data
+    )
+    n = next((x for x in noticias if re.search(CONVOCATORIA, _norm(x["titulo"]))), None)
+    if not n:
+        return 0
+    local, visitante = _equipos(siguiente)
+    return _avisar(
+        f"convocatoria:{siguiente['id']}",
+        [("📋 Convocatoria", f"{local} - {visitante}: {n['titulo']}", n["url"], directo_ok)],
+    )
+
+
+def _avisos_fichajes(ahora, club_ok) -> int:
+    """Fichajes oficiales (solo los confirmados, nunca rumores)."""
+    noticias = (
+        supabase.table("noticias")
+        .select("id, titulo, url")
+        .eq("tipo", "fichaje")
+        .gte("fecha", (ahora - timedelta(hours=12)).strftime(FORMATO))
+        .execute()
+        .data
+    )
+    return sum(
+        _avisar(f"fichaje:{n['id']}", [("✍️ Oficial", n["titulo"], n["url"], club_ok)])
+        for n in noticias
+    )
+
+
+def _avisos_lesiones(ahora, club_ok) -> int:
+    """Lesiones nuevas que registra Transfermarkt (se sincroniza cada mañana)."""
+    bajas = (
+        supabase.table("lesiones")
+        .select("jugador_id, motivo, desde, fecha_estimada_vuelta, jugadores(nombre)")
+        .eq("activa", True)
+        .eq("tipo", "lesion")
+        .gte("desde", (ahora - timedelta(days=3)).date().isoformat())
+        .execute()
+        .data
+    )
+    enviados = 0
+    for b in bajas:
+        j = b.get("jugadores") or {}
+        vuelta = ""
+        if b.get("fecha_estimada_vuelta"):
+            f = datetime.fromisoformat(b["fecha_estimada_vuelta"])
+            vuelta = f". Vuelta prevista: {f.day}/{f.month}"
+        enviados += _avisar(
+            f"lesion:{b['jugador_id']}:{b['desde']}",
+            [
+                (
+                    f"🩹 {j.get('nombre', 'Lesión')}",
+                    f"{b['motivo']}{vuelta}",
+                    f"{WEB}/plantilla/{b['jugador_id']}",
+                    club_ok,
+                )
+            ],
+        )
+    return enviados
+
+
+def _avisos_ligas(ahora, porra_ok, nombres) -> int:
+    """Alguien nuevo entra en una de tus ligas."""
+    nuevos = (
+        supabase.table("liga_miembros")
+        .select("liga_id, usuario_id, ligas(nombre)")
+        .gte("unido_en", (ahora - timedelta(hours=2)).strftime(FORMATO))
+        .execute()
+        .data
+    )
+    enviados = 0
+    for m in nuevos:
+        otros = [
+            x["usuario_id"]
+            for x in supabase.table("liga_miembros")
+            .select("usuario_id")
+            .eq("liga_id", m["liga_id"])
+            .execute()
+            .data
+            if x["usuario_id"] != m["usuario_id"] and x["usuario_id"] in porra_ok
+        ]
+        liga = (m.get("ligas") or {}).get("nombre", "tu liga")
+        quien = nombres.get(m["usuario_id"], "Alguien")
+        enviados += _avisar(
+            f"union:{m['liga_id']}:{m['usuario_id']}",
+            [("👋 Nuevo rival", f"{quien} se ha unido a {liga}.", f"{WEB}/ligas/{m['liga_id']}", otros)],
+        )
+    return enviados
+
+
+def _avisos_rondas(ahora, porra_ok) -> int:
+    """Al cerrarse una ronda: tu puesto final en cada una de tus ligas."""
+    rondas = (
+        supabase.table("rondas")
+        .select("id, numero")
+        .gte("fin", (ahora - timedelta(days=1)).strftime(FORMATO))
+        .execute()
+        .data
+    )
+    enviados = 0
+    for r in rondas:
+        filas = (
+            supabase.table("ronda_resultados")
+            .select("usuario_id, posicion, puntos, ligas(nombre)")
+            .eq("ronda_id", r["id"])
+            .execute()
+            .data
+        )
+        por_usuario: dict[str, list[dict]] = {}
+        for f in filas:
+            por_usuario.setdefault(f["usuario_id"], []).append(f)
+        for usuario, suyas in por_usuario.items():
+            if usuario not in porra_ok:
+                continue
+            medalla = {1: "🥇", 2: "🥈", 3: "🥉"}
+            texto = " · ".join(
+                f"{medalla.get(f['posicion'], '')}{f['posicion']}º en {(f.get('ligas') or {}).get('nombre', 'tu liga')}"
+                for f in sorted(suyas, key=lambda x: x["posicion"])
+            )
+            enviados += _avisar(
+                f"ronda:{r['id']}:{usuario}",
+                [(f"🏆 Fin de la ronda {r['numero']}", f"{texto}. ¡Empieza la siguiente, todos a 0!", f"{WEB}/porra", [usuario])],
+            )
+    return enviados
 
 
 def sync_avisos() -> dict:
     if not ONESIGNAL_API_KEY:
         return {"avisos": "sin ONESIGNAL_API_KEY: no se envía nada"}
 
-    usuarios = supabase.table("usuarios").select("id, nombre").execute().data
+    usuarios = (
+        supabase.table("usuarios")
+        .select("id, nombre, avisos_directo, avisos_porra, avisos_club")
+        .execute()
+        .data
+    )
     solo = os.environ.get("AVISOS_SOLO_PARA")
     if solo:
         usuarios = [u for u in usuarios if u["nombre"] == solo]
-    todos = [u["id"] for u in usuarios]
-    if not todos:
+    if not usuarios:
         return {"avisos_enviados": 0}
 
+    nombres = {u["id"]: u["nombre"] for u in usuarios}
+    # Quién quiere cada grupo de avisos (se eligen en la app, en la porra)
+    directo_ok = [u["id"] for u in usuarios if u.get("avisos_directo", True)]
+    porra_ok = [u["id"] for u in usuarios if u.get("avisos_porra", True)]
+    club_ok = [u["id"] for u in usuarios if u.get("avisos_club", True)]
+
     ahora = datetime.now(timezone.utc)
-    formato = "%Y-%m-%dT%H:%M:%SZ"
     partidos = (
         supabase.table("partidos")
         .select("id, rival, fecha, competicion, es_local, estado, goles_sevilla, goles_rival")
         .eq("temporada_id", get_temporada_id())
-        .gte("fecha", (ahora - timedelta(hours=12)).strftime(formato))
-        .lte("fecha", (ahora + timedelta(hours=26)).strftime(formato))
+        .gte("fecha", (ahora - timedelta(hours=12)).strftime(FORMATO))
+        .lte("fecha", (ahora + timedelta(days=4)).strftime(FORMATO))
+        .order("fecha")
         .execute()
         .data
     )
@@ -189,6 +345,8 @@ def sync_avisos() -> dict:
         minutos = (inicio - ahora).total_seconds() / 60
         # La API manda 00:00 UTC cuando la liga aún no ha fijado la hora
         hora_confirmada = not (inicio.hour == 0 and inicio.minute == 0)
+        if p.get("competicion") == AMISTOSO:
+            continue  # sin porra; el directo lo avisa api/avisos-directo
 
         porras = (
             supabase.table("porras")
@@ -198,24 +356,28 @@ def sync_avisos() -> dict:
             .data
         )
         con_porra = {x["usuario_id"] for x in porras}
-        sin_porra = [u for u in todos if u not in con_porra]
+        sin_porra = [u for u in porra_ok if u not in con_porra]
 
-        # En los amistosos no hay porra: solo se avisa del partido y del resultado
-        if p.get("competicion") == AMISTOSO:
-            con_porra, sin_porra, porras = set(todos), [], []
-
-        if p["estado"] == "programado" and hora_confirmada:
-            if 0 < minutos <= 75:
-                enviados += _aviso_proximo(p, minutos, todos, con_porra, sin_porra)
-            elif 75 < minutos <= 26 * 60 and p["id"] == abierta:
-                enviados += _aviso_porra_abierta(p, inicio, sin_porra)
+        if p["id"] == abierta and minutos > 75:
+            enviados += _aviso_porra_abierta(p, inicio, sin_porra)
+        elif p["estado"] == "programado" and hora_confirmada and 0 < minutos <= 75 and p["id"] == abierta:
+            enviados += _aviso_ultima_llamada(p, minutos, sin_porra)
         elif (
             p["estado"] == "finalizado"
             and minutos <= 0
             and p["goles_sevilla"] is not None
             and p["goles_rival"] is not None
         ):
-            enviados += _aviso_resultado(p, todos, porras, sin_porra)
+            enviados += _aviso_puntos(p, porras, set(porra_ok))
+
+    siguiente = next(
+        (p for p in partidos if p["estado"] != "finalizado" and _inicio(p) > ahora), None
+    )
+    enviados += _avisos_convocatoria(siguiente, directo_ok)
+    enviados += _avisos_fichajes(ahora, club_ok)
+    enviados += _avisos_lesiones(ahora, club_ok)
+    enviados += _avisos_ligas(ahora, porra_ok, nombres)
+    enviados += _avisos_rondas(ahora, porra_ok)
 
     return {"avisos_enviados": enviados}
 
