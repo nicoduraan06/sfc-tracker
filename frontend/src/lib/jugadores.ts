@@ -61,11 +61,18 @@ const PAIS_ES: Record<string, string> = {
 
 export const paisEs = (p: string) => PAIS_ES[p] ?? p;
 
-export function bandera(pais: string) {
-  const iso = ISO[pais];
-  if (!iso) return "🏳️";
-  return String.fromCodePoint(...[...iso].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
+// Imagen de la bandera (los emojis de bandera no se ven en Windows)
+export function banderaUrl(pais: string) {
+  const iso = pais === "England" ? "gb-eng" : pais === "Scotland" ? "gb-sct" : pais === "Wales" ? "gb-wls" : ISO[pais]?.toLowerCase();
+  return iso ? `https://flagcdn.com/${iso}.svg` : null;
 }
+
+// "Valladolid, Spain" -> "Valladolid, España"
+export const lugarEs = (lugar: string) =>
+  lugar
+    .split(", ")
+    .map((p) => paisEs(p))
+    .join(", ");
 
 // 25000000 -> "25 M€", 800000 -> "800 mil €"
 export function formatoValor(euros: number | null | undefined) {

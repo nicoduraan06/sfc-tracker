@@ -110,8 +110,7 @@ export default function Campo({ plantilla }: { plantilla: JugadorPlantilla[] }) 
             className="absolute -translate-x-1/2 -translate-y-1/2"
             style={{ left: `${h.x}%`, top: `${h.y}%` }}
             initial={{ opacity: 0, scale: 0.3 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true }}
+            animate={{ opacity: 1, scale: 1 }}
             transition={{ type: "spring", stiffness: 260, damping: 20, delay: 0.1 + i * 0.05 }}
           >
             <Ficha j={h.jugador} />

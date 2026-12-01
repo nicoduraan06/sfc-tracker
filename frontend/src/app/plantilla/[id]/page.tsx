@@ -6,10 +6,11 @@ import Aparecer from "@/components/ui/Aparecer";
 import { getJugador } from "@/lib/datos";
 import {
   apercibido,
-  bandera,
+  banderaUrl,
   edad,
   escudoClubTm,
   formatoValor,
+  lugarEs,
   paisEs,
   PIE,
   posicionEs,
@@ -91,8 +92,16 @@ export default async function JugadorPage({ params }: { params: Promise<{ id: st
               {posicionEs(j.posicion_detalle)}
             </p>
             <h1 className="text-3xl font-black leading-tight tracking-tight">{j.nombre}</h1>
-            <p className="mt-1 text-sm text-white/85">
-              {(j.nacionalidades ?? []).map((n) => `${bandera(n)} ${paisEs(n)}`).join("  ")}
+            <p className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-sm text-white/90">
+              {(j.nacionalidades ?? []).map((n) => (
+                <span key={n} className="flex items-center gap-1.5">
+                  {banderaUrl(n) && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={banderaUrl(n)!} alt="" className="h-3 w-[18px] rounded-[2px] object-cover" />
+                  )}
+                  {paisEs(n)}
+                </span>
+              ))}
             </p>
           </div>
         </div>
@@ -146,7 +155,7 @@ export default async function JugadorPage({ params }: { params: Promise<{ id: st
               etiqueta="Nacimiento"
               valor={
                 j.fecha_nacimiento
-                  ? `${formatoFecha.format(new Date(j.fecha_nacimiento))}${j.lugar_nacimiento ? ` · ${j.lugar_nacimiento}` : ""}`
+                  ? `${formatoFecha.format(new Date(j.fecha_nacimiento))}${j.lugar_nacimiento ? ` · ${lugarEs(j.lugar_nacimiento)}` : ""}`
                   : null
               }
             />
@@ -176,7 +185,7 @@ export default async function JugadorPage({ params }: { params: Promise<{ id: st
 
           {j.porCompeticion.length > 0 && (
             <div className="mt-5 overflow-hidden rounded-2xl bg-superficie-2">
-              <div className="grid grid-cols-[1fr_repeat(5,2.2rem)] gap-1 px-3 py-2 text-[10px] font-semibold uppercase text-texto-4">
+              <div className="grid grid-cols-[1fr_repeat(5,1.8rem)] gap-1 px-3 py-2 text-[10px] font-semibold uppercase text-texto-4">
                 <span>Competición</span>
                 <span className="text-center">PJ</span>
                 <span className="text-center">Min</span>
@@ -187,7 +196,7 @@ export default async function JugadorPage({ params }: { params: Promise<{ id: st
               {j.porCompeticion.map((c) => (
                 <div
                   key={c.competicion}
-                  className="grid grid-cols-[1fr_repeat(5,2.2rem)] gap-1 border-t border-borde-suave px-3 py-2.5 text-sm tabular-nums"
+                  className="grid grid-cols-[1fr_repeat(5,1.8rem)] gap-1 border-t border-borde-suave px-3 py-2.5 text-sm tabular-nums"
                 >
                   <span className="truncate font-semibold">{c.competicion}</span>
                   <span className="text-center">{c.partidos}</span>

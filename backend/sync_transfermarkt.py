@@ -74,6 +74,20 @@ LESIONES = {
     "broken leg": "Fractura en la pierna",
     "achilles tendon rupture": "Rotura del tendón de Aquiles",
     "unknown injury": "Lesión",
+    "acromioclavicular joint dislocation": "Luxación acromioclavicular",
+    "shoulder dislocation": "Luxación de hombro",
+    "dislocated shoulder": "Luxación de hombro",
+    "inflammation of the knee": "Inflamación de rodilla",
+    "partial tear of the cruciate ligament": "Rotura parcial del ligamento cruzado",
+    "torn muscle fibre": "Rotura de fibras",
+    "muscle fibre tear": "Rotura de fibras",
+    "torn muscle bundle": "Rotura de fibras",
+    "strain": "Distensión",
+    "muscle fatigue": "Fatiga muscular",
+    "ankle problems": "Molestias en el tobillo",
+    "back problems": "Molestias en la espalda",
+    "rest": "Descanso",
+    "cold": "Resfriado",
 }
 
 SANCIONES = {
