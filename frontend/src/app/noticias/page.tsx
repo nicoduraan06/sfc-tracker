@@ -6,16 +6,16 @@ export const revalidate = 60;
 export const metadata = { title: "Noticias · PÍSALO" };
 
 export default async function NoticiasPage() {
-  const noticias = await getNoticias(80);
+  // Último mes de noticias; los filtros y la búsqueda se hacen ya en el móvil,
+  // al instante y sin volver a cargar
+  const noticias = await getNoticias(400);
 
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-8">
-      <div>
-        <h1 className="text-2xl font-bold">
-          Noticias <span className="text-acento">del Sevilla</span>
-        </h1>
+    <main className="mx-auto flex w-full max-w-2xl flex-col gap-3 px-4 pt-6">
+      <div className="px-1">
+        <h1 className="text-3xl font-black tracking-tight">Noticias</h1>
         <p className="mt-1 text-sm text-texto-3">
-          Titulares de varios medios, con enlace a la noticia original. Los
+          Lo último del Sevilla en {new Set(noticias.map((n) => n.fuente)).size} medios. Los
           rumores son información de prensa sin confirmar.
         </p>
       </div>

@@ -1,16 +1,5 @@
 import type { Noticia } from "@/lib/datos";
-
-// Cada tipo de noticia tiene su color y su icono, para distinguirlas de un
-// vistazo sin necesidad de foto.
-export const ESTILO_NOTICIA: Record<
-  Noticia["tipo"],
-  { texto: string; fondo: string; icono: string }
-> = {
-  fichaje: { texto: "Fichaje", fondo: "from-emerald-500 to-emerald-700", icono: "✍️" },
-  rumor: { texto: "Rumor", fondo: "from-amber-400 to-orange-600", icono: "👀" },
-  lesion: { texto: "Lesión", fondo: "from-rose-500 to-red-700", icono: "🩹" },
-  general: { texto: "Actualidad", fondo: "from-zinc-600 to-zinc-800", icono: "📰" },
-};
+import { estiloTipo } from "@/lib/noticias";
 
 const formato = new Intl.DateTimeFormat("es-ES", {
   day: "numeric",
@@ -20,13 +9,14 @@ const formato = new Intl.DateTimeFormat("es-ES", {
   timeZone: "Europe/Madrid",
 });
 
+// Carrusel de las últimas noticias en la portada
 export default function UltimaHora({ noticias }: { noticias: Noticia[] }) {
   if (noticias.length === 0) return null;
 
   return (
     <ul className="carrusel -mx-4 gap-3 px-4 pb-2 [scroll-padding-inline:1rem]">
       {noticias.map((n) => {
-        const estilo = ESTILO_NOTICIA[n.tipo] ?? ESTILO_NOTICIA.general;
+        const estilo = estiloTipo(n.tipo);
         return (
           <li key={n.id} className="w-[78%] max-w-80">
             <a
@@ -35,14 +25,23 @@ export default function UltimaHora({ noticias }: { noticias: Noticia[] }) {
               rel="noopener noreferrer"
               className="tarjeta flex h-full flex-col overflow-hidden transition-transform active:scale-[0.98]"
             >
-              <div
-                className={`relative flex h-20 items-end justify-between bg-gradient-to-br p-3 text-white ${estilo.fondo}`}
-              >
-                <span className="rounded-full bg-black/20 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide backdrop-blur">
+              <div className={`relative h-28 bg-gradient-to-br ${estilo.fondo}`}>
+                {n.imagen ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={n.imagen}
+                    alt=""
+                    loading="lazy"
+                    referrerPolicy="no-referrer"
+                    className="absolute inset-0 size-full object-cover"
+                  />
+                ) : (
+                  <span aria-hidden className="absolute right-3 top-3 text-3xl drop-shadow">
+                    {estilo.icono}
+                  </span>
+                )}
+                <span className="absolute bottom-2 left-3 rounded-full bg-black/45 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white backdrop-blur">
                   {estilo.texto}
-                </span>
-                <span aria-hidden className="text-3xl drop-shadow">
-                  {estilo.icono}
                 </span>
               </div>
               <div className="flex flex-1 flex-col justify-between gap-3 p-4">

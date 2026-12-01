@@ -1,6 +1,7 @@
 """Descarga noticias del Sevilla FC desde canales RSS y las guarda en Supabase.
 
-Solo se guarda el titular, el medio y el enlace a la noticia original.
+Se guarda el titular, un resumen corto y la imagen que el propio medio publica
+en su RSS, el medio y el enlace a la noticia original.
 Se ejecuta dentro de sync_all.py, cada 30 minutos desde GitHub Actions.
 """
 
@@ -33,21 +34,57 @@ CABECERAS = {"User-Agent": "Mozilla/5.0 (compatible; PISALO/1.0; uso personal)"}
 # Palabras que descartan una noticia (publicidad de casas de apuestas)
 BLOQUEO = ("bet365", "apuestas", "pronostico", "cuotas", "predicciones")
 
-# Palabras que, si salen, indican que la noticia va de lo nuestro
-CLAVES_EXTRA = {"sevilla", "nervion", "pizjuan", "derbi"}
+# Expresiones que indican que la noticia es del Sevilla FC (y no de la ciudad,
+# del Betis o de otro club con "Sevilla" en el nombre). Sobre el texto sin tildes.
+DEL_SEVILLA = (
+    r"sevilla fc|sevilla f\.c|sevillista|nervion|pizjuan|sevilla atletico|"
+    r"sevilla ?[-–:]|[-–:] ?sevilla\b|\bsevilla (cf|y (el )?betis)\b|(betis|derbi) y (el )?sevilla|"
+    r"derbi|del nido|garcia plaza|sevilla vs|(un|una|este|ese|su|nuevo|gran|aspirante) sevilla\b|\bsevilla (quiere|busca|gana|pierde|empata|se pone|suma|cae)|"
+    r"\b(el|del|al|ante el|contra el|para el|con el|que el|y el) sevilla\b"
+)
 
-# Reglas para clasificar por el titular (sin tildes y en minúsculas); se aplican por orden
+# Fuentes que solo hablan del Sevilla: no hace falta comprobarlo
+FUENTES_SEVILLISTAS = {"javisfc", "javisfc.com", "vamos mi sevilla", "sevilla fc", "el sevillista"}
+
+# Reglas para clasificar por el titular y el resumen (sin tildes y en minúsculas).
+# Se aplican por orden: la primera que encaja decide.
 REGLAS = [
     (
         "lesion",
-        r"lesion|fractur|\bbajas?\b|parte medico|esguince|rotura|operad|operacion|"
-        r"recaida|sancion|apercibid|expulsad|se pierde|lo pierde|adios a la temporada",
+        r"lesion|lesionad|fractur|\bbajas?\b|parte medico|esguince|rotura|operad|operacion|"
+        r"recaida|molestias|enfermeria|alta medica|se recupera|recuperacion de|"
+        r"sancion|sancionad|apercibid|expulsad|se pierde|lo pierde|adios a la temporada",
     ),
-    ("fichaje", r"\boficial\b|\banuncia\b|\bficha por\b|\bfirma\b|\brenueva\b|se incorpora|cedid"),
+    (
+        "fichaje",
+        r"\boficial\b|\banuncia\b|\bficha por\b|\bfirma\b|\brenueva\b|\brenovado\b|"
+        r"se incorpora|nuevo jugador|presentado|presentacion de|cedido al|es cedido|traspasado",
+    ),
     (
         "rumor",
         r"fichaj|\bficha\b|salida|salir|venta|vend|traspaso|cesion|oferta|mercado|interes|"
-        r"negoci|sondea|pretende|quiere|baraja|suena|clausula|refuerzo|incorpor|renovacion",
+        r"negoci|sondea|pretende|quiere|baraja|suena|clausula|refuerzo|incorpor|renovacion|"
+        r"invierno|enero|candidat|objetivo|opcion|en la agenda|pregunta por|puja",
+    ),
+    (
+        "cantera",
+        r"sevilla atletico|cantera|canteran|filial|juvenil|cadete|infantil|alevin|"
+        r"femenino|sevilla fc femenino|\bliga f\b|segunda federacion|primera federacion",
+    ),
+    (
+        "club",
+        r"junta|accionist|presiden|del nido|consejo|eleccion|director deportivo|"
+        r"nuevo estadio|reforma del estadio|socios|abonad|abono|entradas|taquilla|"
+        r"economi|ampliacion de capital|limite salarial|directiva|cuentas|deuda|"
+        r"propiedad|inversor|fondo|patrocin|fundacion|aniversario|homenaje|aficion",
+    ),
+    (
+        "partido",
+        r"previa|cronica|convocatoria|convocad|alineacion|\bonce\b|horario|"
+        r"donde ver|como ver|television|\btv\b|arbitr|rueda de prensa|"
+        r"victoria|derrota|empate|\bgana\b|\bpierde\b|golea|goleada|remontada|"
+        r"\d+ ?- ?\d+|jornada|partido|copa del rey|eliminatoria|derbi|"
+        r"entrenamiento|entrena|rival|en directo|minuto a minuto|garcia plaza|tecnico",
     ),
 ]
 
@@ -67,12 +104,53 @@ def _parecidas(a: set[str], b: set[str]) -> bool:
     return bool(a and b) and comunes >= 3 and comunes / min(len(a), len(b)) >= 0.6
 
 
-def _tipo(titulo: str) -> str:
-    t = _norm(titulo)
-    for tipo, patron in REGLAS:
-        if re.search(patron, t):
-            return tipo
+def _tipo(titulo: str, resumen: str = "") -> str:
+    # El titular manda; el resumen solo se usa si el titular no aclara nada
+    for texto in (titulo, f"{titulo} {resumen}"):
+        t = _norm(texto)
+        for tipo, patron in REGLAS:
+            if re.search(patron, t):
+                return tipo
     return "general"
+
+
+def _es_del_sevilla(titulo: str, resumen: str, claves: set[str]) -> bool:
+    texto = _norm(f"{titulo} {resumen}")
+    return bool(re.search(DEL_SEVILLA, texto)) or bool(_palabras(titulo) & claves)
+
+
+def _limpiar_html(texto: str) -> str:
+    sin_etiquetas = re.sub(r"<[^>]+>", " ", html.unescape(texto or ""))
+    return " ".join(html.unescape(sin_etiquetas).split())
+
+
+def _resumen(texto: str, maximo: int = 220) -> str | None:
+    """Primeras frases del resumen del RSS, cortadas sin partir palabras."""
+    limpio = _limpiar_html(texto)
+    limpio = re.sub(r"\s*(La entrada|The post|Leer más|Seguir leyendo).*$", "", limpio)
+    if len(limpio) < 40:
+        return None
+    if len(limpio) <= maximo:
+        return limpio
+    return limpio[:maximo].rsplit(" ", 1)[0].rstrip(",.;:") + "…"
+
+
+MEDIA = "{http://search.yahoo.com/mrss/}"
+CONTENIDO = "{http://purl.org/rss/1.0/modules/content/}encoded"
+
+
+def _imagen(it: ET.Element) -> str | None:
+    for etiqueta in (f"{MEDIA}content", f"{MEDIA}thumbnail", "enclosure"):
+        for e in it.iter(etiqueta):
+            url = e.get("url")
+            if url and (e.get("medium") in (None, "image") and "video" not in (e.get("type") or "")):
+                return url
+    # WordPress y similares: primera imagen dentro del HTML del resumen o del contenido
+    for texto in (it.findtext("description"), it.findtext(CONTENIDO)):
+        m = re.search(r'<img[^>]+src="([^"]+)"', html.unescape(texto or ""))
+        if m:
+            return m.group(1)
+    return None
 
 
 def _a_fecha(texto):
@@ -91,12 +169,16 @@ def _leer_items(contenido: bytes) -> list[dict]:
         fuente = (it.findtext("source") or "").strip()  # Google Noticias indica el medio
         if fuente and titulo.endswith(f" - {fuente}"):
             titulo = titulo[: -len(fuente) - 3].strip()
+        # En Google Noticias la descripción es una lista de enlaces, no un resumen
+        descripcion = "" if fuente else it.findtext("description") or ""
         salida.append(
             {
                 "titulo": titulo,
                 "url": (it.findtext("link") or "").strip(),
                 "fecha": _a_fecha(it.findtext("pubDate")),
                 "fuente": fuente,
+                "resumen": _resumen(descripcion),
+                "imagen": _imagen(it),
             }
         )
     return salida
@@ -104,9 +186,9 @@ def _leer_items(contenido: bytes) -> list[dict]:
 
 def _claves_plantilla() -> set[str]:
     """Apellidos de la plantilla, para reconocer noticias que hablan de nuestros jugadores."""
-    filas = supabase.table("jugadores").select("nombre").execute().data
+    filas = supabase.table("jugadores").select("nombre").eq("activo", True).execute().data
     claves = {_norm(f["nombre"]).split()[-1] for f in filas if f["nombre"].strip()}
-    return {c for c in claves if len(c) >= 4} | CLAVES_EXTRA
+    return {c for c in claves if len(c) >= 4}
 
 
 def sync_noticias() -> dict:
@@ -157,7 +239,12 @@ def sync_noticias() -> dict:
             if any(b in _norm(f"{titulo} {it['fuente']}") for b in BLOQUEO):
                 continue
             palabras = _palabras(titulo)
-            if fuente["filtrar"] and not (palabras & claves):
+            medio = it["fuente"] or nombre
+            if (
+                fuente["filtrar"]
+                and _norm(medio) not in FUENTES_SEVILLISTAS
+                and not _es_del_sevilla(titulo, it["resumen"] or "", claves)
+            ):
                 continue
             if any(_parecidas(palabras, v) for v in vistos):
                 continue
@@ -167,9 +254,11 @@ def sync_noticias() -> dict:
             nuevas.append(
                 {
                     "titulo": titulo,
-                    "tipo": _tipo(titulo),
+                    "resumen": it["resumen"],
+                    "imagen": it["imagen"],
+                    "tipo": _tipo(titulo, it["resumen"] or ""),
                     "fecha": fecha.astimezone(timezone.utc).isoformat(),
-                    "fuente": it["fuente"] or nombre,
+                    "fuente": medio,
                     "url": it["url"],
                 }
             )

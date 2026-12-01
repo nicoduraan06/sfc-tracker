@@ -1,6 +1,7 @@
 import type { Partido } from "@/components/ProximoPartido";
 import type { ResultadoPartido } from "@/components/Racha";
 import type { FilaClasificacion } from "@/components/TablaClasificacion";
+import type { TipoNoticia } from "@/lib/noticias";
 import { supabase } from "@/lib/supabase";
 
 export type Totales = {
@@ -60,7 +61,9 @@ export type JugadorFicha = JugadorPlantilla & {
 export type Noticia = {
   id: string;
   titulo: string;
-  tipo: "lesion" | "fichaje" | "rumor" | "general";
+  resumen: string | null;
+  imagen: string | null;
+  tipo: TipoNoticia;
   fecha: string;
   fuente: string | null;
   url: string | null;
@@ -238,7 +241,7 @@ export async function getJugador(id: string): Promise<JugadorFicha | null> {
 export async function getNoticias(limite = 60) {
   const { data } = await supabase
     .from("noticias")
-    .select("id, titulo, tipo, fecha, fuente, url")
+    .select("id, titulo, resumen, imagen, tipo, fecha, fuente, url")
     .not("url", "is", null)
     .order("fecha", { ascending: false })
     .limit(limite);
