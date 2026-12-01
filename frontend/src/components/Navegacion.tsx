@@ -1,11 +1,10 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { supabase } from "@/lib/supabase";
+import { usePathname } from "next/navigation";
+import Avatar from "@/components/ui/Avatar";
 import { useUsuario } from "@/lib/useUsuario";
 
 const muelle = { type: "spring", stiffness: 500, damping: 38 } as const;
@@ -46,19 +45,7 @@ const ENLACES = [
 
 function Sesion() {
   const usuario = useUsuario();
-  const router = useRouter();
-  const [abierto, setAbierto] = useState(false);
-  const caja = useRef<HTMLDivElement>(null);
-
-  // Cerrar el menú al tocar fuera
-  useEffect(() => {
-    if (!abierto) return;
-    const fuera = (e: PointerEvent) => {
-      if (!caja.current?.contains(e.target as Node)) setAbierto(false);
-    };
-    document.addEventListener("pointerdown", fuera);
-    return () => document.removeEventListener("pointerdown", fuera);
-  }, [abierto]);
+  const pathname = usePathname();
 
   // Mientras se comprueba la sesión reservamos el hueco para que nada salte
   if (usuario === undefined) return <span className="size-9" />;
@@ -79,46 +66,17 @@ function Sesion() {
     usuario.email?.split("@")[0] ||
     "?";
 
-  async function salir() {
-    setAbierto(false);
-    await supabase.auth.signOut();
-    router.push("/");
-  }
-
+  // El icono lleva al perfil (ahí están los datos, los avisos y cerrar sesión)
   return (
-    <div ref={caja} className="relative">
-      <button
-        type="button"
-        onClick={() => setAbierto((a) => !a)}
-        aria-label="Tu cuenta"
-        aria-expanded={abierto}
-        className="flex size-9 items-center justify-center rounded-full bg-gradient-to-br from-sevilla to-sevilla-oscuro text-sm font-bold text-white shadow-md transition-transform active:scale-90"
-      >
-        {nombre[0].toUpperCase()}
-      </button>
-
-      <AnimatePresence>
-        {abierto && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9, y: -6 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.9, y: -6 }}
-            transition={muelle}
-            style={{ transformOrigin: "top right" }}
-            className="cristal absolute right-0 top-11 w-48 rounded-2xl p-2 shadow-xl"
-          >
-            <p className="truncate px-3 py-2 text-sm font-semibold">{nombre}</p>
-            <button
-              type="button"
-              onClick={salir}
-              className="w-full rounded-xl px-3 py-2 text-left text-sm text-acento transition-colors hover:bg-superficie-2"
-            >
-              Cerrar sesión
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
+    <Link
+      href="/perfil"
+      aria-label="Tu perfil"
+      className={`rounded-full transition-transform active:scale-90 ${
+        pathname === "/perfil" ? "ring-2 ring-sevilla ring-offset-2 ring-offset-fondo" : ""
+      }`}
+    >
+      <Avatar nombre={nombre} tamano={36} />
+    </Link>
   );
 }
 

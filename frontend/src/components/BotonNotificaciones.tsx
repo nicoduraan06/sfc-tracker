@@ -33,7 +33,9 @@ function calcular(os: OneSignalApi): Estado {
   return os.User.PushSubscription.optedIn ? "activo" : "inactivo";
 }
 
-export default function BotonNotificaciones() {
+// conPreferencias=false: solo activar/desactivar (el perfil muestra las
+// preferencias aparte, aunque los avisos aún no estén activados en este móvil)
+export default function BotonNotificaciones({ conPreferencias = true }: { conPreferencias?: boolean }) {
   const [estado, setEstado] = useState<Estado>("cargando");
   const [trabajando, setTrabajando] = useState(false);
 
@@ -142,7 +144,7 @@ export default function BotonNotificaciones() {
           </button>
         </div>
       )}
-      {estado === "activo" && <PreferenciasAvisos />}
+      {estado === "activo" && conPreferencias && <PreferenciasAvisos />}
       </div>
     </div>
   );

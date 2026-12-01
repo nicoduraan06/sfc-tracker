@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useUsuario } from "@/lib/useUsuario";
 
@@ -70,15 +70,19 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
 
+  // Al crear la cuenta se va a la bienvenida, no directamente a donde iba
+  const registrando = useRef(false);
+
   // Si ya hay sesión, no tiene sentido estar aquí: vuelve a donde iba
   useEffect(() => {
-    if (usuario) router.replace(destino());
+    if (usuario && !registrando.current) router.replace(destino());
   }, [usuario, router]);
 
   async function enviar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
     setCargando(true);
+    registrando.current = modo === "registro";
 
     const { data, error: fallo } =
       modo === "entrar"
@@ -92,6 +96,7 @@ export default function LoginPage() {
     setCargando(false);
 
     if (fallo) {
+      registrando.current = false;
       console.warn(fallo);
       setError(traducirError(fallo.message, modo));
       return;
@@ -100,6 +105,10 @@ export default function LoginPage() {
       setError(
         "Cuenta creada, pero hay que confirmar el correo. Revisa tu bandeja de entrada.",
       );
+      return;
+    }
+    if (modo === "registro") {
+      router.push(`/bienvenida?siguiente=${encodeURIComponent(destino())}`);
       return;
     }
     router.push(destino());

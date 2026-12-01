@@ -1,0 +1,310 @@
+"use client";
+
+import { motion } from "motion/react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import BotonNotificaciones from "@/components/BotonNotificaciones";
+import PreferenciasAvisos from "@/components/PreferenciasAvisos";
+import Avatar from "@/components/ui/Avatar";
+import { Boton, BotonEnlace } from "@/components/ui/Boton";
+import Aparecer from "@/components/ui/Aparecer";
+import { nombreCorto } from "@/lib/equipos";
+import { getClasificacionLiga, getMisLigas } from "@/lib/ligas";
+import { supabase } from "@/lib/supabase";
+import { useUsuario } from "@/lib/useUsuario";
+
+type PorraHistorial = {
+  partido_id: string;
+  goles_local: number;
+  goles_visitante: number;
+  puntos_obtenidos: number | null;
+  partidos: {
+    rival: string;
+    fecha: string;
+    es_local: boolean;
+    estado: string;
+    goles_sevilla: number | null;
+    goles_rival: number | null;
+  } | null;
+};
+
+type LigaConPuesto = { id: string; nombre: string; posicion: number | null; miembros: number };
+
+const formatoMes = new Intl.DateTimeFormat("es-ES", { month: "long", year: "numeric" });
+const formatoDia = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short" });
+
+async function cargarPerfil(usuarioId: string) {
+  const [{ data: porras }, ligas] = await Promise.all([
+    supabase
+      .from("porras")
+      .select(
+        "partido_id, goles_local, goles_visitante, puntos_obtenidos, partidos(rival, fecha, es_local, estado, goles_sevilla, goles_rival)",
+      )
+      .eq("usuario_id", usuarioId),
+    getMisLigas().catch(() => []),
+  ]);
+
+  const conPuesto: LigaConPuesto[] = await Promise.all(
+    ligas.map(async (l) => {
+      const ranking = await getClasificacionLiga(l.id).catch(() => []);
+      return {
+        id: l.id,
+        nombre: l.nombre,
+        miembros: l.miembros,
+        posicion: ranking.find((m) => m.id === usuarioId)?.posicion ?? null,
+      };
+    }),
+  );
+
+  const lista = ((porras ?? []) as unknown as PorraHistorial[])
+    .filter((p) => p.partidos)
+    .sort((a, b) => new Date(b.partidos!.fecha).getTime() - new Date(a.partidos!.fecha).getTime());
+  return { porras: lista, ligas: conPuesto };
+}
+
+function Cifra({ valor, etiqueta }: { valor: string | number; etiqueta: string }) {
+  return (
+    <div className="rounded-2xl bg-superficie-2 p-3 text-center">
+      <p className="text-2xl font-black tabular-nums">{valor}</p>
+      <p className="text-[10px] font-semibold uppercase tracking-wide text-texto-4">{etiqueta}</p>
+    </div>
+  );
+}
+
+export default function PerfilPage() {
+  const usuario = useUsuario();
+  const router = useRouter();
+  const [datos, setDatos] = useState<Awaited<ReturnType<typeof cargarPerfil>> | null>(null);
+  const [editando, setEditando] = useState(false);
+  const [nombreNuevo, setNombreNuevo] = useState("");
+  const [errorNombre, setErrorNombre] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!usuario) return;
+    let cancelado = false;
+    cargarPerfil(usuario.id).then((d) => !cancelado && setDatos(d));
+    return () => {
+      cancelado = true;
+    };
+  }, [usuario]);
+
+  if (usuario === null) {
+    return (
+      <main className="mx-auto max-w-md px-4 pt-10">
+        <div className="tarjeta flex flex-col items-center gap-4 p-8 text-center">
+          <p className="font-medium">Entra con tu cuenta para ver tu perfil.</p>
+          <BotonEnlace href="/login?siguiente=/perfil">Entrar o crear cuenta</BotonEnlace>
+        </div>
+      </main>
+    );
+  }
+  if (!usuario) return null;
+
+  const nombre = (usuario.user_metadata?.nombre as string | undefined) ?? usuario.email?.split("@")[0] ?? "";
+
+  async function guardarNombre(e: React.FormEvent) {
+    e.preventDefault();
+    setErrorNombre(null);
+    const { error } = await supabase.rpc("cambiar_nombre", { p_nombre: nombreNuevo });
+    if (error) {
+      setErrorNombre("El nombre debe tener entre 2 y 20 caracteres.");
+      return;
+    }
+    await supabase.auth.refreshSession(); // para que la cabecera muestre el nombre nuevo
+    setEditando(false);
+  }
+
+  async function salir() {
+    await supabase.auth.signOut();
+    router.push("/");
+  }
+
+  const porras = datos?.porras ?? [];
+  const puntuadas = porras.filter((p) => p.puntos_obtenidos !== null);
+  const puntos = puntuadas.reduce((t, p) => t + (p.puntos_obtenidos ?? 0), 0);
+  const exactos = puntuadas.filter((p) => p.puntos_obtenidos === 3).length;
+  const acertadas = puntuadas.filter((p) => (p.puntos_obtenidos ?? 0) > 0).length;
+  const acierto = puntuadas.length ? Math.round((acertadas / puntuadas.length) * 100) : 0;
+  // Mejor racha seguida sumando puntos
+  let racha = 0;
+  let mejorRacha = 0;
+  for (const p of [...puntuadas].reverse()) {
+    racha = (p.puntos_obtenidos ?? 0) > 0 ? racha + 1 : 0;
+    mejorRacha = Math.max(mejorRacha, racha);
+  }
+
+  return (
+    <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 pt-6">
+      {/* Cabecera */}
+      <motion.section
+        initial={{ opacity: 0, scale: 0.96 }}
+        animate={{ opacity: 1, scale: 1 }}
+        className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#ef1b2a] via-sevilla to-sevilla-oscuro p-6 text-white shadow-2xl shadow-sevilla/30"
+      >
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 opacity-[0.07]"
+          style={{ backgroundImage: "repeating-linear-gradient(115deg, #fff 0 14px, transparent 14px 44px)" }}
+        />
+        <div className="relative flex items-center gap-4">
+          <Avatar nombre={nombre} tamano={84} className="ring-4 ring-white/80" />
+          <div className="min-w-0 flex-1">
+            {editando ? (
+              <form onSubmit={guardarNombre} className="flex flex-col gap-2">
+                <input
+                  autoFocus
+                  value={nombreNuevo}
+                  onChange={(e) => setNombreNuevo(e.target.value)}
+                  maxLength={20}
+                  className="w-full rounded-xl bg-white/20 px-3 py-2 text-lg font-bold text-white outline-none placeholder:text-white/60"
+                />
+                <div className="flex gap-2 text-sm">
+                  <button type="submit" className="rounded-full bg-white px-4 py-1.5 font-bold text-sevilla">
+                    Guardar
+                  </button>
+                  <button type="button" onClick={() => setEditando(false)} className="px-2 font-medium text-white/80">
+                    Cancelar
+                  </button>
+                </div>
+                {errorNombre && <p className="text-xs text-white">{errorNombre}</p>}
+              </form>
+            ) : (
+              <>
+                <h1 className="truncate text-2xl font-black tracking-tight">{nombre}</h1>
+                <p className="truncate text-sm text-white/80">{usuario.email}</p>
+                <p className="mt-1 text-xs text-white/65 first-letter:uppercase">
+                  Sevillista en PÍSALO desde {formatoMes.format(new Date(usuario.created_at))}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNombreNuevo(nombre);
+                    setEditando(true);
+                  }}
+                  className="mt-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold ring-1 ring-white/25"
+                >
+                  ✏️ Cambiar nombre
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      </motion.section>
+
+      {/* Estadísticas */}
+      <Aparecer>
+        <section className="tarjeta p-5">
+          <p className="etiqueta">Tu porra esta temporada</p>
+          <div className="mt-3 grid grid-cols-3 gap-2">
+            <Cifra valor={porras.length} etiqueta="Porras" />
+            <Cifra valor={puntos} etiqueta="Puntos" />
+            <Cifra valor={exactos} etiqueta="Exactos" />
+            <Cifra valor={`${acierto}%`} etiqueta="Acierto" />
+            <Cifra valor={mejorRacha} etiqueta="Mejor racha" />
+            <Cifra valor={datos?.ligas.length ?? 0} etiqueta="Ligas" />
+          </div>
+        </section>
+      </Aparecer>
+
+      {/* Ligas */}
+      <Aparecer>
+        <section className="tarjeta p-5">
+          <div className="flex items-baseline justify-between">
+            <p className="etiqueta">Tus ligas</p>
+            <Link href="/ligas" className="text-sm font-medium text-acento">
+              Ver todas
+            </Link>
+          </div>
+          {datos && datos.ligas.length === 0 && (
+            <p className="mt-3 text-sm text-texto-3">Aún no estás en ninguna liga.</p>
+          )}
+          <ul className="mt-3 flex flex-col gap-2">
+            {datos?.ligas.map((l) => (
+              <li key={l.id}>
+                <Link
+                  href={`/ligas/${l.id}`}
+                  className="flex items-center gap-3 rounded-2xl bg-superficie-2 p-3 active:scale-[0.98]"
+                >
+                  <Avatar nombre={l.nombre} tamano={36} className="rounded-xl" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold">{l.nombre}</span>
+                    <span className="text-xs text-texto-4">{l.miembros} miembros</span>
+                  </span>
+                  {l.posicion && <span className="text-xl font-black text-acento">{l.posicion}º</span>}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </Aparecer>
+
+      {/* Historial */}
+      {porras.length > 0 && (
+        <Aparecer>
+          <section className="tarjeta p-5">
+            <p className="etiqueta">Tus últimas porras</p>
+            <ul className="mt-3 flex flex-col divide-y divide-borde-suave">
+              {porras.slice(0, 10).map((p) => {
+                const pa = p.partidos!;
+                const local = nombreCorto(pa.es_local ? "Sevilla FC" : pa.rival);
+                const visitante = nombreCorto(pa.es_local ? pa.rival : "Sevilla FC");
+                const real =
+                  pa.goles_sevilla !== null && pa.goles_rival !== null
+                    ? pa.es_local
+                      ? `${pa.goles_sevilla}-${pa.goles_rival}`
+                      : `${pa.goles_rival}-${pa.goles_sevilla}`
+                    : null;
+                return (
+                  <li key={p.partido_id} className="flex items-center gap-3 py-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold">
+                        {local} - {visitante}
+                      </p>
+                      <p className="text-xs text-texto-4">
+                        {formatoDia.format(new Date(pa.fecha))}
+                        {real && ` · Resultado ${real}`}
+                      </p>
+                    </div>
+                    <span className="font-mono text-lg font-black">
+                      {p.goles_local}-{p.goles_visitante}
+                    </span>
+                    <span
+                      className={`w-11 rounded-full py-1 text-center text-xs font-bold ${
+                        p.puntos_obtenidos === null
+                          ? "bg-superficie-2 text-texto-4"
+                          : p.puntos_obtenidos > 0
+                            ? "bg-emerald-500/15 text-exito"
+                            : "bg-superficie-2 text-texto-3"
+                      }`}
+                    >
+                      {p.puntos_obtenidos === null ? "—" : `+${p.puntos_obtenidos}`}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        </Aparecer>
+      )}
+
+      {/* Avisos */}
+      <Aparecer>
+        <section className="flex flex-col gap-3">
+          <h2 className="px-1 text-xl font-bold tracking-tight">Avisos</h2>
+          <BotonNotificaciones conPreferencias={false} />
+          <div className="tarjeta px-4 pb-1">
+            <p className="etiqueta pt-4">Qué quieres recibir</p>
+            <PreferenciasAvisos />
+          </div>
+        </section>
+      </Aparecer>
+
+      <div className="flex justify-center pb-4">
+        <Boton variante="secundario" onClick={salir}>
+          Cerrar sesión
+        </Boton>
+      </div>
+    </main>
+  );
+}
