@@ -127,7 +127,8 @@ def _limpiar_html(texto: str) -> str:
 def _resumen(texto: str, maximo: int = 220) -> str | None:
     """Primeras frases del resumen del RSS, cortadas sin partir palabras."""
     limpio = _limpiar_html(texto)
-    limpio = re.sub(r"\s*(La entrada|The post|Leer más|Seguir leyendo).*$", "", limpio)
+    limpio = re.sub(r"\s*(La entrada|The post|Leer m[aá]s|Seguir leyendo|Continuar leyendo).*$", "", limpio)
+    limpio = re.sub(r"\s*(\[(…|\.\.\.)\]|…|\.\.\.)\s*$", "…", limpio)
     if len(limpio) < 40:
         return None
     if len(limpio) <= maximo:

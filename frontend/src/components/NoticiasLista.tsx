@@ -111,7 +111,10 @@ export default function NoticiasLista({ noticias }: { noticias: Noticia[] }) {
     return () => obs.disconnect();
   }, [filtradas.length]);
 
-  const [destacada, ...resto] = visibles;
+  // Se destaca la más reciente que tenga foto (si hay alguna entre las primeras)
+  const iDestacada = Math.max(0, visibles.slice(0, 15).findIndex((n) => n.imagen));
+  const destacada = visibles[iDestacada];
+  const resto = visibles.filter((_, i) => i !== iDestacada);
   // Agrupar por día
   const grupos: { dia: string; items: Noticia[] }[] = [];
   for (const n of resto) {
