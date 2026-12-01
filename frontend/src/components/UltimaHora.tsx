@@ -1,5 +1,5 @@
 import type { Noticia } from "@/lib/datos";
-import { esCaraJugador, estiloTipo } from "@/lib/noticias";
+import { estiloTipo } from "@/lib/noticias";
 
 const formato = new Intl.DateTimeFormat("es-ES", {
   day: "numeric",
@@ -26,15 +26,7 @@ export default function UltimaHora({ noticias }: { noticias: Noticia[] }) {
               className="tarjeta flex h-full flex-col overflow-hidden transition-transform active:scale-[0.98]"
             >
               <div className={`relative h-28 bg-gradient-to-br ${estilo.fondo}`}>
-                {n.imagen && esCaraJugador(n.imagen) ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={n.imagen}
-                    alt=""
-                    loading="lazy"
-                    className="absolute bottom-0 left-1/2 h-[92%] w-auto -translate-x-1/2 object-contain drop-shadow-xl"
-                  />
-                ) : n.imagen ? (
+                {n.imagen ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={n.imagen}

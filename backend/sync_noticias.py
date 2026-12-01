@@ -1,7 +1,7 @@
 """Descarga noticias del Sevilla FC desde canales RSS y las guarda en Supabase.
 
-Se guarda el titular, un resumen corto, una foto (la del RSS, la de la propia
-página o, si no hay, la cara del jugador del que habla), la categoría (ver
+Se guarda el titular, un resumen corto, la foto (la del RSS o la de portada de
+la propia página; sin foto la noticia no se guarda), la categoría (ver
 clasificador.py), el medio y el enlace a la noticia original.
 Se ejecuta dentro de sync_all.py, cada 30 minutos desde GitHub Actions.
 """
@@ -20,8 +20,8 @@ from main import supabase
 
 # Por orden de prioridad: si dos medios cuentan lo mismo, nos quedamos con el primero.
 # filtrar=True: el canal mezcla temas y solo guardamos lo que habla del Sevilla.
-# Los RSS directos de cada medio van antes que Google Noticias porque traen el
-# enlace real y, casi siempre, la foto.
+# Solo medios con RSS propio: dan el enlace real a la noticia y su foto. (Google
+# Noticias se quitó porque sus enlaces no llevan al artículo y no hay foto.)
 FUENTES = [
     {"nombre": "JaviSFC", "url": "https://feeds.feedburner.com/Javisfc", "filtrar": False},
     {"nombre": "Marca", "url": "https://e00-marca.uecdn.es/rss/futbol/sevilla.xml", "filtrar": True},
@@ -40,11 +40,6 @@ FUENTES = [
     {
         "nombre": "Estadio Deportivo",
         "url": "https://www.estadiodeportivo.com/sitemaps/rss.xml",
-        "filtrar": True,
-    },
-    {
-        "nombre": "Google Noticias",
-        "url": "https://news.google.com/rss/search?q=%22Sevilla+FC%22&hl=es&gl=ES&ceid=ES:es",
         "filtrar": True,
     },
 ]
@@ -184,37 +179,9 @@ def _imagen_de_pagina(url: str) -> str | None:
     return None
 
 
-def _fotos_plantilla() -> list[tuple[str, str]]:
-    """(apellido sin tildes, foto) de cada jugador, de más largo a más corto."""
-    filas = (
-        supabase.table("jugadores")
-        .select("nombre, foto_url")
-        .eq("activo", True)
-        .not_.is_("foto_url", "null")
-        .execute()
-        .data
-    )
-    pares = []
-    for f in filas:
-        partes = _norm(f["nombre"]).split()
-        for clave in {partes[-1], partes[0]} if len(partes) > 1 else {partes[0]}:
-            if len(clave) >= 4:
-                pares.append((clave, f["foto_url"]))
-    return sorted(pares, key=lambda p: -len(p[0]))
-
-
-def _foto_jugador(titulo: str, fotos: list[tuple[str, str]]) -> str | None:
-    """Si el titular habla de un jugador del Sevilla, su cara como portada."""
-    palabras = set(re.findall(r"[a-z0-9]+", _norm(titulo)))
-    return next((foto for clave, foto in fotos if clave in palabras), None)
-
-
-def completar_imagen(noticia: dict, fotos: list[tuple[str, str]]) -> str | None:
-    return (
-        noticia.get("imagen")
-        or _imagen_de_pagina(noticia["url"])
-        or _foto_jugador(noticia["titulo"], fotos)
-    )
+def completar_imagen(noticia: dict) -> str | None:
+    """Foto del RSS o, si no trae, la de portada del propio artículo."""
+    return noticia.get("imagen") or _imagen_de_pagina(noticia["url"])
 
 
 def _claves_plantilla() -> set[str]:
@@ -300,11 +267,12 @@ def sync_noticias() -> dict:
             guardadas += 1
         por_fuente[nombre] = f"{guardadas} nuevas"
 
-    # Las que no traen foto en el RSS: la de su página o la cara del jugador
-    if nuevas:
-        fotos = _fotos_plantilla()
-        for n in nuevas:
-            n["imagen"] = completar_imagen(n, fotos)
+    # Las que no traen foto en el RSS: la de su página. Sin foto no se guardan,
+    # para que todas las noticias de la web se vean con su imagen.
+    for n in nuevas:
+        n["imagen"] = completar_imagen(n)
+    descartadas = sum(1 for n in nuevas if not n["imagen"])
+    nuevas = [n for n in nuevas if n["imagen"]]
 
     if nuevas:
         supabase.table("noticias").upsert(nuevas, on_conflict="url", ignore_duplicates=True).execute()
@@ -312,7 +280,7 @@ def sync_noticias() -> dict:
     tipos = {}
     for n in nuevas:
         tipos[n["tipo"]] = tipos.get(n["tipo"], 0) + 1
-    return {"nuevas": len(nuevas), "tipos": tipos, "fuentes": por_fuente}
+    return {"nuevas": len(nuevas), "sin_foto": descartadas, "tipos": tipos, "fuentes": por_fuente}
 
 
 if __name__ == "__main__":

@@ -243,6 +243,8 @@ export async function getNoticias(limite = 60) {
     .from("noticias")
     .select("id, titulo, resumen, imagen, tipo, fecha, fuente, url")
     .not("url", "is", null)
+    // Solo noticias con su foto, para que todas se vean bien
+    .not("imagen", "is", null)
     .order("fecha", { ascending: false })
     .limit(limite);
   return (data ?? []) as Noticia[];
