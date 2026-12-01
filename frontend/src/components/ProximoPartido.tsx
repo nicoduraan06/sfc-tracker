@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import Escudo from "@/components/Escudo";
 import { nombreCompeticion, nombreCorto } from "@/lib/equipos";
+import { useDirecto } from "@/lib/useDirecto";
 
 export type Partido = {
   id: string;
@@ -72,7 +73,17 @@ export default function ProximoPartido({ partido }: { partido: Partido }) {
   const fecha = new Date(partido.fecha);
   const ms = ahora === null ? null : fecha.getTime() - ahora;
   const empezado = ms !== null && ms <= 0;
-  const enDirecto = partido.estado === "en_directo";
+  // Desde 2 h antes se consulta ESPN para tener marcador y minuto al momento
+  const directo = useDirecto(partido.fecha, ms !== null && ms < 2 * 3600 * 1000);
+  const enDirecto =
+    directo?.estado === "en_juego" ||
+    directo?.estado === "descanso" ||
+    (!directo && partido.estado === "en_directo");
+  const marcador =
+    directo && directo.estado !== "previa" && directo.local.goles !== null
+      ? `${directo.local.goles}-${directo.visitante.goles}`
+      : null;
+  const alineacionLista = (directo?.alineaciones.length ?? 0) > 0;
 
   // La API manda 00:00 UTC cuando la liga aún no ha fijado la hora
   const horaPorConfirmar =
@@ -138,7 +149,7 @@ export default function ProximoPartido({ partido }: { partido: Partido }) {
                 className="size-2 rounded-full bg-sevilla"
                 style={{ animation: "latido 1.2s ease-in-out infinite" }}
               />
-              EN DIRECTO
+              {directo?.estado === "descanso" ? "DESCANSO" : `EN DIRECTO ${directo?.minuto ?? ""}`}
             </span>
           ) : (
             <span className="text-xs font-medium text-white/75">Próximo partido</span>
@@ -148,11 +159,25 @@ export default function ProximoPartido({ partido }: { partido: Partido }) {
         <div className="mt-6 flex items-start justify-between gap-2">
           <Equipo nombre={local} escudo={partido.es_local ? null : partido.rival_escudo} />
           <div className="flex flex-col items-center pt-5">
-            <span className="text-2xl font-black tabular-nums">
-              {horaPorConfirmar ? "VS" : hora}
-            </span>
+            {marcador ? (
+              <AnimatePresence mode="popLayout" initial={false}>
+                <motion.span
+                  key={marcador}
+                  initial={{ scale: 1.6, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={{ type: "spring", stiffness: 300, damping: 18 }}
+                  className="text-4xl font-black tabular-nums"
+                >
+                  {marcador}
+                </motion.span>
+              </AnimatePresence>
+            ) : (
+              <span className="text-2xl font-black tabular-nums">
+                {horaPorConfirmar ? "VS" : hora}
+              </span>
+            )}
             <span className="mt-1 text-[11px] font-medium uppercase tracking-wider text-white/70">
-              {partido.es_local ? "En casa" : "Fuera"}
+              {directo?.estado === "final" ? "Final" : partido.es_local ? "En casa" : "Fuera"}
             </span>
           </div>
           <Equipo nombre={visitante} escudo={partido.es_local ? partido.rival_escudo : null} />
@@ -187,21 +212,31 @@ export default function ProximoPartido({ partido }: { partido: Partido }) {
           </div>
         )}
 
-        {empezado && (
+        {empezado && !marcador && (
           <p className="mt-5 text-center text-lg font-bold">
             {enDirecto ? "¡Se está jugando!" : "Ya ha comenzado"}
           </p>
         )}
 
-        {!empezado && partido.competicion !== "Amistoso" && (
+        <div className="mt-5 flex gap-2">
+          {!empezado && partido.competicion !== "Amistoso" && (
+            <Link
+              href="/porra"
+              className="flex flex-1 items-center justify-center gap-2 rounded-full bg-white py-3.5 text-sm font-bold text-sevilla shadow-lg transition-transform active:scale-[0.97]"
+            >
+              Haz tu porra
+              <span aria-hidden>→</span>
+            </Link>
+          )}
           <Link
-            href="/porra"
-            className="mt-5 flex items-center justify-center gap-2 rounded-full bg-white py-3.5 text-sm font-bold text-sevilla shadow-lg transition-transform active:scale-[0.97]"
+            href={`/partido/${partido.id}`}
+            className={`flex flex-1 items-center justify-center gap-2 rounded-full py-3.5 text-sm font-bold shadow-lg transition-transform active:scale-[0.97] ${
+              empezado ? "bg-white text-sevilla" : "bg-white/15 text-white ring-1 ring-white/25"
+            }`}
           >
-            Haz tu porra
-            <span aria-hidden>→</span>
+            {enDirecto ? "Ver en directo" : alineacionLista ? "Ver alineación" : "Ver partido"}
           </Link>
-        )}
+        </div>
       </div>
     </motion.section>
   );

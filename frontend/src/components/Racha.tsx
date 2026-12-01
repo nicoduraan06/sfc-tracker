@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Escudo from "@/components/Escudo";
 import { nombreCompeticion, nombreCorto } from "@/lib/equipos";
 
@@ -52,7 +53,8 @@ export default function Racha({ resultados }: { resultados: ResultadoPartido[] }
         const golesVisitante = r.es_local ? r.goles_rival : r.goles_sevilla;
 
         return (
-          <li key={r.id} className="tarjeta w-44 p-4">
+          <li key={r.id} className="w-44">
+            <Link href={`/partido/${r.id}`} className="tarjeta block p-4 transition-transform active:scale-[0.97]">
             <div className="flex items-center justify-between">
               <span
                 className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white ${COLOR_LETRA[letra]}`}
@@ -77,6 +79,7 @@ export default function Racha({ resultados }: { resultados: ResultadoPartido[] }
             <p className="mt-3 truncate text-center text-xs font-medium text-texto-3">
               {r.es_local ? "vs" : "en"} {nombreCorto(r.rival)} · {nombreCompeticion(r.competicion)}
             </p>
+            </Link>
           </li>
         );
       })}
