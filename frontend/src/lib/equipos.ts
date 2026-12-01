@@ -36,6 +36,8 @@ const COMPETICIONES: Record<string, string> = {
   "UEFA Europa League": "Europa League",
   "UEFA Champions League": "Champions",
   "UEFA Conference League": "Conference",
+  "Supercopa de España": "Supercopa",
+  Amistoso: "Amistoso",
 };
 
 export const nombreCompeticion = (c: string) => COMPETICIONES[c] ?? c;

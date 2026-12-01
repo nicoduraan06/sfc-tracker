@@ -43,7 +43,7 @@ export async function getProximoPartido() {
   const desde = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString();
   const { data } = await supabase
     .from("partidos")
-    .select("id, rival, fecha, competicion, es_local, estado")
+    .select("id, rival, rival_escudo, fecha, competicion, es_local, estado")
     .in("estado", ["programado", "en_directo"])
     .gte("fecha", desde)
     .order("fecha", { ascending: true })
@@ -54,7 +54,7 @@ export async function getProximoPartido() {
 export async function getUltimosResultados(limite = 5) {
   const { data } = await supabase
     .from("partidos")
-    .select("id, rival, fecha, competicion, es_local, goles_sevilla, goles_rival")
+    .select("id, rival, rival_escudo, fecha, competicion, es_local, goles_sevilla, goles_rival")
     .eq("estado", "finalizado")
     .not("goles_sevilla", "is", null)
     .not("goles_rival", "is", null)

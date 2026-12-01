@@ -4,6 +4,7 @@ import { nombreCompeticion, nombreCorto } from "@/lib/equipos";
 export type ResultadoPartido = {
   id: string;
   rival: string;
+  rival_escudo?: string | null;
   fecha: string;
   competicion: string;
   es_local: boolean;
@@ -64,13 +65,13 @@ export default function Racha({ resultados }: { resultados: ResultadoPartido[] }
             </div>
 
             <div className="mt-4 flex items-center justify-between">
-              <Escudo equipo={local} tamano={34} />
+              <Escudo equipo={local} url={r.es_local ? null : r.rival_escudo} tamano={34} />
               <span className="text-2xl font-black tabular-nums tracking-tight">
                 {golesLocal}
                 <span className="mx-1 text-texto-4">-</span>
                 {golesVisitante}
               </span>
-              <Escudo equipo={visitante} tamano={34} />
+              <Escudo equipo={visitante} url={r.es_local ? r.rival_escudo : null} tamano={34} />
             </div>
 
             <p className="mt-3 truncate text-center text-xs font-medium text-texto-3">

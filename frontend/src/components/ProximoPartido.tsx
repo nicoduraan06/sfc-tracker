@@ -9,6 +9,7 @@ import { nombreCompeticion, nombreCorto } from "@/lib/equipos";
 export type Partido = {
   id: string;
   rival: string;
+  rival_escudo?: string | null;
   fecha: string;
   competicion: string;
   es_local: boolean;
@@ -37,7 +38,7 @@ function Digito({ valor }: { valor: string }) {
   );
 }
 
-function Equipo({ nombre }: { nombre: string }) {
+function Equipo({ nombre, escudo }: { nombre: string; escudo?: string | null }) {
   return (
     <div className="flex flex-1 flex-col items-center gap-3 text-center">
       <motion.div
@@ -46,7 +47,7 @@ function Equipo({ nombre }: { nombre: string }) {
         transition={{ type: "spring", stiffness: 260, damping: 18, delay: 0.15 }}
         className="flex size-20 items-center justify-center rounded-[1.6rem] bg-white shadow-xl shadow-black/25"
       >
-        <Escudo equipo={nombre} tamano={52} />
+        <Escudo equipo={nombre} url={escudo} tamano={52} />
       </motion.div>
       <span className="text-base leading-tight font-bold">{nombreCorto(nombre)}</span>
     </div>
@@ -145,7 +146,7 @@ export default function ProximoPartido({ partido }: { partido: Partido }) {
         </div>
 
         <div className="mt-6 flex items-start justify-between gap-2">
-          <Equipo nombre={local} />
+          <Equipo nombre={local} escudo={partido.es_local ? null : partido.rival_escudo} />
           <div className="flex flex-col items-center pt-5">
             <span className="text-2xl font-black tabular-nums">
               {horaPorConfirmar ? "VS" : hora}
@@ -154,7 +155,7 @@ export default function ProximoPartido({ partido }: { partido: Partido }) {
               {partido.es_local ? "En casa" : "Fuera"}
             </span>
           </div>
-          <Equipo nombre={visitante} />
+          <Equipo nombre={visitante} escudo={partido.es_local ? partido.rival_escudo : null} />
         </div>
 
         <p className="mt-5 text-center text-sm font-medium text-white/85 first-letter:uppercase">

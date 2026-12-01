@@ -204,6 +204,8 @@ export default function PorraPage() {
       .from("partidos")
       .select("id, rival, fecha, competicion, es_local")
       .eq("estado", "programado")
+      // En los amistosos no hay porra
+      .neq("competicion", "Amistoso")
       .gt("fecha", new Date().toISOString())
       .order("fecha", { ascending: true })
       .limit(5);

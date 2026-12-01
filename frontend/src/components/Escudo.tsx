@@ -16,14 +16,17 @@ const iniciales = (nombre: string) =>
 // con sus iniciales.
 export default function Escudo({
   equipo,
+  url: urlExtra,
   tamano = 32,
   className = "",
 }: {
   equipo: string;
+  /** Escudo alternativo si el equipo no está en escudos.json (p. ej. rival de Copa) */
+  url?: string | null;
   tamano?: number;
   className?: string;
 }) {
-  const url = MAPA[equipo];
+  const url = MAPA[equipo] ?? urlExtra;
 
   if (!url) {
     return (

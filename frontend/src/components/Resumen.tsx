@@ -60,7 +60,11 @@ export default function Resumen({
   resultados: ResultadoPartido[];
 }) {
   const zona = zonaTabla(posicion);
-  const ultimos = [...resultados].slice(0, 5).reverse();
+  // La forma solo cuenta partidos oficiales, no amistosos
+  const ultimos = resultados
+    .filter((r) => r.competicion !== "Amistoso")
+    .slice(0, 5)
+    .reverse();
 
   return (
     <div className="grid grid-cols-2 gap-3">

@@ -18,6 +18,7 @@ from main import get_temporada_id, supabase
 ONESIGNAL_APP_ID = "f09f9903-075f-486d-aac1-773b12f9e475"  # público
 ONESIGNAL_API_KEY = os.environ.get("ONESIGNAL_API_KEY")  # secreto
 WEB = "https://sfc-tracker.vercel.app"
+AMISTOSO = "Amistoso"
 MADRID = ZoneInfo("Europe/Madrid")
 DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
 
@@ -104,7 +105,8 @@ def _aviso_proximo(p, minutos, todos, con_porra, sin_porra) -> int:
         [
             (
                 f"⚽ {local} - {visitante}",
-                f"El partido empieza {cuando}. ¡Suerte con tu porra!",
+                f"El partido empieza {cuando}."
+                + ("" if p.get("competicion") == AMISTOSO else " ¡Suerte con tu porra!"),
                 f"{WEB}/",
                 con,
             ),
@@ -170,7 +172,7 @@ def sync_avisos() -> dict:
     formato = "%Y-%m-%dT%H:%M:%SZ"
     partidos = (
         supabase.table("partidos")
-        .select("id, rival, fecha, es_local, estado, goles_sevilla, goles_rival")
+        .select("id, rival, fecha, competicion, es_local, estado, goles_sevilla, goles_rival")
         .eq("temporada_id", get_temporada_id())
         .gte("fecha", (ahora - timedelta(hours=12)).strftime(formato))
         .lte("fecha", (ahora + timedelta(hours=26)).strftime(formato))
@@ -195,10 +197,14 @@ def sync_avisos() -> dict:
         con_porra = {x["usuario_id"] for x in porras}
         sin_porra = [u for u in todos if u not in con_porra]
 
+        # En los amistosos no hay porra: solo se avisa del partido y del resultado
+        if p.get("competicion") == AMISTOSO:
+            con_porra, sin_porra, porras = set(todos), [], []
+
         if p["estado"] == "programado" and hora_confirmada:
             if 0 < minutos <= 75:
                 enviados += _aviso_proximo(p, minutos, todos, con_porra, sin_porra)
-            elif 75 < minutos <= 26 * 60:
+            elif 75 < minutos <= 26 * 60 and p.get("competicion") != AMISTOSO:
                 enviados += _aviso_porra_abierta(p, inicio, sin_porra)
         elif (
             p["estado"] == "finalizado"
