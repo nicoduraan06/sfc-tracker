@@ -152,7 +152,7 @@ def _aviso_resultado(p, todos, porras, sin_porra) -> int:
             if puntos
             else "Esta vez no has sumado en la porra."
         )
-        grupos.append(("🏁 Final", f"{marcador}. {extra}", f"{WEB}/porra/clasificacion", ids))
+        grupos.append(("🏁 Final", f"{marcador}. {extra}", f"{WEB}/ligas", ids))
     return _avisar(f"resultado:{p['id']}", grupos)
 
 

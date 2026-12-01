@@ -248,10 +248,17 @@ export default function PorraPage() {
           puntos si lo clavas, 1 si aciertas quién gana (o el empate).
         </p>
         <Link
-          href="/porra/clasificacion"
-          className="mt-3 inline-block text-sm text-acento-2 hover:underline"
+          href="/ligas"
+          className="tarjeta mt-4 flex items-center gap-3 p-4 transition-transform active:scale-[0.98]"
         >
-          Ver la clasificación →
+          <span className="text-3xl">🏆</span>
+          <span className="flex-1">
+            <span className="block font-bold text-texto">Tus ligas</span>
+            <span className="block text-sm text-texto-3">
+              Clasificación, invitar amigos o unirte a una liga
+            </span>
+          </span>
+          <span aria-hidden className="text-2xl text-texto-4">›</span>
         </Link>
       </div>
 
@@ -265,7 +272,7 @@ export default function PorraPage() {
             Para jugar a la porra necesitas una cuenta.
           </p>
           <Link
-            href="/login"
+            href="/login?siguiente=/porra"
             className="mt-4 inline-block rounded-lg bg-red-600 text-white px-4 py-2 text-sm font-medium transition-colors hover:bg-red-500"
           >
             Entrar o crear cuenta

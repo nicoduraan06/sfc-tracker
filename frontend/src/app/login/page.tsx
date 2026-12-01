@@ -15,13 +15,18 @@ function traducirError(mensaje: string, modo: Modo) {
     return "Ese email ya tiene cuenta. Prueba a entrar.";
   if (m.includes("password should be at least"))
     return "La contraseña debe tener al menos 6 caracteres.";
-  if (m.includes("database error saving new user"))
-    return "El código de invitación no es correcto.";
   if (m.includes("rate limit"))
     return "Demasiados intentos. Espera un rato y vuelve a probar.";
   return modo === "entrar"
     ? "No se pudo iniciar sesión."
     : "No se pudo crear la cuenta.";
+}
+
+// Página a la que volver tras entrar (?siguiente=/unirse/ABC123). Solo rutas
+// internas, para que nadie pueda usar el enlace para mandar a otra web.
+function destino() {
+  const siguiente = new URLSearchParams(window.location.search).get("siguiente");
+  return siguiente?.startsWith("/") && !siguiente.startsWith("//") ? siguiente : "/";
 }
 
 function Campo({
@@ -49,7 +54,7 @@ function Campo({
         required
         minLength={minLength}
         autoComplete={autoComplete}
-        className="rounded-lg border border-borde bg-superficie-2 px-3 py-2 text-base text-texto outline-none focus:border-red-500"
+        className="rounded-2xl border border-borde bg-superficie-2 px-4 py-3 text-base text-texto outline-none focus:border-sevilla"
       />
     </label>
   );
@@ -62,13 +67,12 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [nombre, setNombre] = useState("");
-  const [codigo, setCodigo] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
 
-  // Si ya hay sesión, no tiene sentido estar aquí
+  // Si ya hay sesión, no tiene sentido estar aquí: vuelve a donde iba
   useEffect(() => {
-    if (usuario) router.replace("/");
+    if (usuario) router.replace(destino());
   }, [usuario, router]);
 
   async function enviar(e: React.FormEvent<HTMLFormElement>) {
@@ -82,7 +86,7 @@ export default function LoginPage() {
         : await supabase.auth.signUp({
             email,
             password,
-            options: { data: { nombre: nombre.trim(), codigo: codigo.trim() } },
+            options: { data: { nombre: nombre.trim() } },
           });
 
     setCargando(false);
@@ -98,13 +102,13 @@ export default function LoginPage() {
       );
       return;
     }
-    router.push("/");
+    router.push(destino());
   }
 
   return (
     <main className="mx-auto w-full max-w-md px-4 py-10">
-      <section className="rounded-2xl border border-borde bg-superficie p-6 shadow-xl">
-        <h1 className="text-xl font-bold">
+      <section className="tarjeta p-6">
+        <h1 className="text-2xl font-black tracking-tight">
           {modo === "entrar" ? "Entrar" : "Crear cuenta"}
         </h1>
 
@@ -132,20 +136,13 @@ export default function LoginPage() {
             autoComplete={modo === "entrar" ? "current-password" : "new-password"}
             minLength={6}
           />
-          {modo === "registro" && (
-            <Campo
-              etiqueta="Código de invitación"
-              valor={codigo}
-              onCambio={setCodigo}
-            />
-          )}
 
           {error && <p className="text-sm text-acento-2">{error}</p>}
 
           <button
             type="submit"
             disabled={cargando}
-            className="rounded-lg bg-red-600 text-white px-4 py-2.5 font-medium transition-colors hover:bg-red-500 disabled:opacity-60"
+            className="rounded-full bg-gradient-to-b from-[#ef1b2a] to-sevilla px-4 py-3.5 font-bold text-white shadow-lg shadow-sevilla/30 transition-transform active:scale-[0.97] disabled:opacity-60"
           >
             {cargando
               ? "Un momento…"
