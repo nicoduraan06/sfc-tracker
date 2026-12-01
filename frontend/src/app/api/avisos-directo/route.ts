@@ -119,12 +119,13 @@ export async function GET(req: Request) {
     const d = ev && (await getDirecto(ev.id, ev.liga));
     return Response.json({ simulacion: true, avisos: d ? avisosDe(simular, d) : [] });
   }
-  // Partido "activo": desde 90 min antes de empezar hasta 3 h después
+  // Partido "activo": desde 2 h antes de empezar (para avisar de la alineación en
+  // cuanto se publica) hasta 3 h después
   const { data: partidos } = await sb
     .from("partidos")
     .select("id, fecha")
     .gte("fecha", new Date(ahora - 3 * 3600_000).toISOString())
-    .lte("fecha", new Date(ahora + 90 * 60_000).toISOString())
+    .lte("fecha", new Date(ahora + 2 * 3600_000).toISOString())
     .order("fecha")
     .limit(1);
   const partido = partidos?.[0];
