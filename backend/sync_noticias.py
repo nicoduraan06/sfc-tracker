@@ -1,7 +1,8 @@
 """Descarga noticias del Sevilla FC desde canales RSS y las guarda en Supabase.
 
-Se guarda el titular, un resumen corto y la imagen que el propio medio publica
-en su RSS, el medio y el enlace a la noticia original.
+Se guarda el titular, un resumen corto, una foto (la del RSS, la de la propia
+página o, si no hay, la cara del jugador del que habla), la categoría (ver
+clasificador.py), el medio y el enlace a la noticia original.
 Se ejecuta dentro de sync_all.py, cada 30 minutos desde GitHub Actions.
 """
 
@@ -14,14 +15,33 @@ from email.utils import parsedate_to_datetime
 
 import httpx
 
+from clasificador import clasificar, es_otro_deporte
 from main import supabase
 
 # Por orden de prioridad: si dos medios cuentan lo mismo, nos quedamos con el primero.
 # filtrar=True: el canal mezcla temas y solo guardamos lo que habla del Sevilla.
+# Los RSS directos de cada medio van antes que Google Noticias porque traen el
+# enlace real y, casi siempre, la foto.
 FUENTES = [
     {"nombre": "JaviSFC", "url": "https://feeds.feedburner.com/Javisfc", "filtrar": False},
     {"nombre": "Marca", "url": "https://e00-marca.uecdn.es/rss/futbol/sevilla.xml", "filtrar": True},
     {"nombre": "Vamos Mi Sevilla", "url": "https://www.vamosmisevillafc.com/feed/", "filtrar": False},
+    {"nombre": "Muchodeporte", "url": "https://www.muchodeporte.com/rss/sevilla_fc/", "filtrar": True},
+    {
+        "nombre": "Mundo Deportivo",
+        "url": "https://www.mundodeportivo.com/feed/rss/futbol/sevilla",
+        "filtrar": True,
+    },
+    {
+        "nombre": "El Sevillista",
+        "url": "https://www.elsevillista.es/feeds/posts/default?alt=rss",
+        "filtrar": False,
+    },
+    {
+        "nombre": "Estadio Deportivo",
+        "url": "https://www.estadiodeportivo.com/sitemaps/rss.xml",
+        "filtrar": True,
+    },
     {
         "nombre": "Google Noticias",
         "url": "https://news.google.com/rss/search?q=%22Sevilla+FC%22&hl=es&gl=ES&ceid=ES:es",
@@ -46,49 +66,6 @@ DEL_SEVILLA = (
 # Fuentes que solo hablan del Sevilla: no hace falta comprobarlo
 FUENTES_SEVILLISTAS = {"javisfc", "javisfc.com", "vamos mi sevilla", "sevilla fc", "el sevillista"}
 
-# Reglas para clasificar por el titular y el resumen (sin tildes y en minúsculas).
-# Se aplican por orden: la primera que encaja decide.
-REGLAS = [
-    (
-        "lesion",
-        r"lesion|lesionad|fractur|\bbajas?\b|parte medico|esguince|rotura|operad|operacion|"
-        r"recaida|molestias|enfermeria|alta medica|se recupera|recuperacion de|"
-        r"sancion|sancionad|apercibid|expulsad|se pierde|lo pierde|adios a la temporada",
-    ),
-    (
-        "fichaje",
-        r"\boficial\b|\banuncia\b|\bficha por\b|\bfirma\b|\brenueva\b|\brenovado\b|"
-        r"se incorpora|nuevo jugador|presentado|presentacion de|cedido al|es cedido|traspasado",
-    ),
-    (
-        "rumor",
-        r"fichaj|\bficha\b|salida|salir|venta|vend|traspaso|cesion|oferta|mercado|interes|"
-        r"negoci|sondea|pretende|quiere|baraja|suena|clausula|refuerzo|incorpor|renovacion|"
-        r"invierno|enero|candidat|objetivo|opcion|en la agenda|pregunta por|puja",
-    ),
-    (
-        "cantera",
-        r"sevilla atletico|cantera|canteran|filial|juvenil|cadete|infantil|alevin|"
-        r"femenino|sevilla fc femenino|\bliga f\b|segunda federacion|primera federacion",
-    ),
-    (
-        "club",
-        r"junta|accionist|presiden|del nido|consejo|eleccion|director deportivo|"
-        r"nuevo estadio|reforma del estadio|socios|abonad|abono|entradas|taquilla|"
-        r"economi|ampliacion de capital|limite salarial|directiva|cuentas|deuda|"
-        r"propiedad|inversor|fondo|patrocin|fundacion|aniversario|homenaje|aficion",
-    ),
-    (
-        "partido",
-        r"previa|cronica|convocatoria|convocad|alineacion|\bonce\b|horario|"
-        r"donde ver|como ver|television|\btv\b|arbitr|rueda de prensa|"
-        r"victoria|derrota|empate|\bgana\b|\bpierde\b|golea|goleada|remontada|"
-        r"\d+ ?- ?\d+|jornada|partido|copa del rey|eliminatoria|derbi|"
-        r"entrenamiento|entrena|rival|en directo|minuto a minuto|garcia plaza|tecnico",
-    ),
-]
-
-
 def _norm(texto: str) -> str:
     t = unicodedata.normalize("NFD", texto.lower())
     return "".join(c for c in t if unicodedata.category(c) != "Mn")
@@ -102,16 +79,6 @@ def _parecidas(a: set[str], b: set[str]) -> bool:
     """Dos titulares que comparten casi todas sus palabras cuentan la misma noticia."""
     comunes = len(a & b)
     return bool(a and b) and comunes >= 3 and comunes / min(len(a), len(b)) >= 0.6
-
-
-def _tipo(titulo: str, resumen: str = "") -> str:
-    # El titular manda; el resumen solo se usa si el titular no aclara nada
-    for texto in (titulo, f"{titulo} {resumen}"):
-        t = _norm(texto)
-        for tipo, patron in REGLAS:
-            if re.search(patron, t):
-                return tipo
-    return "general"
 
 
 def _es_del_sevilla(titulo: str, resumen: str, claves: set[str]) -> bool:
@@ -185,6 +152,71 @@ def _leer_items(contenido: bytes) -> list[dict]:
     return salida
 
 
+NAVEGADOR = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/124 Safari/537.36",
+    "Accept-Language": "es-ES,es;q=0.9",
+}
+
+
+def _imagen_de_pagina(url: str) -> str | None:
+    """Foto de portada que la propia web declara para compartir (og:image).
+
+    Los enlaces de Google Noticias no llevan a la noticia real, así que con esos
+    no se intenta.
+    """
+    if "news.google.com" in url:
+        return None
+    try:
+        r = httpx.get(url, headers=NAVEGADOR, timeout=10, follow_redirects=True)
+    except Exception:  # noqa: BLE001
+        return None
+    if r.status_code != 200:
+        return None
+    cabeza = r.text[:200_000]
+    for patron in (
+        r'<meta[^>]+(?:property|name)=["\'](?:og:image|twitter:image)["\'][^>]+content=["\']([^"\']+)',
+        r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+(?:property|name)=["\'](?:og:image|twitter:image)["\']',
+    ):
+        m = re.search(patron, cabeza)
+        if m and m.group(1).startswith("http"):
+            return html.unescape(m.group(1))
+    return None
+
+
+def _fotos_plantilla() -> list[tuple[str, str]]:
+    """(apellido sin tildes, foto) de cada jugador, de más largo a más corto."""
+    filas = (
+        supabase.table("jugadores")
+        .select("nombre, foto_url")
+        .eq("activo", True)
+        .not_.is_("foto_url", "null")
+        .execute()
+        .data
+    )
+    pares = []
+    for f in filas:
+        partes = _norm(f["nombre"]).split()
+        for clave in {partes[-1], partes[0]} if len(partes) > 1 else {partes[0]}:
+            if len(clave) >= 4:
+                pares.append((clave, f["foto_url"]))
+    return sorted(pares, key=lambda p: -len(p[0]))
+
+
+def _foto_jugador(titulo: str, fotos: list[tuple[str, str]]) -> str | None:
+    """Si el titular habla de un jugador del Sevilla, su cara como portada."""
+    palabras = set(re.findall(r"[a-z0-9]+", _norm(titulo)))
+    return next((foto for clave, foto in fotos if clave in palabras), None)
+
+
+def completar_imagen(noticia: dict, fotos: list[tuple[str, str]]) -> str | None:
+    return (
+        noticia.get("imagen")
+        or _imagen_de_pagina(noticia["url"])
+        or _foto_jugador(noticia["titulo"], fotos)
+    )
+
+
 def _claves_plantilla() -> set[str]:
     """Apellidos de la plantilla, para reconocer noticias que hablan de nuestros jugadores."""
     filas = supabase.table("jugadores").select("nombre").eq("activo", True).execute().data
@@ -239,6 +271,8 @@ def sync_noticias() -> dict:
                 continue
             if any(b in _norm(f"{titulo} {it['fuente']}") for b in BLOQUEO):
                 continue
+            if es_otro_deporte(titulo):
+                continue
             palabras = _palabras(titulo)
             medio = it["fuente"] or nombre
             if (
@@ -257,7 +291,7 @@ def sync_noticias() -> dict:
                     "titulo": titulo,
                     "resumen": it["resumen"],
                     "imagen": it["imagen"],
-                    "tipo": _tipo(titulo, it["resumen"] or ""),
+                    "tipo": clasificar(titulo, it["resumen"] or "", claves),
                     "fecha": fecha.astimezone(timezone.utc).isoformat(),
                     "fuente": medio,
                     "url": it["url"],
@@ -265,6 +299,12 @@ def sync_noticias() -> dict:
             )
             guardadas += 1
         por_fuente[nombre] = f"{guardadas} nuevas"
+
+    # Las que no traen foto en el RSS: la de su página o la cara del jugador
+    if nuevas:
+        fotos = _fotos_plantilla()
+        for n in nuevas:
+            n["imagen"] = completar_imagen(n, fotos)
 
     if nuevas:
         supabase.table("noticias").upsert(nuevas, on_conflict="url", ignore_duplicates=True).execute()

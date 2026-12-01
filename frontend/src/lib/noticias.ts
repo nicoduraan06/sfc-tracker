@@ -73,7 +73,11 @@ export const ORDEN_TIPOS: TipoNoticia[] = [
   "general",
 ];
 
-export const estiloTipo = (t: string) => TIPOS[t as TipoNoticia] ?? TIPOS.general;
+// Las noticias sin foto propia usan la cara del jugador del que hablan (retrato
+// de Transfermarkt): se muestra entera sobre el color de la categoría
+export const esCaraJugador = (url: string) => url.includes("transfermarkt.technology");
+
+export const estiloTipo =(t: string) => TIPOS[t as TipoNoticia] ?? TIPOS.general;
 
 const formatoDia = new Intl.DateTimeFormat("es-ES", {
   weekday: "long",

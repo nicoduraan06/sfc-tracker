@@ -7,6 +7,7 @@ import Hoja from "@/components/ui/Hoja";
 import type { Noticia } from "@/lib/datos";
 import {
   encabezadoDia,
+  esCaraJugador,
   ORDEN_TIPOS,
   quitarTildes,
   TIPOS,
@@ -112,7 +113,9 @@ export default function NoticiasLista({ noticias }: { noticias: Noticia[] }) {
   }, [filtradas.length]);
 
   // Se destaca la más reciente que tenga foto (si hay alguna entre las primeras)
-  const iDestacada = Math.max(0, visibles.slice(0, 15).findIndex((n) => n.imagen));
+  const primeras = visibles.slice(0, 15);
+  const conFotoReal = primeras.findIndex((n) => n.imagen && !esCaraJugador(n.imagen));
+  const iDestacada = Math.max(0, conFotoReal >= 0 ? conFotoReal : primeras.findIndex((n) => n.imagen));
   const destacada = visibles[iDestacada];
   const resto = visibles.filter((_, i) => i !== iDestacada);
   // Agrupar por día

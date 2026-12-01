@@ -1,10 +1,26 @@
 import type { Noticia } from "@/lib/datos";
-import { estiloTipo, haceCuanto } from "@/lib/noticias";
+import { esCaraJugador, estiloTipo, haceCuanto } from "@/lib/noticias";
 
 // Portada de la noticia: la foto del medio o, si no tiene, un degradado con el
 // icono de su categoría
 function Portada({ n, className }: { n: Noticia; className: string }) {
   const estilo = estiloTipo(n.tipo);
+  if (n.imagen && esCaraJugador(n.imagen)) {
+    return (
+      <div
+        aria-hidden
+        className={`relative flex items-end justify-center overflow-hidden bg-gradient-to-br ${estilo.fondo} ${className}`}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={n.imagen}
+          alt=""
+          loading="lazy"
+          className="h-[88%] w-auto object-contain object-bottom drop-shadow-xl"
+        />
+      </div>
+    );
+  }
   if (n.imagen) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
