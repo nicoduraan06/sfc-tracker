@@ -3,13 +3,58 @@ import type { ResultadoPartido } from "@/components/Racha";
 import type { FilaClasificacion } from "@/components/TablaClasificacion";
 import { supabase } from "@/lib/supabase";
 
-export type JugadorPlantilla = {
+export type Totales = {
+  partidos: number;
+  minutos: number;
+  goles: number;
+  asistencias: number;
+  amarillas: number;
+  rojas: number;
+};
+
+export type BajaJugador = {
+  tipo: "lesion" | "sancion";
+  motivo: string;
+  vuelta: string | null;
+};
+
+export type JugadorPlantilla = Totales & {
   id: string;
   nombre: string;
   dorsal: number | null;
   posicion: string | null;
-  goles: number;
-  asistencias: number;
+  posicion_detalle: string | null;
+  foto_url: string | null;
+  capitan: boolean;
+  valor_mercado: number | null;
+  /** Amarillas en LaLiga: con 5 hay un partido de sanción */
+  amarillas_liga: number;
+  baja: BajaJugador | null;
+};
+
+export type Traspaso = {
+  fecha: string | null;
+  temporada: string | null;
+  desde: { id: string; nombre: string };
+  hacia: { id: string; nombre: string };
+  coste: number | null;
+  tipo: string | null;
+};
+
+export type JugadorFicha = JugadorPlantilla & {
+  nombre_completo: string | null;
+  posiciones_secundarias: string[] | null;
+  nacionalidades: string[] | null;
+  fecha_nacimiento: string | null;
+  lugar_nacimiento: string | null;
+  altura: number | null;
+  pie: string | null;
+  llegada: string | null;
+  procedencia: string | null;
+  contrato_hasta: string | null;
+  valor_historial: { fecha: string; valor: number; club: string | null }[] | null;
+  trayectoria: Traspaso[] | null;
+  porCompeticion: (Totales & { competicion: string })[];
 };
 
 export type Noticia = {
@@ -23,7 +68,10 @@ export type Noticia = {
 
 export type Baja = {
   id: string;
+  jugadorId: string | null;
   jugador: string;
+  foto: string | null;
+  tipo: "lesion" | "sancion";
   motivo: string;
   vuelta: string | null;
 };
@@ -88,38 +136,103 @@ export async function getClasificacion() {
   return { jornada, filas: (data ?? []) as FilaClasificacion[] };
 }
 
+const CAMPOS_JUGADOR =
+  "id, nombre, dorsal, posicion, posicion_detalle, foto_url, capitan, valor_mercado";
+
+const CERO: Totales = { partidos: 0, minutos: 0, goles: 0, asistencias: 0, amarillas: 0, rojas: 0 };
+
+type FilaStats = Totales & { jugador_id: string; competicion: string };
+
+function sumar(filas: FilaStats[]): Totales {
+  return filas.reduce(
+    (t, f) => ({
+      partidos: t.partidos + (f.partidos ?? 0),
+      minutos: t.minutos + (f.minutos ?? 0),
+      goles: t.goles + (f.goles ?? 0),
+      asistencias: t.asistencias + (f.asistencias ?? 0),
+      amarillas: t.amarillas + (f.amarillas ?? 0),
+      rojas: t.rojas + (f.rojas ?? 0),
+    }),
+    { ...CERO },
+  );
+}
+
+async function getStatsYBajas(temporadaId: string, jugadorId?: string) {
+  let stats = supabase
+    .from("estadisticas_jugador")
+    .select("jugador_id, competicion, partidos, minutos, goles, asistencias, amarillas, rojas")
+    .eq("temporada_id", temporadaId);
+  let bajas = supabase
+    .from("lesiones")
+    .select("jugador_id, tipo, motivo, fecha_estimada_vuelta")
+    .eq("activa", true);
+  if (jugadorId) {
+    stats = stats.eq("jugador_id", jugadorId);
+    bajas = bajas.eq("jugador_id", jugadorId);
+  }
+  const [s, b] = await Promise.all([stats, bajas]);
+  const porJugador = new Map<string, FilaStats[]>();
+  for (const f of (s.data ?? []) as FilaStats[]) {
+    porJugador.set(f.jugador_id, [...(porJugador.get(f.jugador_id) ?? []), f]);
+  }
+  const bajaDe = new Map<string, BajaJugador>();
+  for (const x of b.data ?? []) {
+    // Si tiene lesión y sanción a la vez, se muestra la lesión
+    if (bajaDe.has(x.jugador_id) && x.tipo !== "lesion") continue;
+    bajaDe.set(x.jugador_id, {
+      tipo: x.tipo as BajaJugador["tipo"],
+      motivo: x.motivo,
+      vuelta: x.fecha_estimada_vuelta,
+    });
+  }
+  return { porJugador, bajaDe };
+}
+
+function completar(
+  j: Record<string, unknown> & { id: string },
+  porJugador: Map<string, FilaStats[]>,
+  bajaDe: Map<string, BajaJugador>,
+) {
+  const filas = porJugador.get(j.id) ?? [];
+  return {
+    ...(j as unknown as JugadorPlantilla),
+    ...sumar(filas),
+    amarillas_liga: filas
+      .filter((f) => f.competicion === "LaLiga")
+      .reduce((n, f) => n + (f.amarillas ?? 0), 0),
+    baja: bajaDe.get(j.id) ?? null,
+  };
+}
+
 export async function getPlantilla(): Promise<JugadorPlantilla[]> {
   const temporadaId = await getTemporadaActualId();
   if (!temporadaId) return [];
 
-  const [jugadores, estadisticas] = await Promise.all([
-    supabase
-      .from("jugadores")
-      .select("id, nombre, dorsal, posicion")
-      .eq("activo", true),
-    supabase
-      .from("estadisticas_jugador")
-      .select("jugador_id, goles, asistencias")
-      .eq("temporada_id", temporadaId),
+  const [jugadores, { porJugador, bajaDe }] = await Promise.all([
+    supabase.from("jugadores").select(CAMPOS_JUGADOR).eq("activo", true),
+    getStatsYBajas(temporadaId),
   ]);
+  return (jugadores.data ?? []).map((j) => completar(j, porJugador, bajaDe));
+}
 
-  // Suma de todas las competiciones de la temporada, por jugador
-  const totales = new Map<string, { goles: number; asistencias: number }>();
-  for (const e of estadisticas.data ?? []) {
-    const t = totales.get(e.jugador_id) ?? { goles: 0, asistencias: 0 };
-    t.goles += e.goles ?? 0;
-    t.asistencias += e.asistencias ?? 0;
-    totales.set(e.jugador_id, t);
-  }
+export async function getJugador(id: string): Promise<JugadorFicha | null> {
+  const temporadaId = await getTemporadaActualId();
+  const { data: j } = await supabase
+    .from("jugadores")
+    .select(
+      `${CAMPOS_JUGADOR}, nombre_completo, posiciones_secundarias, nacionalidades, fecha_nacimiento,
+       lugar_nacimiento, altura, pie, llegada, procedencia, contrato_hasta, valor_historial, trayectoria`,
+    )
+    .eq("id", id)
+    .maybeSingle();
+  if (!j || !temporadaId) return null;
 
-  return (jugadores.data ?? []).map((j) => ({
-    id: j.id,
-    nombre: j.nombre,
-    dorsal: j.dorsal,
-    posicion: j.posicion,
-    goles: totales.get(j.id)?.goles ?? 0,
-    asistencias: totales.get(j.id)?.asistencias ?? 0,
-  }));
+  const { porJugador, bajaDe } = await getStatsYBajas(temporadaId, id);
+  return {
+    ...completar(j, porJugador, bajaDe),
+    ...(j as object),
+    porCompeticion: [...(porJugador.get(id) ?? [])].sort((a, b) => b.minutos - a.minutos),
+  } as unknown as JugadorFicha;
 }
 
 export async function getNoticias(limite = 60) {
@@ -135,7 +248,7 @@ export async function getNoticias(limite = 60) {
 export async function getBajas(): Promise<Baja[]> {
   const { data } = await supabase
     .from("lesiones")
-    .select("id, motivo, fecha_estimada_vuelta, jugadores(nombre)")
+    .select("id, tipo, motivo, fecha_estimada_vuelta, jugadores(id, nombre, foto_url)")
     .eq("activa", true)
     .order("fecha_estimada_vuelta", { ascending: true });
 
@@ -143,7 +256,10 @@ export async function getBajas(): Promise<Baja[]> {
     const j = Array.isArray(l.jugadores) ? l.jugadores[0] : l.jugadores;
     return {
       id: l.id as string,
+      jugadorId: (j?.id as string | undefined) ?? null,
       jugador: (j?.nombre as string | undefined) ?? "Jugador",
+      foto: (j?.foto_url as string | null | undefined) ?? null,
+      tipo: ((l.tipo as string) ?? "lesion") as Baja["tipo"],
       motivo: l.motivo as string,
       vuelta: l.fecha_estimada_vuelta as string | null,
     };

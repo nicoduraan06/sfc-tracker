@@ -1,0 +1,279 @@
+"""Plantilla completa del Sevilla desde Transfermarkt (una vez al día).
+
+Usa la API abierta transfermarkt-api (https://github.com/felipeall/transfermarkt-api),
+que permite unas 2 peticiones cada 3 segundos; con ~26 jugadores y 6 consultas
+por jugador tarda unos 4-5 minutos, por eso va en su propio flujo diario y no
+en la sincronización de cada 30 minutos.
+
+Por cada jugador guarda: foto, dorsal, posición, ficha personal, valor de
+mercado (y su historial), trayectoria, estadísticas de la temporada por
+competición y bajas actuales (lesiones y sanciones).
+"""
+
+import time
+import unicodedata
+from datetime import date
+
+import httpx
+
+from main import get_temporada_id, supabase
+
+TM_API = "https://transfermarkt-api.fly.dev"
+TM_SEVILLA_ID = "368"
+TEMPORADA_TM = "2026"  # año de inicio de la temporada, como lo usa Transfermarkt
+PAUSA = 1.6  # segundos entre peticiones para respetar el límite de la API
+
+# Posición detallada de Transfermarkt -> grupo que usa la web
+GRUPOS = {
+    "Goalkeeper": "Goalkeeper",
+    "Centre-Back": "Defence",
+    "Left-Back": "Defence",
+    "Right-Back": "Defence",
+    "Defensive Midfield": "Midfield",
+    "Central Midfield": "Midfield",
+    "Attacking Midfield": "Midfield",
+    "Left Midfield": "Midfield",
+    "Right Midfield": "Midfield",
+    "Left Winger": "Offence",
+    "Right Winger": "Offence",
+    "Second Striker": "Offence",
+    "Centre-Forward": "Offence",
+}
+
+LESIONES = {
+    "muscle injury": "Lesión muscular",
+    "hamstring injury": "Lesión en los isquiotibiales",
+    "thigh muscle strain": "Distensión en el muslo",
+    "thigh problems": "Molestias en el muslo",
+    "calf injury": "Lesión en el gemelo",
+    "calf problems": "Molestias en el gemelo",
+    "knee injury": "Lesión de rodilla",
+    "knee problems": "Molestias en la rodilla",
+    "cruciate ligament tear": "Rotura del ligamento cruzado",
+    "torn cruciate ligament": "Rotura del ligamento cruzado",
+    "meniscus injury": "Lesión de menisco",
+    "ankle injury": "Lesión de tobillo",
+    "sprained ankle": "Esguince de tobillo",
+    "ankle sprain": "Esguince de tobillo",
+    "foot injury": "Lesión en el pie",
+    "groin injury": "Lesión en el pubis",
+    "adductor injury": "Lesión en el aductor",
+    "back injury": "Lesión de espalda",
+    "hip injury": "Lesión de cadera",
+    "shoulder injury": "Lesión de hombro",
+    "head injury": "Golpe en la cabeza",
+    "concussion": "Conmoción",
+    "illness": "Enfermedad",
+    "ill": "Enfermo",
+    "flu": "Gripe",
+    "fitness": "Falta de forma",
+    "knock": "Golpe",
+    "bruise": "Contusión",
+    "tibia and fibula fracture": "Fractura de tibia y peroné",
+    "metatarsal fracture": "Fractura de metatarsiano",
+    "broken leg": "Fractura en la pierna",
+    "achilles tendon rupture": "Rotura del tendón de Aquiles",
+    "unknown injury": "Lesión",
+}
+
+SANCIONES = {
+    "yellow card suspension": "Sancionado por acumulación de amarillas",
+    "red card suspension": "Sancionado por roja",
+    "suspension": "Sancionado",
+}
+
+cliente = httpx.Client(headers={"User-Agent": "PISALO/1.0 (uso personal)"}, timeout=60)
+
+
+def tm(ruta: str) -> dict:
+    """Petición a la API respetando su límite (reintenta si contesta 429)."""
+    for intento in range(4):
+        time.sleep(PAUSA * (intento + 1))
+        r = cliente.get(f"{TM_API}{ruta}")
+        if r.status_code == 429:
+            continue
+        r.raise_for_status()
+        return r.json()
+    raise RuntimeError(f"Transfermarkt sigue limitando las peticiones: {ruta}")
+
+
+def normalizar(nombre: str) -> str:
+    sin_tildes = unicodedata.normalize("NFKD", nombre).encode("ascii", "ignore").decode()
+    return " ".join(sin_tildes.lower().replace("-", " ").split())
+
+
+def _coincide(nombre_tm: str, nombre_bd: str) -> bool:
+    """Empareja nombres de Transfermarkt con los que ya había (football-data)."""
+    a, b = normalizar(nombre_tm), normalizar(nombre_bd)
+    if a == b:
+        return True
+    pa, pb = set(a.split()), set(b.split())
+    # "Peque Fernández" ~ "Peque", "Nico Guillén" ~ "Nicolás Guillén"...
+    return bool(pa & pb) and (a.split()[-1] == b.split()[-1] or a.split()[0] == b.split()[0])
+
+
+def _traducir(texto: str, diccionario: dict) -> str:
+    return diccionario.get(texto.strip().lower(), texto)
+
+
+def _activa(desde: str | None, hasta: str | None, hoy: str) -> bool:
+    return (not desde or desde <= hoy) and (not hasta or hasta >= hoy)
+
+
+def sync_transfermarkt() -> dict:
+    temporada_id = get_temporada_id()
+    hoy = date.today().isoformat()
+
+    plantilla = tm(f"/clubs/{TM_SEVILLA_ID}/players")["players"]
+    existentes = supabase.table("jugadores").select("id, nombre, tm_id").execute().data
+
+    jugadores_ok, bajas, errores = 0, [], []
+    vistos: set[str] = set()
+
+    for p in plantilla:
+        try:
+            perfil = tm(f"/players/{p['id']}/profile")
+            valor = tm(f"/players/{p['id']}/market_value")
+            traspasos = tm(f"/players/{p['id']}/transfers")
+            stats = tm(f"/players/{p['id']}/stats")
+            lesiones = tm(f"/players/{p['id']}/injuries")
+            ausencias = tm(f"/players/{p['id']}/absences")
+        except Exception as error:  # noqa: BLE001
+            errores.append(f"{p['name']}: {error}")
+            continue
+
+        posicion = (perfil.get("position") or {}).get("main") or p.get("position")
+        club = perfil.get("club") or {}
+        fila = {
+            "tm_id": p["id"],
+            "nombre": p["name"],
+            "nombre_completo": perfil.get("fullName"),
+            "dorsal": p.get("shirtNumber"),
+            "posicion": GRUPOS.get(posicion),
+            "posicion_detalle": posicion,
+            "posiciones_secundarias": (perfil.get("position") or {}).get("other") or [],
+            "foto_url": p.get("imageUrl"),
+            "nacionalidades": perfil.get("citizenship") or p.get("nationality") or [],
+            "fecha_nacimiento": p.get("dateOfBirth"),
+            "lugar_nacimiento": ", ".join(
+                x for x in (perfil.get("placeOfBirth") or {}).values() if x
+            )
+            or None,
+            "altura": p.get("height") or perfil.get("height"),
+            "pie": p.get("foot") or perfil.get("foot"),
+            "capitan": bool(p.get("isCaptain")),
+            "llegada": club.get("joined") or p.get("joinedOn"),
+            "procedencia": p.get("signedFrom"),
+            "contrato_hasta": club.get("contractExpires"),
+            "valor_mercado": valor.get("marketValue") or perfil.get("marketValue"),
+            "valor_historial": [
+                {"fecha": v["date"], "valor": v["marketValue"], "club": v.get("clubName")}
+                for v in valor.get("marketValueHistory", [])
+                if v.get("marketValue")
+            ],
+            "trayectoria": [
+                {
+                    "fecha": t.get("date"),
+                    "temporada": t.get("season"),
+                    "desde": {"id": t["clubFrom"]["id"], "nombre": t["clubFrom"]["name"]},
+                    "hacia": {"id": t["clubTo"]["id"], "nombre": t["clubTo"]["name"]},
+                    "coste": t.get("fee"),
+                    "tipo": t.get("transferType"),
+                }
+                for t in traspasos.get("transfers", [])
+                if not t.get("upcoming")
+            ],
+            "activo": True,
+            "actualizado": date.today().isoformat(),
+        }
+
+        # Mantener el mismo id si el jugador ya existía (las bajas lo referencian)
+        libres = [e for e in existentes if not e["tm_id"]]
+        previo = (
+            next((e for e in existentes if e["tm_id"] == p["id"]), None)
+            or next((e for e in libres if normalizar(e["nombre"]) == normalizar(p["name"])), None)
+            or next((e for e in libres if _coincide(p["name"], e["nombre"])), None)
+        )
+        if previo:
+            previo["tm_id"] = p["id"]  # que no lo vuelva a emparejar otro jugador
+        if previo:
+            supabase.table("jugadores").update(fila).eq("id", previo["id"]).execute()
+            jugador_id = previo["id"]
+        else:
+            jugador_id = supabase.table("jugadores").insert(fila).execute().data[0]["id"]
+        vistos.add(jugador_id)
+        jugadores_ok += 1
+
+        # Estadísticas de esta temporada con el Sevilla, por competición
+        filas_stats = [
+            {
+                "jugador_id": jugador_id,
+                "temporada_id": temporada_id,
+                "competicion": s["competitionName"],
+                "partidos": s.get("appearances") or 0,
+                "minutos": s.get("minutesPlayed") or 0,
+                "goles": s.get("goals") or 0,
+                "asistencias": s.get("assists") or 0,
+                "amarillas": (s.get("yellowCards") or 0) + (s.get("secondYellowCards") or 0),
+                "rojas": s.get("redCards") or 0,
+            }
+            for s in stats.get("stats", [])
+            if s.get("seasonId") == TEMPORADA_TM and s.get("clubId") == TM_SEVILLA_ID
+        ]
+        if filas_stats:
+            supabase.table("estadisticas_jugador").upsert(
+                filas_stats, on_conflict="jugador_id,temporada_id,competicion"
+            ).execute()
+
+        # Bajas activas hoy
+        for l in lesiones.get("injuries", []):
+            if _activa(l.get("fromDate"), l.get("untilDate"), hoy):
+                bajas.append(
+                    {
+                        "jugador_id": jugador_id,
+                        "tipo": "lesion",
+                        "motivo": _traducir(l["injury"], LESIONES),
+                        "desde": l.get("fromDate"),
+                        "fecha_estimada_vuelta": l.get("untilDate"),
+                        "activa": True,
+                    }
+                )
+        for a in ausencias.get("absences", []):
+            if _activa(a.get("fromDate"), a.get("untilDate"), hoy):
+                bajas.append(
+                    {
+                        "jugador_id": jugador_id,
+                        "tipo": "sancion",
+                        "motivo": _traducir(a["reason"], SANCIONES)
+                        + (f" ({a['competitionName']})" if a.get("competitionName") else ""),
+                        "desde": a.get("fromDate"),
+                        "fecha_estimada_vuelta": a.get("untilDate"),
+                        "activa": True,
+                    }
+                )
+
+    if jugadores_ok < len(plantilla) * 0.8:
+        # Si la API ha fallado con muchos jugadores, no tocar ni bajas ni salidas
+        return {"jugadores": jugadores_ok, "errores": errores, "aviso": "demasiados errores"}
+
+    # Las estadísticas antiguas de football-data (solo LaLiga) se sustituyen por
+    # las de Transfermarkt, que traen todas las competiciones
+    supabase.table("estadisticas_jugador").delete().eq("temporada_id", temporada_id).eq(
+        "competicion", "Primera Division"
+    ).execute()
+
+    # Los que ya no están en la plantilla dejan de mostrarse
+    for e in existentes:
+        if e["id"] not in vistos:
+            supabase.table("jugadores").update({"activo": False}).eq("id", e["id"]).execute()
+
+    # Las bajas se sustituyen por las actuales
+    supabase.table("lesiones").delete().neq("id", "00000000-0000-0000-0000-000000000000").execute()
+    if bajas:
+        supabase.table("lesiones").insert(bajas).execute()
+
+    return {"jugadores": jugadores_ok, "bajas": len(bajas), "errores": errores}
+
+
+if __name__ == "__main__":
+    print(sync_transfermarkt())

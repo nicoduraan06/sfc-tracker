@@ -1,3 +1,5 @@
+import Link from "next/link";
+import FotoJugador from "@/components/plantilla/FotoJugador";
 import type { Baja } from "@/lib/datos";
 
 const formatoFecha = new Intl.DateTimeFormat("es-ES", {
@@ -5,15 +7,6 @@ const formatoFecha = new Intl.DateTimeFormat("es-ES", {
   month: "short",
   timeZone: "Europe/Madrid",
 });
-
-const iniciales = (nombre: string) =>
-  nombre
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0])
-    .join("")
-    .toUpperCase();
 
 export default function Bajas({ bajas }: { bajas: Baja[] }) {
   if (bajas.length === 0) {
@@ -30,21 +23,29 @@ export default function Bajas({ bajas }: { bajas: Baja[] }) {
   return (
     <ul className="tarjeta divide-y divide-borde-suave overflow-hidden">
       {bajas.map((b) => (
-        <li key={b.id} className="flex items-center gap-3 p-4">
-          <span className="relative flex size-11 shrink-0 items-center justify-center rounded-full bg-superficie-2 text-sm font-bold text-texto-2">
-            {iniciales(b.jugador)}
-            {/* Cruz de enfermería */}
-            <span className="absolute -bottom-0.5 -right-0.5 flex size-5 items-center justify-center rounded-full bg-sevilla text-[11px] font-black text-white ring-2 ring-superficie">
-              +
+        <li key={b.id}>
+          <Link
+            href={b.jugadorId ? `/plantilla/${b.jugadorId}` : "/plantilla"}
+            className="flex items-center gap-3 p-4 active:bg-superficie-2"
+          >
+            <span className="relative">
+              <FotoJugador nombre={b.jugador} url={b.foto} tamano={44} />
+              {b.tipo === "sancion" ? (
+                <span className="absolute -bottom-0.5 -right-1 block h-5 w-3.5 rounded-[3px] bg-red-600 ring-2 ring-superficie" />
+              ) : (
+                <span className="absolute -bottom-0.5 -right-1 flex size-5 items-center justify-center rounded-full bg-sevilla text-[11px] font-black text-white ring-2 ring-superficie">
+                  +
+                </span>
+              )}
             </span>
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="truncate font-semibold">{b.jugador}</p>
-            <p className="truncate text-sm text-texto-3">{b.motivo}</p>
-          </div>
-          <span className="shrink-0 rounded-full bg-superficie-2 px-2.5 py-1 text-xs font-medium text-texto-2">
-            {b.vuelta ? `Vuelve ${formatoFecha.format(new Date(b.vuelta))}` : "Sin fecha"}
-          </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-semibold">{b.jugador}</p>
+              <p className="truncate text-sm text-texto-3">{b.motivo}</p>
+            </div>
+            <span className="shrink-0 rounded-full bg-superficie-2 px-2.5 py-1 text-xs font-medium text-texto-2">
+              {b.vuelta ? `Vuelve ${formatoFecha.format(new Date(b.vuelta))}` : "Sin fecha"}
+            </span>
+          </Link>
         </li>
       ))}
     </ul>
