@@ -287,6 +287,16 @@ def _avisos_rondas(ahora, porra_ok) -> int:
         por_usuario: dict[str, list[dict]] = {}
         for f in filas:
             por_usuario.setdefault(f["usuario_id"], []).append(f)
+        # Bilardines ganados en esta ronda, para decirlo en el aviso
+        premios: dict[str, int] = {}
+        for m in (
+            supabase.table("movimientos")
+            .select("usuario_id, cantidad")
+            .like("clave", f"ronda:{r['id']}:%")
+            .execute()
+            .data
+        ):
+            premios[m["usuario_id"]] = premios.get(m["usuario_id"], 0) + m["cantidad"]
         for usuario, suyas in por_usuario.items():
             if usuario not in porra_ok:
                 continue
@@ -295,6 +305,8 @@ def _avisos_rondas(ahora, porra_ok) -> int:
                 f"{medalla.get(f['posicion'], '')}{f['posicion']}º en {(f.get('ligas') or {}).get('nombre', 'tu liga')}"
                 for f in sorted(suyas, key=lambda x: x["posicion"])
             )
+            if premios.get(usuario):
+                texto += f". Ganas {premios[usuario]} Bilardines 🪙"
             enviados += _avisar(
                 f"ronda:{r['id']}:{usuario}",
                 [(f"🏆 Fin de la ronda {r['numero']}", f"{texto}. ¡Empieza la siguiente, todos a 0!", f"{WEB}/porra", [usuario])],
