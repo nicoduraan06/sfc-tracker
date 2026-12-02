@@ -13,7 +13,8 @@ const PASOS = [
     titulo: (saldo: number) => (saldo > 0 ? `¡Tus primeros ${saldo} Bilardines!` : "El Bilardín"),
     texto: () => (
       <p>
-        Esta es la moneda de PÍSALO. <b>Arrástrala con el dedo</b> para verla por los dos lados.
+        Esta es la moneda de PÍSALO. <b>Arrástrala con el dedo</b> para verla por los dos lados. Cuando
+        quieras volver a ver su historia, toca la moneda en tu monedero.
       </p>
     ),
   },
