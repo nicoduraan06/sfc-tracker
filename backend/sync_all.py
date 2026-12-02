@@ -1,4 +1,4 @@
-"""Sincroniza partidos, clasificación, puntos, rondas, avisos push y noticias.
+"""Sincroniza partidos, clasificación, puntos, rondas, Bilardines, avisos push y noticias.
 
 Se puede lanzar a mano (python sync_all.py) o desde GitHub Actions. La
 plantilla va aparte, una vez al día (sync_transfermarkt.py).
@@ -6,6 +6,7 @@ plantilla va aparte, una vez al día (sync_transfermarkt.py).
 
 from main import sync_clasificacion, sync_partidos
 from sync_avisos import sync_avisos
+from sync_bilardines import sync_bilardines
 from sync_noticias import sync_noticias
 from sync_otras import sync_otras_competiciones
 from sync_puntos import sync_puntos
@@ -17,6 +18,7 @@ PASOS = [
     ("clasificacion", sync_clasificacion),
     ("puntos", sync_puntos),
     ("rondas", sync_rondas),
+    ("bilardines", sync_bilardines),
     ("avisos", sync_avisos),
     ("noticias", sync_noticias),
 ]
