@@ -1,10 +1,12 @@
 "use client";
 
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Avatar from "@/components/ui/Avatar";
+import Moneda from "@/components/ui/Moneda";
+import { useSaldo } from "@/lib/bilardines";
 import { useUsuario } from "@/lib/useUsuario";
 
 const muelle = { type: "spring", stiffness: 500, damping: 38 } as const;
@@ -46,6 +48,7 @@ const ENLACES = [
 function Sesion() {
   const usuario = useUsuario();
   const pathname = usePathname();
+  const saldo = useSaldo(!!usuario);
 
   // Mientras se comprueba la sesión reservamos el hueco para que nada salte
   if (usuario === undefined) return <span className="size-9" />;
@@ -66,17 +69,39 @@ function Sesion() {
     usuario.email?.split("@")[0] ||
     "?";
 
-  // El icono lleva al perfil (ahí están los datos, los avisos y cerrar sesión)
+  // La moneda lleva al monedero; el icono, al perfil (datos, avisos y cerrar sesión)
   return (
-    <Link
-      href="/perfil"
-      aria-label="Tu perfil"
-      className={`rounded-full transition-transform active:scale-90 ${
-        pathname === "/perfil" ? "ring-2 ring-sevilla ring-offset-2 ring-offset-fondo" : ""
-      }`}
-    >
-      <Avatar nombre={nombre} tamano={36} />
-    </Link>
+    <div className="flex items-center gap-2">
+      <Link
+        href="/monedero"
+        aria-label={`Tienes ${saldo ?? 0} Bilardines`}
+        className={`flex h-9 items-center gap-1.5 rounded-full bg-superficie-2 pr-3 pl-1 text-sm font-bold tabular-nums transition-transform active:scale-95 ${
+          pathname === "/monedero" ? "ring-2 ring-amber-400" : ""
+        }`}
+      >
+        <Moneda tamano={28} />
+        <AnimatePresence mode="popLayout" initial={false}>
+          <motion.span
+            key={saldo ?? "cargando"}
+            initial={{ y: -12, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 12, opacity: 0 }}
+            transition={muelle}
+          >
+            {saldo ?? "·"}
+          </motion.span>
+        </AnimatePresence>
+      </Link>
+      <Link
+        href="/perfil"
+        aria-label="Tu perfil"
+        className={`rounded-full transition-transform active:scale-90 ${
+          pathname === "/perfil" ? "ring-2 ring-sevilla ring-offset-2 ring-offset-fondo" : ""
+        }`}
+      >
+        <Avatar nombre={nombre} tamano={36} />
+      </Link>
+    </div>
   );
 }
 
