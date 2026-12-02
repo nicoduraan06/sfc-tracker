@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import Aparecer from "@/components/ui/Aparecer";
 import { BotonEnlace } from "@/components/ui/Boton";
 import Moneda from "@/components/ui/Moneda";
+import Moneda3D from "@/components/ui/Moneda3D";
+import PresentacionBilardin from "@/components/PresentacionBilardin";
 import { getMovimientos, getSaldo, premioRonda, type Movimiento } from "@/lib/bilardines";
 import { useUsuario } from "@/lib/useUsuario";
 
@@ -44,6 +46,7 @@ export default function MonederoPage() {
   const usuario = useUsuario();
   const [saldo, setSaldo] = useState<number | null>(null);
   const [movimientos, setMovimientos] = useState<Movimiento[] | null>(null);
+  const [historia, setHistoria] = useState(false);
 
   useEffect(() => {
     if (!usuario) return;
@@ -73,6 +76,7 @@ export default function MonederoPage() {
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 pt-6">
+      <PresentacionBilardin abierta={historia} onCerrar={() => setHistoria(false)} />
       {/* Saldo */}
       <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-amber-300 via-amber-500 to-amber-700 p-6 text-amber-950 shadow-2xl shadow-amber-600/30">
         <div
@@ -81,18 +85,18 @@ export default function MonederoPage() {
           style={{ backgroundImage: "repeating-linear-gradient(115deg, #fff 0 14px, transparent 14px 44px)" }}
         />
         <div className="relative flex flex-col items-center text-center">
-          <motion.div
-            initial={{ rotateY: 540, scale: 0.4, opacity: 0 }}
-            animate={{ rotateY: 0, scale: 1, opacity: 1 }}
-            transition={{ type: "spring", stiffness: 70, damping: 14 }}
-            style={{ perspective: 600 }}
-          >
-            <Moneda tamano={132} className="drop-shadow-2xl" />
-          </motion.div>
+          <Moneda3D tamano={140} />
           <p className="mt-4 text-6xl font-black tabular-nums tracking-tight">
             {saldo === null ? "·" : <Contador valor={saldo} />}
           </p>
           <p className="text-sm font-bold uppercase tracking-widest text-amber-950/70">Bilardines</p>
+          <button
+            type="button"
+            onClick={() => setHistoria(true)}
+            className="mt-4 rounded-full bg-amber-950/15 px-4 py-2 text-sm font-bold ring-1 ring-amber-950/20 active:scale-95"
+          >
+            📜 Conoce el Bilardín
+          </button>
         </div>
       </section>
 
