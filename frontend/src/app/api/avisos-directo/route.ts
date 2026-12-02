@@ -165,7 +165,10 @@ export async function GET(req: Request) {
     const viejo = primeraVez && directo.estado !== "previa" && !aviso.clave.startsWith("final:");
     if (viejo || destinatarios.length === 0) continue;
 
-    const ok = await enviar(aviso, destinatarios, `${WEB}/partido/${partido.id}`);
+    // El de la alineación abre directamente la pestaña de alineaciones
+    const pagina = `${WEB}/partido/${partido.id}`;
+    const url = aviso.clave.startsWith("alineacion:") ? `${pagina}?pestana=alineaciones` : pagina;
+    const ok = await enviar(aviso, destinatarios, url);
     if (ok) enviados.push(aviso.titulo);
     else await sb.from("notificaciones_enviadas").delete().eq("clave", aviso.clave);
   }

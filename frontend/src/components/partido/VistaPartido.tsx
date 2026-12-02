@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Escudo from "@/components/Escudo";
 import CampoAlineacion from "@/components/partido/CampoAlineacion";
 import type { EquipoDirecto, EventoDirecto } from "@/lib/directo";
@@ -70,6 +70,16 @@ export default function VistaPartido({
   const directo = useDirecto(partido.fecha);
   const [pestana, setPestana] = useState<"directo" | "alineaciones">("directo");
   const [verRival, setVerRival] = useState(false);
+
+  // El aviso de la alineación abre directamente esa pestaña (?pestana=alineaciones)
+  useEffect(() => {
+    const t = setTimeout(() => {
+      if (new URLSearchParams(window.location.search).get("pestana") === "alineaciones") {
+        setPestana("alineaciones");
+      }
+    }, 0);
+    return () => clearTimeout(t);
+  }, []);
 
   // Mientras ESPN no responde, lo que tenemos guardado
   const sevilla = { nombre: "Sevilla FC", escudo: null as string | null };
