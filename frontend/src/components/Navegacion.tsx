@@ -4,6 +4,8 @@ import { AnimatePresence, motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import PresentacionBilardin from "@/components/PresentacionBilardin";
 import Avatar from "@/components/ui/Avatar";
 import Moneda from "@/components/ui/Moneda";
 import { useSaldo } from "@/lib/bilardines";
@@ -49,6 +51,15 @@ function Sesion() {
   const usuario = useUsuario();
   const pathname = usePathname();
   const saldo = useSaldo(!!usuario);
+  const [presentar, setPresentar] = useState(false);
+
+  // La primera vez que tiene Bilardines, se le presenta la moneda
+  const claveVisto = usuario ? `bilardin-visto:${usuario.id}` : null;
+  useEffect(() => {
+    if (!claveVisto || !saldo || localStorage.getItem(claveVisto)) return;
+    const t = setTimeout(() => setPresentar(true), 800);
+    return () => clearTimeout(t);
+  }, [claveVisto, saldo]);
 
   // Mientras se comprueba la sesión reservamos el hueco para que nada salte
   if (usuario === undefined) return <span className="size-9" />;
@@ -72,6 +83,14 @@ function Sesion() {
   // La moneda lleva al monedero; el icono, al perfil (datos, avisos y cerrar sesión)
   return (
     <div className="flex items-center gap-2">
+      <PresentacionBilardin
+        abierta={presentar}
+        saldo={saldo ?? 0}
+        onCerrar={() => {
+          if (claveVisto) localStorage.setItem(claveVisto, "1");
+          setPresentar(false);
+        }}
+      />
       <Link
         href="/monedero"
         aria-label={`Tienes ${saldo ?? 0} Bilardines`}
