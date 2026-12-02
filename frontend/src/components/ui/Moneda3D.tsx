@@ -1,13 +1,22 @@
 "use client";
 
 import { animate, motion, useMotionValue, useTransform } from "motion/react";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 // Moneda de verdad en 3D: cara con Bilardo, canto dorado con grosor y cruz con
 // el nombre. Gira sola despacio y se puede hacer girar arrastrando el dedo.
 const CAPAS = 14; // láminas que forman el canto
 
-export default function Moneda3D({ tamano = 240, entrada = true }: { tamano?: number; entrada?: boolean }) {
+export default function Moneda3D({
+  tamano = 240,
+  entrada = true,
+  onToque,
+}: {
+  tamano?: number;
+  entrada?: boolean;
+  onToque?: () => void; // al tocarla sin arrastrar
+}) {
+  const arrastrada = useRef(false);
   const giro = useMotionValue(entrada ? 900 : 0);
   const inclinacion = useMotionValue(0);
   const transform = useTransform(
@@ -36,7 +45,14 @@ export default function Moneda3D({ tamano = 240, entrada = true }: { tamano?: nu
     <motion.div
       className="cursor-grab touch-none active:cursor-grabbing"
       style={{ width: tamano, height: tamano, perspective: tamano * 4 }}
-      onPanStart={() => giro.stop()}
+      role={onToque ? "button" : undefined}
+      aria-label={onToque ? "Ver la historia del Bilardín" : undefined}
+      onPointerDown={() => (arrastrada.current = false)}
+      onTap={() => !arrastrada.current && onToque?.()}
+      onPanStart={() => {
+        arrastrada.current = true;
+        giro.stop();
+      }}
       onPan={(_, info) => {
         giro.set(giro.get() + info.delta.x * 0.8);
         inclinacion.set(Math.max(-35, Math.min(35, inclinacion.get() - info.delta.y * 0.4)));
