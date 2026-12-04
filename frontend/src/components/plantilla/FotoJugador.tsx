@@ -1,5 +1,8 @@
 // Cara del jugador recortada en círculo. Las fotos de Transfermarkt son
-// retratos verticales, así que se encuadran por arriba para que salga la cara.
+// retratos verticales (300x390) con fondo blanco en los que la cara ocupa todo
+// el ancho: si llenan el círculo se cortan la barbilla y las orejas. Por eso la
+// foto va algo más estrecha que el círculo y centrada en la cabeza, sobre
+// blanco para que no se note el borde.
 export default function FotoJugador({
   nombre,
   url,
@@ -31,13 +34,14 @@ export default function FotoJugador({
   }
 
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={url}
-      alt={nombre}
-      loading="lazy"
-      style={estilo}
-      className={`shrink-0 rounded-full bg-superficie-2 object-cover object-top ${className}`}
-    />
+    <span style={estilo} className={`relative block shrink-0 overflow-hidden rounded-full bg-white ${className}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={url}
+        alt={nombre}
+        loading="lazy"
+        className="absolute top-[-2%] left-[7.5%] h-auto w-[85%] max-w-none"
+      />
+    </span>
   );
 }
