@@ -30,7 +30,11 @@ AMISTOSO = "Amistoso"
 MADRID = ZoneInfo("Europe/Madrid")
 DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
 FORMATO = "%Y-%m-%dT%H:%M:%SZ"
-CONVOCATORIA = r"convocatoria|convocados|lista de \d+"
+CONVOCATORIA = (
+    r"convocatoria|convocados|citados|lista de \d+|(la|su) lista (del sevilla|de nervion|para)|lista del sevilla"
+)
+# Convocatorias que no son del primer equipo (los canteranos en la lista no la descartan)
+CONVOCATORIA_OTRA = r"femenin|sevilla atletico|division de honor|youth league|seleccion|sub-?\d\d|mundial|betis"
 
 
 def _norm(texto: str) -> str:
@@ -179,7 +183,15 @@ def _avisos_convocatoria(siguiente, directo_ok) -> int:
         .execute()
         .data
     )
-    n = next((x for x in noticias if re.search(CONVOCATORIA, _norm(x["titulo"]))), None)
+    n = next(
+        (
+            x
+            for x in noticias
+            if re.search(CONVOCATORIA, _norm(x["titulo"]))
+            and not re.search(CONVOCATORIA_OTRA, _norm(x["titulo"]))
+        ),
+        None,
+    )
     if not n:
         return 0
     local, visitante = _equipos(siguiente)
