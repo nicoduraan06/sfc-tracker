@@ -173,7 +173,7 @@ def _avisos_convocatoria(siguiente, directo_ok) -> int:
     if not siguiente:
         return 0
     inicio = _inicio(siguiente)
-    desde = (inicio - timedelta(days=3)).strftime(FORMATO)
+    desde = (inicio - timedelta(hours=30)).strftime(FORMATO)
     noticias = (
         supabase.table("noticias")
         .select("titulo, url")

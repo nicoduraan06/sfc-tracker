@@ -31,6 +31,8 @@ const ONESIGNAL_APP_ID = "f09f9903-075f-486d-aac1-773b12f9e475";
 const WEB = "https://sfc-tracker.vercel.app";
 const REVISIONES = 3; // por llamada
 const PAUSA = 20_000; // entre revisiones
+const VENTANA_CONVOCATORIA = 30 * 3600_000; // sale 24-25 h antes del partido
+// La alineación sale 1 h - 1 h 30 antes: se vigila desde 2 h antes
 
 type Partido = { id: string; fecha: string; es_local: boolean; estado: string };
 
@@ -121,7 +123,8 @@ async function destinatariosDirecto(sb: SupabaseClient) {
   return (data ?? []).map((u) => u.id as string);
 }
 
-// Convocatoria del próximo partido (hasta 3 días antes): en cuanto un medio
+// Convocatoria del próximo partido: suele salir 24-25 h antes, así que se busca
+// desde 30 h antes del partido y se avisa en cuanto un medio
 // publica la lista. Misma clave que el aviso de la sincronización de noticias,
 // así que solo llega uno de los dos, el que la vea antes.
 async function avisarConvocatoria(sb: SupabaseClient) {
@@ -130,7 +133,7 @@ async function avisarConvocatoria(sb: SupabaseClient) {
     .from("partidos")
     .select("id, fecha, rival, es_local")
     .gt("fecha", new Date(ahora).toISOString())
-    .lte("fecha", new Date(ahora + 3 * 86400_000).toISOString())
+    .lte("fecha", new Date(ahora + VENTANA_CONVOCATORIA).toISOString())
     .order("fecha")
     .limit(1);
   const p = proximo?.[0];
@@ -140,7 +143,7 @@ async function avisarConvocatoria(sb: SupabaseClient) {
   const { data: ya } = await sb.from("notificaciones_enviadas").select("clave").eq("clave", clave);
   if (ya?.length) return { convocatoria: "ya avisada" };
 
-  // Desde 3 días antes, pero nunca antes del partido anterior (su convocatoria no vale)
+  // Desde 30 h antes, pero nunca antes del partido anterior (su convocatoria no vale)
   const { data: anterior } = await sb
     .from("partidos")
     .select("fecha")
@@ -148,7 +151,7 @@ async function avisarConvocatoria(sb: SupabaseClient) {
     .order("fecha", { ascending: false })
     .limit(1);
   const desde = Math.max(
-    new Date(p.fecha).getTime() - 3 * 86400_000,
+    new Date(p.fecha).getTime() - VENTANA_CONVOCATORIA,
     anterior?.[0] ? new Date(anterior[0].fecha).getTime() : 0,
   );
   const noticia = await buscarConvocatoria(desde);
