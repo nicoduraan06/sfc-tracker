@@ -102,6 +102,35 @@ export async function getProximoPartido() {
   return (data?.[0] ?? null) as Partido | null;
 }
 
+export type PartidoCalendario = {
+  id: string;
+  rival: string;
+  rival_escudo: string | null;
+  fecha: string;
+  competicion: string;
+  es_local: boolean;
+  estado: "programado" | "en_directo" | "finalizado";
+  goles_sevilla: number | null;
+  goles_rival: number | null;
+};
+
+// Todos los partidos de la temporada: los próximos (de antes a después) y los
+// jugados (del último al primero)
+export async function getCalendario() {
+  const temporadaId = await getTemporadaActualId();
+  if (!temporadaId) return { proximos: [], jugados: [] };
+  const { data } = await supabase
+    .from("partidos")
+    .select("id, rival, rival_escudo, fecha, competicion, es_local, estado, goles_sevilla, goles_rival")
+    .eq("temporada_id", temporadaId)
+    .order("fecha", { ascending: true });
+  const todos = (data ?? []) as PartidoCalendario[];
+  return {
+    proximos: todos.filter((p) => p.estado !== "finalizado"),
+    jugados: todos.filter((p) => p.estado === "finalizado").reverse(),
+  };
+}
+
 export async function getUltimosResultados(limite = 5) {
   const { data } = await supabase
     .from("partidos")
