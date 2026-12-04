@@ -57,14 +57,17 @@ export function avisosDe(partidoId: string, d: Directo): Aviso[] {
     }
   }
 
-  for (const e of d.eventos) {
-    if (e.tipo === "roja" && e.equipoId === SEVILLA) {
+  // Rojas de los dos equipos. La clave es el número de roja de cada equipo
+  // (como en los goles), para no repetirla si ESPN corrige el nombre o el minuto
+  for (const deSevilla of [true, false]) {
+    const rojas = d.eventos.filter((e) => e.tipo === "roja" && (e.equipoId === SEVILLA) === deSevilla);
+    rojas.forEach((e, i) => {
       avisos.push({
-        clave: `roja:${partidoId}:${e.minuto}:${e.jugador ?? ""}`,
-        titulo: "🟥 Expulsión en el Sevilla",
+        clave: `roja:${partidoId}:${deSevilla ? "sev" : "riv"}:${i + 1}`,
+        titulo: deSevilla ? "🟥 Expulsión en el Sevilla" : "🟥 ¡Expulsión en el rival!",
         texto: `${e.jugador ?? "Un jugador"} (${e.minuto}). ${marcador(d)}`,
       });
-    }
+    });
   }
 
   if (d.estado === "final") {

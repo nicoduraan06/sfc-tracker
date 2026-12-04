@@ -1,5 +1,5 @@
 // Avisos push del partido en directo: alineación, inicio, goles (y goles
-// anulados), expulsiones del Sevilla y final. cron-job.org llama a esta
+// anulados), expulsiones de los dos equipos y final. cron-job.org llama a esta
 // dirección cada minuto; la función responde al momento y, después, revisa el
 // partido 3 veces (cada 20 s) para que los goles lleguen cuanto antes. Si no hay
 // partido cerca, termina sin consultar nada más.
