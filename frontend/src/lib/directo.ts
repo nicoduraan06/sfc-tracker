@@ -38,11 +38,15 @@ export type Alineacion = {
   suplentes: JugadorAlineacion[];
 };
 
+// Reloj de ESPN: segundos jugados (solo cambia de minuto en minuto) y parte
+export type RelojEspn = { segundos: number; periodo: number };
+
 export type Directo = {
   id: string;
   liga: string;
   estado: EstadoDirecto;
   minuto: string | null;
+  reloj: RelojEspn | null;
   local: EquipoDirecto;
   visitante: EquipoDirecto;
   eventos: EventoDirecto[];
@@ -119,27 +123,56 @@ function textoEspanol(
   }
 }
 
+// El resumen del partido da el minuto como texto ("30'", "45'+2'"); el
+// calendario, en segundos. Se acepta cualquiera de los dos.
+function relojDe(status: { clock?: unknown; displayClock?: string; period?: number } | undefined) {
+  if (!status) return null;
+  const periodo = status.period ?? 1;
+  if (typeof status.clock === "number" && status.clock > 0) return { segundos: status.clock, periodo };
+  const m = /(\d+)'(?:\s*\+\s*(\d+)')?/.exec(status.displayClock ?? "");
+  if (!m) return null;
+  return { segundos: (Number(m[1]) + Number(m[2] ?? 0)) * 60, periodo };
+}
+
 /* eslint-disable @typescript-eslint/no-explicit-any -- respuesta externa sin tipos */
 export async function getDirecto(id: string, liga: string): Promise<Directo | null> {
-  const r = await fetch(`${ESPN}/${liga}/summary?event=${id}`, { cache: "no-store" });
+  // El resumen trae eventos y alineaciones; el marcador general de la
+  // competición va algo por delante con el minuto y el resultado, así que de
+  // ahí se cogen el reloj y los goles cuando está
+  const [r, general] = await Promise.all([
+    fetch(`${ESPN}/${liga}/summary?event=${id}`, { cache: "no-store" }),
+    fetch(`${ESPN}/${liga}/scoreboard`, { cache: "no-store" })
+      .then((x) => (x.ok ? x.json() : null))
+      .catch(() => null),
+  ]);
   if (!r.ok) return null;
   const d: any = await r.json();
   const comp = d.header?.competitions?.[0];
   if (!comp) return null;
+  const vivo = general?.events?.find((e: any) => e.id === id)?.competitions?.[0];
+  const status = vivo?.status ?? comp.status;
+
+  const numero = (v: unknown) => {
+    const n = v !== undefined && v !== null && v !== "" ? Number(v) : NaN;
+    return Number.isNaN(n) ? null : n;
+  };
 
   const equipo = (homeAway: string): EquipoDirecto => {
     const c = comp.competitors.find((x: any) => x.homeAway === homeAway);
-    const goles = c?.score !== undefined && c?.score !== "" ? Number(c.score) : null;
+    const enVivo = vivo?.competitors?.find((x: any) => x.team?.id === c?.team?.id);
+    // El mayor de los dos: si uno va con retraso, no "desaparece" un gol
+    const marcas = [numero(c?.score), numero(enVivo?.score)].filter((n): n is number => n !== null);
+    const goles = marcas.length ? Math.max(...marcas) : null;
     return {
       id: c?.team?.id ?? "",
       nombre: c?.team?.displayName ?? "",
       escudo: c?.team?.logos?.[0]?.href ?? c?.team?.logo ?? null,
-      goles: Number.isNaN(goles) ? null : goles,
+      goles,
       esSevilla: c?.team?.id === SEVILLA_ESPN,
     };
   };
 
-  const tipo = comp.status?.type ?? {};
+  const tipo = status?.type ?? {};
   const estado: EstadoDirecto =
     tipo.state === "pre"
       ? "previa"
@@ -190,7 +223,8 @@ export async function getDirecto(id: string, liga: string): Promise<Directo | nu
     id,
     liga,
     estado,
-    minuto: estado === "en_juego" ? (comp.status?.displayClock ?? null) : null,
+    minuto: estado === "en_juego" ? (status?.displayClock ?? null) : null,
+    reloj: estado === "en_juego" ? relojDe(status) : null,
     local: equipo("home"),
     visitante: equipo("away"),
     eventos,
