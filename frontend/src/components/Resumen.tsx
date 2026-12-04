@@ -100,8 +100,7 @@ export default function Resumen({
               <motion.span
                 key={r.id}
                 initial={{ scale: 0, rotate: -90 }}
-                whileInView={{ scale: 1, rotate: 0 }}
-                viewport={{ once: true }}
+                animate={{ scale: 1, rotate: 0 }}
                 transition={{ type: "spring", stiffness: 400, damping: 20, delay: 0.1 + i * 0.07 }}
                 className={`flex size-8 items-center justify-center rounded-full text-xs font-bold text-white ${COLOR_LETRA[letra]}`}
               >
