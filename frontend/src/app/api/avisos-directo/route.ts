@@ -1,8 +1,8 @@
-// Avisos push del partido en directo: alineación, inicio, goles (y goles
-// anulados), expulsiones de los dos equipos y final. cron-job.org llama a esta
-// dirección cada minuto; la función responde al momento y, después, revisa el
-// partido 3 veces (cada 20 s) para que los goles lleguen cuanto antes. Si no hay
-// partido cerca, termina sin consultar nada más.
+// Avisos push lo más en directo posible: convocatoria (en cuanto la publica un
+// medio), alineación, inicio, goles, VAR, expulsiones de los dos equipos y
+// final. cron-job.org llama a esta dirección cada minuto; la función responde
+// al momento y, después, revisa el partido 3 veces (cada 20 s). Si no hay
+// partido cerca, solo mira si ha salido la convocatoria.
 //
 // Necesita en Vercel (Settings -> Environment Variables):
 //   SUPABASE_SECRET_KEY, ONESIGNAL_API_KEY y CRON_SECRET (una contraseña
@@ -20,7 +20,9 @@ import {
   marcador,
   type Aviso,
 } from "@/lib/avisosDirecto";
+import { buscarConvocatoria } from "@/lib/convocatoria";
 import { buscarPartidoEspn, getDirecto, type Directo } from "@/lib/directo";
+import { nombreCorto } from "@/lib/equipos";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -114,6 +116,60 @@ async function guardarFinal(sb: SupabaseClient, partido: Partido, d: Directo) {
   revalidatePath("/porra");
 }
 
+async function destinatariosDirecto(sb: SupabaseClient) {
+  const { data } = await sb.from("usuarios").select("id").eq("avisos_directo", true);
+  return (data ?? []).map((u) => u.id as string);
+}
+
+// Convocatoria del próximo partido (hasta 3 días antes): en cuanto un medio
+// publica la lista. Misma clave que el aviso de la sincronización de noticias,
+// así que solo llega uno de los dos, el que la vea antes.
+async function avisarConvocatoria(sb: SupabaseClient) {
+  const ahora = Date.now();
+  const { data: proximo } = await sb
+    .from("partidos")
+    .select("id, fecha, rival, es_local")
+    .gt("fecha", new Date(ahora).toISOString())
+    .lte("fecha", new Date(ahora + 3 * 86400_000).toISOString())
+    .order("fecha")
+    .limit(1);
+  const p = proximo?.[0];
+  if (!p) return { convocatoria: null };
+
+  const clave = `convocatoria:${p.id}`;
+  const { data: ya } = await sb.from("notificaciones_enviadas").select("clave").eq("clave", clave);
+  if (ya?.length) return { convocatoria: "ya avisada" };
+
+  // Desde 3 días antes, pero nunca antes del partido anterior (su convocatoria no vale)
+  const { data: anterior } = await sb
+    .from("partidos")
+    .select("fecha")
+    .lt("fecha", p.fecha)
+    .order("fecha", { ascending: false })
+    .limit(1);
+  const desde = Math.max(
+    new Date(p.fecha).getTime() - 3 * 86400_000,
+    anterior?.[0] ? new Date(anterior[0].fecha).getTime() : 0,
+  );
+  const noticia = await buscarConvocatoria(desde);
+  if (!noticia) return { convocatoria: "aún no" };
+
+  const { data: nuevo } = await sb
+    .from("notificaciones_enviadas")
+    .upsert({ clave }, { onConflict: "clave", ignoreDuplicates: true })
+    .select();
+  if (!nuevo?.length) return { convocatoria: "ya avisada" };
+  const destinatarios = await destinatariosDirecto(sb);
+  if (destinatarios.length === 0) return { convocatoria: "sin destinatarios" };
+
+  const local = nombreCorto(p.es_local ? "Sevilla FC" : p.rival);
+  const visitante = nombreCorto(p.es_local ? p.rival : "Sevilla FC");
+  const aviso = { clave, titulo: "📋 Convocatoria", texto: `${local} - ${visitante}: ${noticia.titulo}` };
+  const ok = await enviar(aviso, destinatarios, noticia.url);
+  if (!ok) await sb.from("notificaciones_enviadas").delete().eq("clave", clave);
+  return { convocatoria: ok ? noticia.titulo : "error al enviar" };
+}
+
 async function revisar(sb: SupabaseClient, partido: Partido, evento: { id: string; liga: string }) {
   const directo = await getDirecto(evento.id, evento.liga);
   if (!directo) return { directo: null };
@@ -134,8 +190,7 @@ async function revisar(sb: SupabaseClient, partido: Partido, evento: { id: strin
     .from("notificaciones_enviadas")
     .upsert({ clave: `visto:${partido.id}` }, { onConflict: "clave", ignoreDuplicates: true });
 
-  const { data: usuarios } = await sb.from("usuarios").select("id").eq("avisos_directo", true);
-  const destinatarios = (usuarios ?? []).map((u) => u.id as string);
+  const destinatarios = await destinatariosDirecto(sb);
 
   const enviados: string[] = [];
   for (const aviso of avisos) {
@@ -175,6 +230,12 @@ export async function GET(req: Request) {
     const d = ev && (await getDirecto(ev.id, ev.liga));
     return Response.json({ simulacion: true, avisos: d ? avisosDe(simular, d) : [] });
   }
+
+  // La convocatoria se busca siempre, haya o no partido en juego
+  after(async () => {
+    const r = await avisarConvocatoria(sb).catch((e) => ({ error: String(e) }));
+    console.log("avisos-directo convocatoria", JSON.stringify(r));
+  });
 
   // Partido "activo": desde 2 h antes de empezar (para avisar de la alineación en
   // cuanto se publica) hasta 3 h después
