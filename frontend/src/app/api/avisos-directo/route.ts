@@ -1,87 +1,33 @@
-// Avisos push del partido en directo: alineación, inicio, goles, expulsiones del
-// Sevilla y final. cron-job.org llama a esta dirección cada minuto; si no hay
-// partido cerca, termina al momento sin consultar nada más.
+// Avisos push del partido en directo: alineación, inicio, goles (y goles
+// anulados), expulsiones del Sevilla y final. cron-job.org llama a esta
+// dirección cada minuto; la función responde al momento y, después, revisa el
+// partido 3 veces (cada 20 s) para que los goles lleguen cuanto antes. Si no hay
+// partido cerca, termina sin consultar nada más.
 //
 // Necesita en Vercel (Settings -> Environment Variables):
 //   SUPABASE_SECRET_KEY, ONESIGNAL_API_KEY y CRON_SECRET (una contraseña
 //   inventada que también se pone en cron-job.org).
 
-import { createClient } from "@supabase/supabase-js";
-import {
-  buscarPartidoEspn,
-  filasAlineacion,
-  getDirecto,
-  type Directo,
-  type EventoDirecto,
-} from "@/lib/directo";
-import { nombreCorto } from "@/lib/equipos";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { avisosDe, claveGol, golesDe, marcador, type Aviso } from "@/lib/avisosDirecto";
+import { buscarPartidoEspn, getDirecto, type Directo } from "@/lib/directo";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const ONESIGNAL_APP_ID = "f09f9903-075f-486d-aac1-773b12f9e475";
 const WEB = "https://sfc-tracker.vercel.app";
+const REVISIONES = 3; // por llamada
+const PAUSA = 20_000; // entre revisiones
 
-type Aviso = { clave: string; titulo: string; texto: string };
+type Partido = { id: string; fecha: string; es_local: boolean; estado: string };
 
 function db() {
   return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {
     auth: { persistSession: false },
   });
-}
-
-const marcador = (d: Directo) =>
-  `${nombreCorto(d.local.nombre)} ${d.local.goles ?? 0}-${d.visitante.goles ?? 0} ${nombreCorto(d.visitante.nombre)}`;
-
-const apellido = (n: string) => n.split(" ").slice(-1)[0];
-
-function clavesEvento(id: string, e: EventoDirecto) {
-  return `${e.tipo}:${id}:${e.minuto}:${e.jugador ?? ""}`;
-}
-
-// Todo lo que habría que avisar con el estado actual del partido
-function avisosDe(partidoId: string, d: Directo): Aviso[] {
-  const avisos: Aviso[] = [];
-  const sevilla = d.alineaciones.find((a) => a.equipoId === "243");
-
-  if (sevilla && sevilla.titulares.length >= 11) {
-    avisos.push({
-      clave: `alineacion:${partidoId}`,
-      titulo: "📝 Alineación del Sevilla",
-      texto: `${sevilla.formacion ? `(${sevilla.formacion}) ` : ""}${filasAlineacion(
-        sevilla.titulares,
-        sevilla.formacion,
-      )
-        .map((fila) => fila.map((j) => apellido(j.nombre)).join(", "))
-        .join("; ")}`,
-    });
-  }
-
-  if (d.estado === "en_juego" || d.estado === "descanso") {
-    avisos.push({ clave: `inicio:${partidoId}`, titulo: "▶️ ¡Arranca el partido!", texto: marcador(d) });
-  }
-
-  for (const e of d.eventos) {
-    const deSevilla = e.equipoId === "243";
-    if (e.tipo === "gol") {
-      avisos.push({
-        clave: clavesEvento(partidoId, e),
-        titulo: deSevilla ? "⚽ ¡GOOOL DEL SEVILLA!" : "⚽ Gol del rival",
-        texto: `${e.jugador ?? "Gol"} (${e.minuto}). ${marcador(d)}`,
-      });
-    }
-    if (e.tipo === "roja" && deSevilla) {
-      avisos.push({
-        clave: clavesEvento(partidoId, e),
-        titulo: "🟥 Expulsión en el Sevilla",
-        texto: `${e.jugador ?? "Un jugador"} (${e.minuto}). ${marcador(d)}`,
-      });
-    }
-  }
-
-  if (d.estado === "final") {
-    avisos.push({ clave: `final:${partidoId}`, titulo: "🏁 Final del partido", texto: marcador(d) });
-  }
-  return avisos;
 }
 
 async function enviar(aviso: Aviso, destinatarios: string[], url: string) {
@@ -103,41 +49,59 @@ async function enviar(aviso: Aviso, destinatarios: string[], url: string) {
   return r.ok;
 }
 
-export async function GET(req: Request) {
-  if (req.headers.get("authorization") !== `Bearer ${process.env.CRON_SECRET}`) {
-    return Response.json({ error: "no autorizado" }, { status: 401 });
+// Si el marcador baja (gol anulado por el VAR), se avisa y se liberan las
+// claves de esos goles para que, si luego sube otra vez, vuelva a avisarse
+async function golesAnulados(sb: SupabaseClient, partidoId: string, d: Directo): Promise<Aviso[]> {
+  const anulados: Aviso[] = [];
+  // Solo con el partido en juego y un marcador completo: si ESPN devuelve un
+  // marcador vacío un momento, no es que se hayan anulado todos los goles
+  if (d.estado === "previa" || d.local.goles === null || d.visitante.goles === null) return anulados;
+  for (const deSevilla of [true, false]) {
+    const prefijo = `gol:${partidoId}:${deSevilla ? "sev" : "riv"}:`;
+    const { data } = await sb.from("notificaciones_enviadas").select("clave").like("clave", `${prefijo}%`);
+    const avisados = (data ?? []).map((f) => Number(String(f.clave).slice(prefijo.length)));
+    const goles = golesDe(d, deSevilla);
+    const sobran = avisados.filter((n) => n > goles);
+    if (sobran.length === 0) continue;
+    await sb
+      .from("notificaciones_enviadas")
+      .delete()
+      .in(
+        "clave",
+        sobran.map((n) => claveGol(partidoId, deSevilla, n)),
+      );
+    anulados.push({
+      clave: `anulado:${partidoId}:${deSevilla ? "sev" : "riv"}:${Math.max(...sobran)}:${Date.now()}`,
+      titulo: deSevilla ? "❌ Gol anulado al Sevilla" : "✅ Gol anulado al rival",
+      texto: `El VAR lo quita. ${marcador(d)}`,
+    });
   }
+  return anulados;
+}
 
-  const sb = db();
-  const ahora = Date.now();
-
-  // Prueba: ?simular=<id de partido> devuelve los avisos que generaría, sin enviar nada
-  const simular = new URL(req.url).searchParams.get("simular");
-  if (simular) {
-    const { data: p } = await sb.from("partidos").select("id, fecha").eq("id", simular).maybeSingle();
-    const ev = p && (await buscarPartidoEspn(p.fecha));
-    const d = ev && (await getDirecto(ev.id, ev.liga));
-    return Response.json({ simulacion: true, avisos: d ? avisosDe(simular, d) : [] });
-  }
-  // Partido "activo": desde 2 h antes de empezar (para avisar de la alineación en
-  // cuanto se publica) hasta 3 h después
-  const { data: partidos } = await sb
+// En cuanto ESPN da el final, se guarda el resultado: la portada pasa al
+// siguiente partido y la porra se puede puntuar sin esperar a la sincronización
+async function guardarFinal(sb: SupabaseClient, partido: Partido, d: Directo) {
+  if (d.estado !== "final" || partido.estado === "finalizado") return;
+  const sev = golesDe(d, true);
+  const riv = golesDe(d, false);
+  await sb
     .from("partidos")
-    .select("id, fecha")
-    .gte("fecha", new Date(ahora - 3 * 3600_000).toISOString())
-    .lte("fecha", new Date(ahora + 2 * 3600_000).toISOString())
-    .order("fecha")
-    .limit(1);
-  const partido = partidos?.[0];
-  if (!partido) return Response.json({ partido: null });
+    .update({ estado: "finalizado", goles_sevilla: sev, goles_rival: riv })
+    .eq("id", partido.id);
+  partido.estado = "finalizado";
+  revalidatePath("/");
+  revalidatePath("/porra");
+}
 
-  const evento = await buscarPartidoEspn(partido.fecha);
-  if (!evento) return Response.json({ partido: partido.id, espn: null });
+async function revisar(sb: SupabaseClient, partido: Partido, evento: { id: string; liga: string }) {
   const directo = await getDirecto(evento.id, evento.liga);
-  if (!directo) return Response.json({ partido: partido.id, directo: null });
+  if (!directo) return { directo: null };
 
-  const avisos = avisosDe(partido.id, directo);
-  if (avisos.length === 0) return Response.json({ partido: partido.id, avisos: 0 });
+  await guardarFinal(sb, partido, directo);
+
+  const avisos = [...(await golesAnulados(sb, partido.id, directo)), ...avisosDe(partido.id, directo)];
+  if (avisos.length === 0) return { estado: directo.estado, enviados: [] };
 
   // Si esta es la primera vez que vemos el partido ya empezado (p. ej. se acaba de
   // activar el aviso a mitad del partido), lo pasado se marca como visto sin avisar
@@ -172,6 +136,51 @@ export async function GET(req: Request) {
     if (ok) enviados.push(aviso.titulo);
     else await sb.from("notificaciones_enviadas").delete().eq("clave", aviso.clave);
   }
+  return { estado: directo.estado, enviados };
+}
 
-  return Response.json({ partido: partido.id, estado: directo.estado, enviados });
+export async function GET(req: Request) {
+  if (req.headers.get("authorization") !== `Bearer ${process.env.CRON_SECRET}`) {
+    return Response.json({ error: "no autorizado" }, { status: 401 });
+  }
+
+  const sb = db();
+  const ahora = Date.now();
+
+  // Prueba: ?simular=<id de partido> devuelve los avisos que generaría, sin enviar nada
+  const simular = new URL(req.url).searchParams.get("simular");
+  if (simular) {
+    const { data: p } = await sb.from("partidos").select("id, fecha").eq("id", simular).maybeSingle();
+    const ev = p && (await buscarPartidoEspn(p.fecha));
+    const d = ev && (await getDirecto(ev.id, ev.liga));
+    return Response.json({ simulacion: true, avisos: d ? avisosDe(simular, d) : [] });
+  }
+
+  // Partido "activo": desde 2 h antes de empezar (para avisar de la alineación en
+  // cuanto se publica) hasta 3 h después
+  const { data: partidos } = await sb
+    .from("partidos")
+    .select("id, fecha, es_local, estado")
+    .gte("fecha", new Date(ahora - 3 * 3600_000).toISOString())
+    .lte("fecha", new Date(ahora + 2 * 3600_000).toISOString())
+    .order("fecha")
+    .limit(1);
+  const partido = partidos?.[0] as Partido | undefined;
+  if (!partido) return Response.json({ partido: null });
+
+  const evento = await buscarPartidoEspn(partido.fecha);
+  if (!evento) return Response.json({ partido: partido.id, espn: null });
+
+  // Se contesta ya a cron-job.org y las revisiones siguen en segundo plano
+  after(async () => {
+    for (let i = 0; i < REVISIONES; i++) {
+      if (i > 0) await new Promise((r) => setTimeout(r, PAUSA));
+      const r = await revisar(sb, partido, evento).catch((e) => ({ error: String(e) }));
+      console.log(`avisos-directo ${partido.id} #${i + 1}`, JSON.stringify(r));
+      // Terminado y avisado: no hace falta seguir mirando
+      if ("estado" in r && r.estado === "final") break;
+    }
+  });
+
+  return Response.json({ partido: partido.id, revisando: REVISIONES });
 }
