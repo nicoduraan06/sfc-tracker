@@ -1,8 +1,40 @@
-// Cara del jugador recortada en círculo. Las fotos de Transfermarkt son
-// retratos verticales (300x390) con fondo blanco en los que la cara ocupa todo
-// el ancho: si llenan el círculo se cortan la barbilla y las orejas. Por eso la
-// foto va algo más estrecha que el círculo y centrada en la cabeza, sobre
-// blanco para que no se note el borde.
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+// Cara del jugador recortada en círculo. Hay dos tipos de foto en Transfermarkt:
+//  - retratos de estudio (300x390, fondo blanco, la cara ocupa todo el ancho):
+//    si llenan el círculo se cortan la barbilla y las orejas, así que van algo
+//    más estrechos y centrados en la cabeza, sobre blanco;
+//  - fotos de partido (fondo del estadio): esas llenan el círculo entero, porque
+//    sobre blanco se notaría el corte.
+// Al cargar se miran las esquinas de la foto para saber de qué tipo es.
+
+const tipos = new Map<string, "estudio" | "partido">();
+
+function tipoDeFoto(img: HTMLImageElement): "estudio" | "partido" {
+  try {
+    const lienzo = document.createElement("canvas");
+    lienzo.width = 30;
+    lienzo.height = 39;
+    const ctx = lienzo.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return "estudio";
+    ctx.drawImage(img, 0, 0, 30, 39);
+    // Solo las esquinas de arriba: más abajo, en los retratos, ya hay orejas o
+    // piel. El blanco de estudio es casi puro; el fondo claro de algunas fotos
+    // de partido se queda por debajo
+    const muestras = [
+      [1, 1],
+      [28, 1],
+      [3, 3],
+      [26, 3],
+    ].map(([x, y]) => ctx.getImageData(x, y, 1, 1).data);
+    return muestras.every(([r, g, b]) => r > 242 && g > 242 && b > 242) ? "estudio" : "partido";
+  } catch {
+    return "estudio";
+  }
+}
+
 export default function FotoJugador({
   nombre,
   url,
@@ -14,7 +46,26 @@ export default function FotoJugador({
   tamano?: number;
   className?: string;
 }) {
+  const [tipo, setTipo] = useState(() => (url ? tipos.get(url) : undefined) ?? "estudio");
   const estilo = { width: tamano, height: tamano };
+  const foto = useRef<HTMLImageElement>(null);
+
+  const analizar = (img: HTMLImageElement) => {
+    if (!url) return;
+    const t = tipos.get(url) ?? tipoDeFoto(img);
+    tipos.set(url, t);
+    setTipo(t);
+  };
+
+  // Si la foto ya había cargado antes de que React se enganchara (venía del
+  // servidor), onLoad no salta: se mira aquí
+  useEffect(() => {
+    const img = foto.current;
+    if (!img || !img.complete || !img.naturalWidth) return;
+    const t = setTimeout(() => analizar(img), 0);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al montar
+  }, []);
 
   if (!url) {
     const iniciales = nombre
@@ -40,7 +91,14 @@ export default function FotoJugador({
         src={url}
         alt={nombre}
         loading="lazy"
-        className="absolute top-[-2%] left-[7.5%] h-auto w-[85%] max-w-none"
+        ref={foto}
+        crossOrigin="anonymous"
+        onLoad={(e) => analizar(e.currentTarget)}
+        className={
+          tipo === "estudio"
+            ? "absolute top-[-2%] left-[7.5%] h-auto w-[85%] max-w-none"
+            : "absolute inset-0 size-full object-cover object-[50%_25%]"
+        }
       />
     </span>
   );
