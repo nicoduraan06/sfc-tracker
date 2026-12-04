@@ -98,8 +98,21 @@ def sync_partidos():
     data = fd_get(
         f"/teams/{SEVILLA_FD_ID}/matches", {"season": TEMPORADA_FD_ANIO}
     )
+    # Los que ya se dieron por terminados con ESPN (aviso del final en directo)
+    # no vuelven atrás aunque football-data tarde en cerrarlos
+    terminados = {
+        p["fd_id"]
+        for p in supabase.table("partidos")
+        .select("fd_id")
+        .eq("estado", "finalizado")
+        .not_.is_("fd_id", "null")
+        .execute()
+        .data
+    }
     filas = []
     for m in data.get("matches", []):
+        if m["id"] in terminados and m["status"] != "FINISHED":
+            continue
         es_local = m["homeTeam"]["id"] == SEVILLA_FD_ID
         rival = m["awayTeam"] if es_local else m["homeTeam"]
         marcador = m["score"]["fullTime"]
