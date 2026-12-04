@@ -152,8 +152,14 @@ def clasificar(titulo: str, resumen: str = "", claves: set[str] | None = None) -
     if _hay(CANTERA, t):
         return "cantera"
 
+    # Movimientos de otros (un exsevillista o un extécnico que cambia de club):
+    # salen en las noticias, pero como "general", nunca como traspaso ni rumor
+    del_sevilla = _mueve_al_sevilla(t, claves)
+    if not del_sevilla and (_hay(CONFIRMADO, t) or (_hay(EX_SEVILLA, t) and _hay(MERCADO, t))):
+        return "general"
+
     # Movimiento confirmado: traspaso solo si entra o sale alguien del Sevilla
-    if _hay(CONFIRMADO, t) and _mueve_al_sevilla(t, claves):
+    if _hay(CONFIRMADO, t):
         return "rumor" if _hay(DUDA, t) else "fichaje"
 
     # "Fulano podría venir a cubrir la baja de Carmona" es un rumor, no una lesión
@@ -177,7 +183,7 @@ def clasificar(titulo: str, resumen: str = "", claves: set[str] | None = None) -
 
     # Si el titular no aclara nada, se mira también el resumen
     if resumen:
-        if _hay(CONFIRMADO, contexto) and not _hay(DUDA, contexto):
+        if _hay(CONFIRMADO, contexto) and not _hay(DUDA, contexto) and _mueve_al_sevilla(contexto, claves):
             return "fichaje"
         if _hay(MERCADO, contexto):
             return "rumor"
