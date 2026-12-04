@@ -13,8 +13,8 @@ export const TIPOS: Record<
   { texto: string; plural: string; icono: string; etiqueta: string; fondo: string }
 > = {
   fichaje: {
-    texto: "Fichaje",
-    plural: "Fichajes",
+    texto: "Traspaso",
+    plural: "Traspasos",
     icono: "✍️",
     etiqueta: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
     fondo: "from-emerald-500 to-emerald-700",
