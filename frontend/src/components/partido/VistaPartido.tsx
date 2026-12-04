@@ -7,6 +7,7 @@ import CampoAlineacion from "@/components/partido/CampoAlineacion";
 import type { EquipoDirecto, EventoDirecto } from "@/lib/directo";
 import { nombreCompeticion, nombreCorto } from "@/lib/equipos";
 import { useDirecto } from "@/lib/useDirecto";
+import { useReloj } from "@/lib/useReloj";
 
 export type PartidoFicha = {
   id: string;
@@ -70,6 +71,7 @@ export default function VistaPartido({
   const directo = useDirecto(partido.fecha);
   const [pestana, setPestana] = useState<"directo" | "alineaciones">("directo");
   const [verRival, setVerRival] = useState(false);
+  const reloj = useReloj(directo?.reloj);
 
   // El aviso de la alineación abre directamente esa pestaña (?pestana=alineaciones)
   useEffect(() => {
@@ -119,7 +121,7 @@ export default function VistaPartido({
           {estado === "en_juego" && (
             <span className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-black text-sevilla">
               <span className="size-2 rounded-full bg-sevilla" style={{ animation: "latido 1.2s ease-in-out infinite" }} />
-              EN DIRECTO {directo?.minuto}
+              EN DIRECTO <span className="tabular-nums">{reloj ?? directo?.minuto}</span>
             </span>
           )}
           {estado === "descanso" && (
