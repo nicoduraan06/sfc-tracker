@@ -1,4 +1,5 @@
 import Bajas from "@/components/Bajas";
+import TarjetaPartido from "@/components/calendario/TarjetaPartido";
 import ProximoPartido from "@/components/ProximoPartido";
 import Racha from "@/components/Racha";
 import Resumen from "@/components/Resumen";
@@ -8,6 +9,7 @@ import UltimaHora from "@/components/UltimaHora";
 import Seccion from "@/components/ui/Seccion";
 import {
   getBajas,
+  getCalendario,
   getClasificacion,
   getNoticias,
   getProximoPartido,
@@ -20,13 +22,16 @@ export const revalidate = 60;
 // Orden de la portada: lo más inmediato arriba (el partido y la porra), luego
 // cómo va el equipo, quién no está, qué se cuenta y, al final, la tabla.
 export default async function Home() {
-  const [partido, bajas, noticias, resultados, clasificacion] = await Promise.all([
+  const [partido, bajas, noticias, resultados, clasificacion, calendario] = await Promise.all([
     getProximoPartido(),
     getBajas(),
     getNoticias(8),
     getUltimosResultados(8),
     getClasificacion(),
+    getCalendario(),
   ]);
+  // Los siguientes al de la tarjeta grande
+  const siguientes = calendario.proximos.filter((p) => p.id !== partido?.id).slice(0, 3);
 
   const sevilla = clasificacion?.filas.find((f) => f.equipo === "Sevilla FC");
 
@@ -42,6 +47,18 @@ export default async function Home() {
           </div>
         )}
       </div>
+
+      {siguientes.length > 0 && (
+        <Seccion titulo="Próximos partidos" enlace={{ href: "/calendario", texto: "Calendario" }}>
+          <ul className="flex flex-col gap-2">
+            {siguientes.map((p) => (
+              <li key={p.id}>
+                <TarjetaPartido partido={p} />
+              </li>
+            ))}
+          </ul>
+        </Seccion>
+      )}
 
       {sevilla && (
         <Seccion titulo="Cómo va el Sevilla">
