@@ -1,7 +1,7 @@
 // Qué avisos tocan con el estado actual de un partido en directo (lo usa
 // /api/avisos-directo, que es quien los envía y evita repetirlos).
 
-import { filasAlineacion, type Directo, type EventoDirecto } from "@/lib/directo";
+import { filasAlineacion, textoVar, type Directo, type EventoDirecto } from "@/lib/directo";
 import { nombreCorto } from "@/lib/equipos";
 
 const SEVILLA = "243";
@@ -20,6 +20,13 @@ export const golesDe = (d: Directo, sevilla: boolean) =>
 // nombre ni del minuto, que ESPN a veces corrige, así nunca se avisa dos veces.
 export const claveGol = (partidoId: string, sevilla: boolean, n: number) =>
   `gol:${partidoId}:${sevilla ? "sev" : "riv"}:${n}`;
+
+export const claveAnulado = (partidoId: string, sevilla: boolean, n: number) =>
+  `anulado:${partidoId}:${sevilla ? "sev" : "riv"}:${n}`;
+
+// Goles anulados por el VAR que ya cuenta el comentario de ESPN, por equipo
+export const anuladosVar = (d: Directo, sevilla: boolean) =>
+  d.var.filter((v) => v.decision === "anulado" && (v.equipoId === SEVILLA) === sevilla).length;
 
 // Todo lo que habría que avisar con el estado actual del partido
 export function avisosDe(partidoId: string, d: Directo): Aviso[] {
@@ -67,6 +74,30 @@ export function avisosDe(partidoId: string, d: Directo): Aviso[] {
         titulo: deSevilla ? "🟥 Expulsión en el Sevilla" : "🟥 ¡Expulsión en el rival!",
         texto: `${e.jugador ?? "Un jugador"} (${e.minuto}). ${marcador(d)}`,
       });
+    });
+  }
+
+  // VAR. Los goles anulados llevan la misma clave que el aviso de "gol anulado"
+  // que sale cuando baja el marcador, para no avisar dos veces del mismo
+  const nombreDe = (id: string | null) =>
+    id === d.local.id ? nombreCorto(d.local.nombre) : id === d.visitante.id ? nombreCorto(d.visitante.nombre) : "";
+  const anulados = { sev: 0, riv: 0 };
+  for (const v of d.var) {
+    const lado = v.equipoId === SEVILLA ? "sev" : "riv";
+    const texto = `${textoVar(v, nombreDe(v.equipoId))} (${v.minuto}). ${marcador(d)}`;
+    if (v.decision === "anulado") {
+      anulados[lado]++;
+      avisos.push({
+        clave: claveAnulado(partidoId, lado === "sev", anulados[lado]),
+        titulo: lado === "sev" ? "📺 VAR: gol anulado al Sevilla" : "📺 VAR: gol anulado al rival",
+        texto,
+      });
+      continue;
+    }
+    avisos.push({
+      clave: `var:${partidoId}:${v.secuencia}`,
+      titulo: v.decision === "revision" ? "📺 Revisión del VAR" : "📺 Decisión del VAR",
+      texto,
     });
   }
 

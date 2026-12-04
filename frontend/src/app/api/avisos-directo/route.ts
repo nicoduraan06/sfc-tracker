@@ -11,7 +11,15 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
-import { avisosDe, claveGol, golesDe, marcador, type Aviso } from "@/lib/avisosDirecto";
+import {
+  anuladosVar,
+  avisosDe,
+  claveAnulado,
+  claveGol,
+  golesDe,
+  marcador,
+  type Aviso,
+} from "@/lib/avisosDirecto";
 import { buscarPartidoEspn, getDirecto, type Directo } from "@/lib/directo";
 
 export const dynamic = "force-dynamic";
@@ -49,15 +57,18 @@ async function enviar(aviso: Aviso, destinatarios: string[], url: string) {
   return r.ok;
 }
 
-// Si el marcador baja (gol anulado por el VAR), se avisa y se liberan las
-// claves de esos goles para que, si luego sube otra vez, vuelva a avisarse
+// Si el marcador baja (gol anulado por el VAR), se liberan las claves de esos
+// goles para que, si luego sube otra vez, vuelva a avisarse. Y se avisa del gol
+// anulado, salvo que el comentario de ESPN ya lo haya contado (entonces ese
+// aviso, con el nombre del jugador, sale desde avisosDe con la misma clave)
 async function golesAnulados(sb: SupabaseClient, partidoId: string, d: Directo): Promise<Aviso[]> {
   const anulados: Aviso[] = [];
   // Solo con el partido en juego y un marcador completo: si ESPN devuelve un
   // marcador vacío un momento, no es que se hayan anulado todos los goles
   if (d.estado === "previa" || d.local.goles === null || d.visitante.goles === null) return anulados;
   for (const deSevilla of [true, false]) {
-    const prefijo = `gol:${partidoId}:${deSevilla ? "sev" : "riv"}:`;
+    const lado = deSevilla ? "sev" : "riv";
+    const prefijo = `gol:${partidoId}:${lado}:`;
     const { data } = await sb.from("notificaciones_enviadas").select("clave").like("clave", `${prefijo}%`);
     const avisados = (data ?? []).map((f) => Number(String(f.clave).slice(prefijo.length)));
     const goles = golesDe(d, deSevilla);
@@ -70,8 +81,17 @@ async function golesAnulados(sb: SupabaseClient, partidoId: string, d: Directo):
         "clave",
         sobran.map((n) => claveGol(partidoId, deSevilla, n)),
       );
+
+    // Cuántas veces ha bajado ya el marcador de este equipo
+    const { data: caidas } = await sb
+      .from("notificaciones_enviadas")
+      .select("clave")
+      .like("clave", `caida:${partidoId}:${lado}:%`);
+    const n = (caidas?.length ?? 0) + 1;
+    await sb.from("notificaciones_enviadas").upsert({ clave: `caida:${partidoId}:${lado}:${n}` });
+    if (anuladosVar(d, deSevilla) >= n) continue;
     anulados.push({
-      clave: `anulado:${partidoId}:${deSevilla ? "sev" : "riv"}:${Math.max(...sobran)}:${Date.now()}`,
+      clave: claveAnulado(partidoId, deSevilla, n),
       titulo: deSevilla ? "❌ Gol anulado al Sevilla" : "✅ Gol anulado al rival",
       texto: `El VAR lo quita. ${marcador(d)}`,
     });
