@@ -80,8 +80,12 @@ const TIPOS_EVENTO: [RegExp, EventoDirecto["tipo"]][] = [
   [/end regular time|full time|match ends|second half ends/i, "final"],
 ];
 
-function tipoEvento(texto: string): EventoDirecto["tipo"] {
-  return TIPOS_EVENTO.find(([re]) => re.test(texto))?.[1] ?? "otro";
+// ESPN marca los goles con scoringPlay (así entran también "Penalty - Scored",
+// "Own Goal"...); un penalti fallado o parado no es gol
+function tipoEvento(texto: string, marca: boolean): EventoDirecto["tipo"] {
+  if (marca) return "gol";
+  const tipo = TIPOS_EVENTO.find(([re]) => re.test(texto))?.[1] ?? "otro";
+  return tipo === "gol" && /missed|saved|disallowed/i.test(texto) ? "otro" : tipo;
 }
 
 // ESPN da los textos en inglés: los rehacemos en español con sus datos
@@ -117,7 +121,7 @@ function textoEspanol(
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- respuesta externa sin tipos */
 export async function getDirecto(id: string, liga: string): Promise<Directo | null> {
-  const r = await fetch(`${ESPN}/${liga}/summary?event=${id}`);
+  const r = await fetch(`${ESPN}/${liga}/summary?event=${id}`, { cache: "no-store" });
   if (!r.ok) return null;
   const d: any = await r.json();
   const comp = d.header?.competitions?.[0];
@@ -141,7 +145,7 @@ export async function getDirecto(id: string, liga: string): Promise<Directo | nu
       ? "previa"
       : tipo.state === "post"
         ? "final"
-        : /half/i.test(tipo.name ?? "")
+        : /HALFTIME/i.test(tipo.name ?? "") // ojo: STATUS_FIRST_HALF no es el descanso
           ? "descanso"
           : "en_juego";
 
@@ -152,7 +156,7 @@ export async function getDirecto(id: string, liga: string): Promise<Directo | nu
 
   const eventos: EventoDirecto[] = (d.keyEvents ?? []).map((k: any) => {
     const tipoTexto = `${k.type?.text ?? ""}`;
-    const tipo = tipoEvento(tipoTexto);
+    const tipo = tipoEvento(tipoTexto, k.scoringPlay === true);
     const nombres: string[] = (k.participants ?? []).map((p: any) => p.athlete?.displayName).filter(Boolean);
     const equipoId = k.team?.id ?? null;
     return {
