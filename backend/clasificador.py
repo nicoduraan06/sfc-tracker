@@ -4,8 +4,10 @@ Categorías: fichaje, rumor, lesion, partido, club, cantera y general.
 
 Criterios, en este orden:
   1. cantera  -> filial, juveniles o femenino (aunque hablen de fichajes o lesiones)
-  2. fichaje  -> solo movimientos CONFIRMADOS: "oficial", "firma hasta 2029",
-                 "llega cedido", "anuncia el fichaje"... y sin ninguna palabra de duda
+  2. fichaje  -> (en la web, "Traspasos") solo movimientos CONFIRMADOS: "oficial",
+                 "firma hasta 2029", "llega cedido", "anuncia el fichaje"... sin
+                 ninguna palabra de duda y en los que entra o sale alguien del
+                 Sevilla (lo que hace un exsevillista en otro club no cuenta)
   3. lesion   -> lesiones o sanciones de un jugador del Sevilla (si el titular no
                  nombra al Sevilla ni a un jugador suyo, es de otro equipo)
   4. rumor    -> mercado sin confirmar: interés, negociaciones, ofertas, cláusulas...
@@ -115,6 +117,23 @@ def norm(texto: str) -> str:
     return "".join(c for c in t if unicodedata.category(c) != "Mn")
 
 
+# Menciones a antiguos jugadores o técnicos: "el exsevillista", "el extécnico
+# sevillista", "exjugador del Sevilla"... No hacen que la noticia sea del Sevilla
+EX_SEVILLA = (
+    r"\bex[ -]?sevillistas?\b|"
+    r"\bex[ -]?(jugador|tecnico|entrenador|futbolista|capitan|portero|defensa|lateral|central|"
+    r"centrocampista|mediocentro|extremo|delantero|director deportivo|presidente)(es)? "
+    r"(sevillistas?|del sevilla|de nervion|nervionense)\b|"
+    r"\bantiguo (jugador|tecnico|entrenador) del sevilla\b|\bpaso por (el sevilla|nervion)\b"
+)
+
+
+def _mueve_al_sevilla(titulo: str, claves: set[str]) -> bool:
+    """Si el traspaso es del Sevilla: el titular nombra al club (sin contar las
+    menciones a exsevillistas) o a un jugador de la plantilla."""
+    return _menciona_sevilla(re.sub(EX_SEVILLA, " ", titulo), claves)
+
+
 def _hay(patron: str, texto: str) -> bool:
     return re.search(patron, texto) is not None
 
@@ -133,7 +152,8 @@ def clasificar(titulo: str, resumen: str = "", claves: set[str] | None = None) -
     if _hay(CANTERA, t):
         return "cantera"
 
-    if _hay(CONFIRMADO, t):
+    # Movimiento confirmado: traspaso solo si entra o sale alguien del Sevilla
+    if _hay(CONFIRMADO, t) and _mueve_al_sevilla(t, claves):
         return "rumor" if _hay(DUDA, t) else "fichaje"
 
     # "Fulano podría venir a cubrir la baja de Carmona" es un rumor, no una lesión
