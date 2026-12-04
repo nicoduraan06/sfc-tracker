@@ -9,8 +9,19 @@ import { useEffect, useRef, useState } from "react";
 //  - fotos de partido (fondo del estadio): esas llenan el círculo entero, porque
 //    sobre blanco se notaría el corte.
 // Al cargar se miran las esquinas de la foto para saber de qué tipo es.
+//
+// Las fotos de partido de la plantilla actual tienen una copia en
+// public/jugadores/<id de Transfermarkt>.jpg con el fondo quitado y puesto en
+// blanco, para que se vean igual que los retratos de estudio.
 
 const tipos = new Map<string, "estudio" | "partido">();
+
+const SIN_FONDO = new Set(["155025", "385105", "569598", "655012", "783373"]);
+
+function fotoLimpia(url: string): string | null {
+  const id = /\/portrait\/\w+\/(\d+)-/.exec(url)?.[1];
+  return id && SIN_FONDO.has(id) ? `/jugadores/${id}.jpg` : null;
+}
 
 function tipoDeFoto(img: HTMLImageElement): "estudio" | "partido" {
   try {
@@ -37,7 +48,7 @@ function tipoDeFoto(img: HTMLImageElement): "estudio" | "partido" {
 
 export default function FotoJugador({
   nombre,
-  url,
+  url: original,
   tamano = 48,
   className = "",
 }: {
@@ -46,6 +57,9 @@ export default function FotoJugador({
   tamano?: number;
   className?: string;
 }) {
+  const limpia = original ? fotoLimpia(original) : null;
+  const url = limpia ?? original;
+  if (limpia) tipos.set(limpia, "estudio");
   const [tipo, setTipo] = useState(() => (url ? tipos.get(url) : undefined) ?? "estudio");
   const estilo = { width: tamano, height: tamano };
   const foto = useRef<HTMLImageElement>(null);
