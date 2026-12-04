@@ -6,6 +6,8 @@ de LaLiga se siguen tomando de football-data y aquí se ignoran para no
 duplicarlos.
 """
 
+import re
+
 import httpx
 
 from main import get_temporada_id, supabase
@@ -51,9 +53,38 @@ def _eventos() -> list[dict]:
     return list(eventos.values())
 
 
+TM_BUSCAR = "https://transfermarkt-api.fly.dev/clubs/search/{}"
+TM_ESCUDO = "https://tmssl.akamaized.net/images/wappen/head/{}.png"
+
+
+def _escudo_transfermarkt(nombre: str) -> str | None:
+    """Escudo de Transfermarkt para rivales que ESPN no tiene (equipos de Copa
+    de categorías inferiores). Se queda con el primer club del primer equipo
+    (no filiales ni juveniles)."""
+    try:
+        r = httpx.get(TM_BUSCAR.format(nombre), timeout=20)
+        r.raise_for_status()
+        for club in r.json().get("results", []):
+            if not re.search(r"\b(U\d\d|B|II|Juvenil|Youth)$", club["name"]):
+                return TM_ESCUDO.format(club["id"])
+    except (httpx.HTTPError, ValueError, KeyError):
+        pass
+    return None
+
+
 def sync_otras_competiciones() -> dict:
     temporada_id = get_temporada_id()
     filas = []
+
+    # Escudos ya guardados, para no volver a buscar en Transfermarkt cada vez
+    guardados = {
+        p["espn_id"]: p["rival_escudo"]
+        for p in supabase.table("partidos")
+        .select("espn_id, rival_escudo")
+        .not_.is_("espn_id", "null")
+        .execute()
+        .data
+    }
 
     for e in _eventos():
         liga = e.get("league", {})
@@ -70,13 +101,18 @@ def sync_otras_competiciones() -> dict:
 
         estado = ESTADOS.get(comp["status"]["type"].get("state"), "programado")
         logos = rival["team"].get("logos") or []
+        escudo = (
+            (logos[0]["href"] if logos else rival["team"].get("logo"))
+            or guardados.get(e["id"])
+            or _escudo_transfermarkt(rival["team"]["displayName"])
+        )
 
         filas.append(
             {
                 "espn_id": e["id"],
                 "temporada_id": temporada_id,
                 "rival": rival["team"]["displayName"],
-                "rival_escudo": logos[0]["href"] if logos else rival["team"].get("logo"),
+                "rival_escudo": escudo,
                 "fecha": e["date"],
                 "competicion": COMPETICIONES.get(slug, liga.get("name", "Otra")),
                 "es_local": sevilla.get("homeAway") == "home",
