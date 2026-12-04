@@ -40,6 +40,7 @@ const ICONO: Record<EventoDirecto["tipo"], string> = {
   descanso: "⏸️",
   inicio: "▶️",
   final: "🏁",
+  var: "📺",
   otro: "•",
 };
 

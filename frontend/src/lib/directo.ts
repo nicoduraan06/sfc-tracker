@@ -17,9 +17,20 @@ export type EquipoDirecto = {
 
 export type EventoDirecto = {
   minuto: string;
-  tipo: "gol" | "amarilla" | "roja" | "cambio" | "descanso" | "inicio" | "final" | "otro";
+  tipo: "gol" | "amarilla" | "roja" | "cambio" | "descanso" | "inicio" | "final" | "var" | "otro";
   equipoId: string | null;
   texto: string;
+  jugador: string | null;
+};
+
+// Revisiones y decisiones del VAR (salen del comentario minuto a minuto de ESPN)
+export type DecisionVar = "revision" | "anulado" | "penalti" | "sin_penalti" | "roja" | "gol_valido" | "otra";
+
+export type EventoVar = {
+  secuencia: number;
+  minuto: string;
+  decision: DecisionVar;
+  equipoId: string | null;
   jugador: string | null;
 };
 
@@ -50,6 +61,7 @@ export type Directo = {
   local: EquipoDirecto;
   visitante: EquipoDirecto;
   eventos: EventoDirecto[];
+  var: EventoVar[];
   alineaciones: Alineacion[];
 };
 
@@ -134,6 +146,40 @@ function relojDe(status: { clock?: unknown; displayClock?: string; period?: numb
   return { segundos: (Number(m[1]) + Number(m[2] ?? 0)) * 60, periodo };
 }
 
+const TEXTO_VAR: Record<DecisionVar, string> = {
+  revision: "El VAR está revisando la jugada",
+  anulado: "Gol anulado por el VAR",
+  penalti: "El VAR señala penalti",
+  sin_penalti: "El VAR dice que no hay penalti",
+  roja: "Tarjeta roja tras revisar el VAR",
+  gol_valido: "El VAR da el gol por bueno",
+  otra: "Decisión del VAR",
+};
+
+export const textoVar = (v: EventoVar, equipo: string) =>
+  `${TEXTO_VAR[v.decision]}${v.jugador ? ` a ${v.jugador}` : ""}${equipo ? ` (${equipo})` : ""}`;
+
+// Qué dice una línea del comentario sobre el VAR (null si no habla del VAR)
+function decisionVar(texto: string): { decision: DecisionVar; jugador: string | null } | null {
+  if (!/\bVAR\b|review/i.test(texto)) return null;
+  const anulado = /GOAL OVERTURNED BY VAR:\s*([^(]+?)\s*\(/i.exec(texto);
+  if (anulado) return { decision: "anulado", jugador: anulado[1] };
+  if (/VAR Decision/i.test(texto)) {
+    // "No Goal" acompaña siempre a la línea del gol anulado: ya está avisado
+    if (/no goal/i.test(texto)) return null;
+    if (/no penalty/i.test(texto)) return { decision: "sin_penalti", jugador: null };
+    if (/penalty/i.test(texto)) return { decision: "penalti", jugador: null };
+    if (/red card/i.test(texto)) return { decision: "roja", jugador: null };
+    if (/goal/i.test(texto)) return { decision: "gol_valido", jugador: null };
+    return { decision: "otra", jugador: null };
+  }
+  // Revisión en marcha (ESPN no siempre la publica)
+  if (/(VAR (check|review)|being (checked|reviewed)|checking)/i.test(texto) && !/after a VAR review/i.test(texto)) {
+    return { decision: "revision", jugador: null };
+  }
+  return null;
+}
+
 /* eslint-disable @typescript-eslint/no-explicit-any -- respuesta externa sin tipos */
 export async function getDirecto(id: string, liga: string): Promise<Directo | null> {
   // El resumen trae eventos y alineaciones; el marcador general de la
@@ -187,19 +233,55 @@ export async function getDirecto(id: string, liga: string): Promise<Directo | nu
     comp.competitors.find((x: any) => x.team?.id === id)?.team?.displayName ??
     "";
 
-  const eventos: EventoDirecto[] = (d.keyEvents ?? []).map((k: any) => {
-    const tipoTexto = `${k.type?.text ?? ""}`;
-    const tipo = tipoEvento(tipoTexto, k.scoringPlay === true);
-    const nombres: string[] = (k.participants ?? []).map((p: any) => p.athlete?.displayName).filter(Boolean);
-    const equipoId = k.team?.id ?? null;
-    return {
-      minuto: k.clock?.displayValue ?? "",
-      tipo,
-      equipoId,
-      texto: textoEspanol(tipo, tipoTexto, nombres, nombreEquipo(equipoId)),
-      jugador: nombres[0] ?? null,
-    };
+  // Equipo por su nombre, para el comentario, que a veces no trae el id
+  const equipoPorNombre = (texto: string) =>
+    comp.competitors.find(
+      (x: any) =>
+        texto.includes(`(${x.team?.displayName})`) || texto.includes(`(${x.team?.shortDisplayName})`),
+    )?.team?.id ?? null;
+
+  const varEventos: EventoVar[] = (d.commentary ?? []).flatMap((c: any) => {
+    const v = decisionVar(`${c.text ?? ""}`);
+    if (!v) return [];
+    return [
+      {
+        secuencia: Number(c.sequence ?? 0),
+        minuto: c.time?.displayValue ?? "",
+        decision: v.decision,
+        equipoId: c.play?.team?.id ?? equipoPorNombre(`${c.text ?? ""}`),
+        jugador: v.jugador,
+        valor: Number(c.time?.value ?? 0),
+      },
+    ];
   });
+
+  const eventos: EventoDirecto[] = [
+    ...(d.keyEvents ?? []).map((k: any) => {
+      const tipoTexto = `${k.type?.text ?? ""}`;
+      const tipo = tipoEvento(tipoTexto, k.scoringPlay === true);
+      const nombres: string[] = (k.participants ?? []).map((p: any) => p.athlete?.displayName).filter(Boolean);
+      const equipoId = k.team?.id ?? null;
+      return {
+        minuto: k.clock?.displayValue ?? "",
+        tipo,
+        equipoId,
+        texto: textoEspanol(tipo, tipoTexto, nombres, nombreEquipo(equipoId)),
+        jugador: nombres[0] ?? null,
+        valor: Number(k.clock?.value ?? 0),
+      };
+    }),
+    // Las decisiones del VAR también salen en el minuto a minuto
+    ...varEventos.map((v: any) => ({
+      minuto: v.minuto,
+      tipo: "var" as const,
+      equipoId: v.equipoId,
+      texto: textoVar(v, nombreEquipo(v.equipoId)),
+      jugador: v.jugador,
+      valor: v.valor,
+    })),
+  ]
+    .sort((a, b) => a.valor - b.valor)
+    .map(({ valor, ...e }) => (void valor, e));
 
   const alineaciones: Alineacion[] = (d.rosters ?? [])
     .filter((ro: any) => (ro.roster ?? []).length > 0)
@@ -228,6 +310,7 @@ export async function getDirecto(id: string, liga: string): Promise<Directo | nu
     local: equipo("home"),
     visitante: equipo("away"),
     eventos,
+    var: varEventos.map(({ valor, ...v }: any) => (void valor, v)),
     alineaciones,
   };
 }
