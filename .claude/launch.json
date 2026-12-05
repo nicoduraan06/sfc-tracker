@@ -6,6 +6,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["--prefix", "frontend", "run", "dev"],
       "port": 3000
+    },
+    {
+      "name": "cartas",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "4100", "--directory", "cartas"],
+      "port": 4100
     }
   ]
 }
