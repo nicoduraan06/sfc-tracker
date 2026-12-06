@@ -3,41 +3,12 @@
 Guarda cada foto con el nombre entre paréntesis (o mándamelas como quieras y las renombro yo).
 Pueden tener fondo. Ideal: vertical, con la camiseta del Sevilla y lo más grande posible.
 
-Ya tengo buena foto de Reyes, Perotti, Cala y Cheryshev: esos no hace falta buscarlos.
+Ya tengo: Reyes, Perotti, Cala, Cheryshev y las 18 de tu primer zip.
 * = tengo una pequeña; búscala si te da tiempo.
 
-## Antes del 2000
-- [ ] Diego Armando Maradona · 1992/93 (`diego-maradona.jpg`)
-- [ ] Davor Šuker · 1991–1996 (`davor-suker.jpg`)
-- [ ] Diego Simeone · 1994–1997 (`diego-simeone.jpg`)
-- [ ] Iván Zamorano · 1988–1992 (`ivan-zamorano.jpg`)
-- [ ] Toni Polster · 1988–1991 (`toni-polster.jpg`)
-- [ ] Manolo Jiménez · 1983–1997 (`manolo-jimenez.jpg`)
-
-## 2000/01
-- [ ] Pablo Alfaro (`pablo-alfaro.jpg`)
-- [ ] David Castedo (`david-castedo.jpg`)
-- [ ] Antoñito (`antonito.jpg`)
-
-## 2001/02
-- [ ] Javi Navarro (`javi-navarro.jpg`)
-
-## 2002/03
-- [ ] Dani Alves (`dani-alves.jpg`)
-- [ ] Juan Luis Redondo (`juan-luis-redondo.jpg`)
-
 ## 2003/04
-- [ ] Jesús Navas * (`jesus-navas.jpg`)
-- [ ] Sergio Ramos (`sergio-ramos.jpg`)
-- [ ] Júlio Baptista (`julio-baptista.jpg`)
-- [ ] Antonio Puerta (`antonio-puerta.jpg`)
-- [ ] Josep Lluís Martí (`josep-lluis-marti.jpg`)
-- [ ] Aitor Ocio (`aitor-ocio.jpg`)
-
-## 2004/05
-- [ ] Adriano (`adriano.jpg`)
-- [ ] Renato (`renato.jpg`)
-- [ ] Diego Capel (`diego-capel.jpg`)
+- [ ] Jesús Navas · segunda etapa, con el 16 (`jesus-navas.jpg`)
+- [ ] Sergio Ramos · vuelta en 2023/24 (`sergio-ramos.jpg`)
 
 ## 2005/06
 - [ ] Andrés Palop * (`andres-palop.jpg`)
