@@ -1,39 +1,35 @@
 # Fotos que necesito para las cartas normales
 
-Guarda cada foto en `cartas/fotos/` con el nombre que aparece entre paréntesis.
-Ideal: vertical, de acción, con la camiseta del Sevilla y lo más grande posible.
+Guarda cada foto con el nombre entre paréntesis (o mándamelas como quieras y las renombro yo).
+Pueden tener fondo. Ideal: vertical, con la camiseta del Sevilla y lo más grande posible.
 
-- ✔ = ya tengo buena foto, no hace falta buscarla
-- (pequeña) = tengo una, pero si encuentras otra más grande, mejor
+Ya tengo buena foto de Reyes, Perotti, Cala y Cheryshev: esos no hace falta buscarlos.
+* = tengo una pequeña; búscala si te da tiempo.
+
+## Antes del 2000
+- [ ] Diego Armando Maradona · 1992/93 (`diego-maradona.jpg`)
+- [ ] Davor Šuker · 1991–1996 (`davor-suker.jpg`)
+- [ ] Diego Simeone · 1994–1997 (`diego-simeone.jpg`)
+- [ ] Iván Zamorano · 1988–1992 (`ivan-zamorano.jpg`)
+- [ ] Toni Polster · 1988–1991 (`toni-polster.jpg`)
+- [ ] Manolo Jiménez · 1983–1997 (`manolo-jimenez.jpg`)
 
 ## 2000/01
-- ✔ José Antonio Reyes
-- [ ] Antonio Notario (`antonio-notario.jpg`)
 - [ ] Pablo Alfaro (`pablo-alfaro.jpg`)
 - [ ] David Castedo (`david-castedo.jpg`)
 - [ ] Antoñito (`antonito.jpg`)
-- [ ] Javi Casquero (`javi-casquero.jpg`)
 
 ## 2001/02
 - [ ] Javi Navarro (`javi-navarro.jpg`)
-- [ ] Gerardo Torrado (`gerardo-torrado.jpg`)
-- [ ] Zoran Njegus (`zoran-njegus.jpg`)
-- [ ] Alfonso Vera (`alfonso-vera.jpg`)
-- [ ] Juanmi Gelabert (`juanmi-gelabert.jpg`)
 
 ## 2002/03
 - [ ] Dani Alves (`dani-alves.jpg`)
-- [ ] Óscar Rodríguez (`oscar-rodriguez.jpg`)
 - [ ] Juan Luis Redondo (`juan-luis-redondo.jpg`)
-- [ ] Marcos Vales (`marcos-vales.jpg`)
-- [ ] Nikolaos Machlas (`nikolaos-machlas.jpg`)
-- [ ] Juan Carlos Caballero (`juan-carlos-caballero.jpg`)
 
 ## 2003/04
-- [ ] Jesús Navas (pequeña) (`jesus-navas.jpg`)
+- [ ] Jesús Navas * (`jesus-navas.jpg`)
 - [ ] Sergio Ramos (`sergio-ramos.jpg`)
 - [ ] Júlio Baptista (`julio-baptista.jpg`)
-- [ ] Darío Silva (`dario-silva.jpg`)
 - [ ] Antonio Puerta (`antonio-puerta.jpg`)
 - [ ] Josep Lluís Martí (`josep-lluis-marti.jpg`)
 - [ ] Aitor Ocio (`aitor-ocio.jpg`)
@@ -41,118 +37,117 @@ Ideal: vertical, de acción, con la camiseta del Sevilla y lo más grande posibl
 ## 2004/05
 - [ ] Adriano (`adriano.jpg`)
 - [ ] Renato (`renato.jpg`)
-- [ ] Kepa Blanco (`kepa-blanco.jpg`)
-- [ ] Fernando Sales (`fernando-sales.jpg`)
-- [ ] Ariza Makukula (`ariza-makukula.jpg`)
 - [ ] Diego Capel (`diego-capel.jpg`)
 
 ## 2005/06
-- [ ] Andrés Palop (pequeña) (`andres-palop.jpg`)
-- [ ] Frédéric Kanouté (pequeña) (`frederic-kanoute.jpg`)
-- [ ] Luís Fabiano (pequeña) (`luis-fabiano.jpg`)
+- [ ] Andrés Palop * (`andres-palop.jpg`)
+- [ ] Frédéric Kanouté * (`frederic-kanoute.jpg`)
+- [ ] Luís Fabiano * (`luis-fabiano.jpg`)
 - [ ] Enzo Maresca (`enzo-maresca.jpg`)
 - [ ] Julien Escudé (`julien-escude.jpg`)
 - [ ] Ivica Dragutinovic (`ivica-dragutinovic.jpg`)
 
 ## 2006/07
-- [ ] Federico Fazio (pequeña) (`federico-fazio.jpg`)
+- [ ] Federico Fazio * (`federico-fazio.jpg`)
 - [ ] Christian Poulsen (`christian-poulsen.jpg`)
 - [ ] Javi Varas (`javi-varas.jpg`)
 - [ ] Javier Chevantón (`javier-chevanton.jpg`)
 - [ ] Aleksandr Kerzhakov (`aleksandr-kerzhakov.jpg`)
-- [ ] Andreas Hinkel (`andreas-hinkel.jpg`)
 
 ## 2007/08
 - [ ] Arouna Koné (`arouna-kone.jpg`)
 - [ ] Tom De Mul (`tom-de-mul.jpg`)
 - [ ] Aquivaldo Mosquera (`aquivaldo-mosquera.jpg`)
-- [ ] Khalid Boulahrouz (`khalid-boulahrouz.jpg`)
-- [ ] Dani Salas (`dani-salas.jpg`)
 
 ## 2008/09
-- ✔ Diego Perotti
 - [ ] Fernando Navarro (`fernando-navarro.jpg`)
-- [ ] Abdoulay Konko (`abdoulay-konko.jpg`)
 - [ ] Romaric (`romaric.jpg`)
-- [ ] Lautaro Acosta (`lautaro-acosta.jpg`)
-- [ ] Aldo Duscher (`aldo-duscher.jpg`)
 
 ## 2009/10
-- ✔ Juan Cala
 - [ ] Álvaro Negredo (`alvaro-negredo.jpg`)
 - [ ] Didier Zokora (`didier-zokora.jpg`)
-- [ ] Antonio Luna (`antonio-luna.jpg`)
-- [ ] Sergio Sánchez (`sergio-sanchez.jpg`)
 
 ## 2010/11
-- [ ] Gary Medel (pequeña) (`gary-medel.jpg`)
-- [ ] Ivan Rakitic (pequeña) (`ivan-rakitic.jpg`)
+- [ ] Gary Medel * (`gary-medel.jpg`)
+- [ ] Ivan Rakitic * (`ivan-rakitic.jpg`)
 - [ ] Martín Cáceres (`martin-caceres.jpg`)
 - [ ] José Campaña (`jose-campana.jpg`)
-- [ ] Alexis Ruano (`alexis-ruano.jpg`)
 
 ## 2011/12
 - [ ] Coke (`coke.jpg`)
 - [ ] Alberto Moreno (`alberto-moreno.jpg`)
-- [ ] Emir Spahic (`emir-spahic.jpg`)
 - [ ] Piotr Trochowski (`piotr-trochowski.jpg`)
 - [ ] Baba (`baba.jpg`)
 
 ## 2012/13
 - [ ] Beto (`beto.jpg`)
 - [ ] Geoffrey Kondogbia (`geoffrey-kondogbia.jpg`)
-- [ ] Cicinho (`cicinho.jpg`)
-- [ ] Hedwiges Maduro (`hedwiges-maduro.jpg`)
-- [ ] Bryan Rabello (`bryan-rabello.jpg`)
 
 ## 2013/14
-- ✔ Denis Cheryshev
-- [ ] Kévin Gameiro (pequeña) (`kevin-gameiro.jpg`)
-- [ ] Sergio Rico (pequeña) (`sergio-rico.jpg`)
+- [ ] Kévin Gameiro * (`kevin-gameiro.jpg`)
+- [ ] Sergio Rico * (`sergio-rico.jpg`)
 - [ ] Carlos Bacca (`carlos-bacca.jpg`)
 - [ ] Vitolo (`vitolo.jpg`)
 - [ ] Vicente Iborra (`vicente-iborra.jpg`)
 - [ ] Daniel Carriço (`daniel-carrico.jpg`)
+- [ ] Nicolás Pareja (`nicolas-pareja.jpg`)
+- [ ] Sebastián Cristóforo (`sebastian-cristoforo.jpg`)
 
 ## 2014/15
-- [ ] Grzegorz Krychowiak (pequeña) (`grzegorz-krychowiak.jpg`)
-- [ ] Éver Banega (pequeña) (`ever-banega.jpg`)
+- [ ] Grzegorz Krychowiak * (`grzegorz-krychowiak.jpg`)
+- [ ] Éver Banega * (`ever-banega.jpg`)
 - [ ] Aleix Vidal (`aleix-vidal.jpg`)
 - [ ] Benoît Trémoulinas (`benoit-tremoulinas.jpg`)
 - [ ] David Soria (`david-soria.jpg`)
+- [ ] Iago Aspas (`iago-aspas.jpg`)
+- [ ] Timothée Kolodziejczak (`timothee-kolodziejczak.jpg`)
+- [ ] Denis Suárez (`denis-suarez.jpg`)
+- [ ] Gerard Deulofeu (`gerard-deulofeu.jpg`)
 
 ## 2015/16
-- [ ] Sergio Escudero (pequeña) (`sergio-escudero.jpg`)
-- [ ] Steven Nzonzi (pequeña) (`steven-nzonzi.jpg`)
-- [ ] Yevgen Konoplyanka (pequeña) (`yevgen-konoplyanka.jpg`)
+- [ ] Sergio Escudero * (`sergio-escudero.jpg`)
+- [ ] Steven Nzonzi * (`steven-nzonzi.jpg`)
+- [ ] Yevgen Konoplyanka * (`yevgen-konoplyanka.jpg`)
 - [ ] Adil Rami (`adil-rami.jpg`)
 - [ ] Michael Krohn-Dehli (`michael-krohn-dehli.jpg`)
+- [ ] Mariano (`mariano.jpg`)
+- [ ] Ciro Immobile (`ciro-immobile.jpg`)
+- [ ] Fernando Llorente (`fernando-llorente.jpg`)
 
 ## 2016/17
-- [ ] Pablo Sarabia (pequeña) (`pablo-sarabia.jpg`)
-- [ ] Wissam Ben Yedder (pequeña) (`wissam-ben-yedder.jpg`)
+- [ ] Pablo Sarabia * (`pablo-sarabia.jpg`)
+- [ ] Wissam Ben Yedder * (`wissam-ben-yedder.jpg`)
 - [ ] Franco Vázquez (`franco-vazquez.jpg`)
 - [ ] Clément Lenglet (`clement-lenglet.jpg`)
 - [ ] Joaquín Correa (`joaquin-correa.jpg`)
 - [ ] Samir Nasri (`samir-nasri.jpg`)
 - [ ] Gabriel Mercado (`gabriel-mercado.jpg`)
+- [ ] Ganso (`ganso.jpg`)
+- [ ] Luciano Vietto (`luciano-vietto.jpg`)
+- [ ] Stevan Jovetić (`stevan-jovetic.jpg`)
 
 ## 2017/18
-- [ ] Simon Kjaer (pequeña) (`simon-kjaer.jpg`)
+- [ ] Simon Kjaer * (`simon-kjaer.jpg`)
 - [ ] Nolito (`nolito.jpg`)
 - [ ] Luis Muriel (`luis-muriel.jpg`)
 - [ ] Guilherme Arana (`guilherme-arana.jpg`)
 - [ ] Roque Mesa (`roque-mesa.jpg`)
+- [ ] Guido Pizarro (`guido-pizarro.jpg`)
+- [ ] Miguel Layún (`miguel-layun.jpg`)
+- [ ] Sandro Ramírez (`sandro-ramirez.jpg`)
 
 ## 2018/19
-- [ ] Munir El Haddadi (pequeña) (`munir-el-haddadi.jpg`)
-- [ ] Tomáš Vaclík (pequeña) (`tomas-vaclik.jpg`)
+- [ ] Munir El Haddadi * (`munir-el-haddadi.jpg`)
+- [ ] Tomáš Vaclík * (`tomas-vaclik.jpg`)
 - [ ] Bryan Gil (`bryan-gil.jpg`)
 - [ ] Sergi Gómez (`sergi-gomez.jpg`)
+- [ ] Joris Gnagnon (`joris-gnagnon.jpg`)
+- [ ] André Silva (`andre-silva.jpg`)
+- [ ] Quincy Promes (`quincy-promes.jpg`)
 
 ## 2019/20
-- [ ] Fernando (pequeña) (`fernando.jpg`)
-- [ ] Jules Koundé (pequeña) (`jules-kounde.jpg`)
+- [ ] Fernando * (`fernando.jpg`)
+- [ ] Jules Koundé * (`jules-kounde.jpg`)
 - [ ] Youssef En-Nesyri (`youssef-en-nesyri.jpg`)
 - [ ] Lucas Ocampos (`lucas-ocampos.jpg`)
 - [ ] Diego Carlos (`diego-carlos.jpg`)
@@ -162,13 +157,19 @@ Ideal: vertical, de acción, con la camiseta del Sevilla y lo más grande posibl
 - [ ] Luuk de Jong (`luuk-de-jong.jpg`)
 - [ ] Sergio Reguilón (`sergio-reguilon.jpg`)
 - [ ] Nemanja Gudelj (`nemanja-gudelj.jpg`)
+- [ ] Juanlu Sánchez (`juanlu-sanchez.jpg`)
+- [ ] Óliver Torres (`oliver-torres.jpg`)
+- [ ] Rony Lopes (`rony-lopes.jpg`)
+- [ ] Chicharito (`chicharito.jpg`)
+- [ ] Munas Dabbur (`munas-dabbur.jpg`)
 
 ## 2020/21
 - [ ] Marcos Acuña (`marcos-acuna.jpg`)
 - [ ] Papu Gómez (`papu-gomez.jpg`)
 - [ ] Karim Rekik (`karim-rekik.jpg`)
 - [ ] Oussama Idrissi (`oussama-idrissi.jpg`)
-- [ ] Iván Romero (`ivan-romero.jpg`)
+- [ ] Carlos Álvarez (`carlos-alvarez.jpg`)
+- [ ] Óscar Rodríguez * (`oscar-rodriguez-2.jpg`)
 
 ## 2021/22
 - [ ] Erik Lamela (`erik-lamela.jpg`)
@@ -177,13 +178,21 @@ Ideal: vertical, de acción, con la camiseta del Sevilla y lo más grande posibl
 - [ ] Jesús Corona (`jesus-corona.jpg`)
 - [ ] Kike Salas (`kike-salas.jpg`)
 - [ ] José Ángel Carmona (`jose-angel-carmona.jpg`)
+- [ ] Anthony Martial (`anthony-martial.jpg`)
+- [ ] Alberto Flores (`alberto-flores.jpg`)
+- [ ] Marko Dmitrović (`marko-dmitrovic.jpg`)
+- [ ] Ludwig Augustinsson (`ludwig-augustinsson.jpg`)
+- [ ] Thomas Delaney (`thomas-delaney.jpg`)
 
 ## 2022/23
-- [ ] Isco (`isco.jpg`)
 - [ ] Loïc Badé (`loic-bade.jpg`)
 - [ ] Marcão (`marcao.jpg`)
 - [ ] Adnan Januzaj (`adnan-januzaj.jpg`)
 - [ ] Tanguy Nianzou (`tanguy-nianzou.jpg`)
+- [ ] Alex Telles (`alex-telles.jpg`)
+- [ ] Pape Gueye (`pape-gueye.jpg`)
+- [ ] Kasper Dolberg (`kasper-dolberg.jpg`)
+- [ ] Manu Bueno (`manu-bueno.jpg`)
 
 ## 2023/24
 - [ ] Isaac Romero (`isaac-romero.jpg`)
@@ -191,6 +200,12 @@ Ideal: vertical, de acción, con la camiseta del Sevilla y lo más grande posibl
 - [ ] Djibril Sow (`djibril-sow.jpg`)
 - [ ] Ørjan Nyland (`rjan-nyland.jpg`)
 - [ ] Adrià Pedrosa (`adria-pedrosa.jpg`)
+- [ ] Mariano Díaz (`mariano-diaz.jpg`)
+- [ ] Dodi Lukébakio (`dodi-lukebakio.jpg`)
+- [ ] Stanis Idumbo (`stanis-idumbo.jpg`)
+- [ ] Federico Gattoni (`federico-gattoni.jpg`)
+- [ ] Oso (`oso.jpg`)
+- [ ] Hannibal Mejbri (`hannibal-mejbri.jpg`)
 
 ## 2024/25
 - [ ] Chidera Ejuke (`chidera-ejuke.jpg`)
@@ -198,6 +213,8 @@ Ideal: vertical, de acción, con la camiseta del Sevilla y lo más grande posibl
 - [ ] Rubén Vargas (`ruben-vargas.jpg`)
 - [ ] Akor Adams (`akor-adams.jpg`)
 - [ ] Albert Sambi Lokonga (`albert-sambi-lokonga.jpg`)
+- [ ] Valentín Barco (`valentin-barco.jpg`)
+- [ ] Kelechi Iheanacho (`kelechi-iheanacho.jpg`)
 
 ## 2025/26
 - [ ] Andrés Castrín (`andres-castrin.jpg`)
@@ -205,6 +222,10 @@ Ideal: vertical, de acción, con la camiseta del Sevilla y lo más grande posibl
 - [ ] Gabriel Suazo (`gabriel-suazo.jpg`)
 - [ ] Odysseas Vlachodimos (`odysseas-vlachodimos.jpg`)
 - [ ] Alexis Sánchez (`alexis-sanchez.jpg`)
+- [ ] César Azpilicueta (`cesar-azpilicueta.jpg`)
+- [ ] Batista Mendy (`batista-mendy.jpg`)
+- [ ] Neal Maupay (`neal-maupay.jpg`)
+- [ ] Miguel Sierra (`miguel-sierra.jpg`)
 
 ## 2026/27
 - [ ] Alfon González (`alfon-gonzalez.jpg`)
@@ -212,3 +233,10 @@ Ideal: vertical, de acción, con la camiseta del Sevilla y lo más grande posibl
 - [ ] Fran González (`fran-gonzalez.jpg`)
 - [ ] Félix Correia (`felix-correia.jpg`)
 - [ ] Giorgi Kochorashvili (`giorgi-kochorashvili.jpg`)
+- [ ] Jon Guridi (`jon-guridi.jpg`)
+- [ ] Juan Iglesias (`juan-iglesias.jpg`)
+- [ ] Julio Díaz (`julio-diaz.jpg`)
+- [ ] Lucas Stassin (`lucas-stassin.jpg`)
+- [ ] Nico Guillén (`nico-guillen.jpg`)
+- [ ] Robbie Ure (`robbie-ure.jpg`)
+- [ ] Youssouf Fofana (`youssouf-fofana.jpg`)
