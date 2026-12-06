@@ -20,3 +20,4 @@ venv/
 Thumbs.db
 # Fotos de los momentos (de agencias, no se suben al repo público)
 cartas/momentos/
+cartas/simples/

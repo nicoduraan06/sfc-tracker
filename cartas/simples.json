@@ -1,0 +1,272 @@
+{
+ "nota": "Cartas simples con foto entera. foco = punto central del encuadre (x, y de 0 a 1); zoom > 1 acerca.",
+ "cartas": [
+  {
+   "clave": "maradona",
+   "foto": "maradona.jpg",
+   "jugador": "Diego Armando Maradona",
+   "linea": "Mediapunta · 1992/93",
+   "dorsal": 10,
+   "foco": [
+    0.5,
+    0.45
+   ]
+  },
+  {
+   "clave": "suker",
+   "foto": "suker.jpg",
+   "jugador": "Davor Šuker",
+   "linea": "Delantero · 1991–1996",
+   "dorsal": 9,
+   "foco": [
+    0.53,
+    0.5
+   ]
+  },
+  {
+   "clave": "simeone",
+   "foto": "simeone.jpg",
+   "jugador": "Diego Simeone",
+   "linea": "Centrocampista · 1994–1997",
+   "dorsal": null,
+   "foco": [
+    0.5,
+    0.45
+   ]
+  },
+  {
+   "clave": "zamorano",
+   "foto": "zamorano.jpg",
+   "jugador": "Iván Zamorano",
+   "linea": "Delantero · 1988–1992",
+   "dorsal": 9,
+   "foco": [
+    0.5,
+    0.45
+   ]
+  },
+  {
+   "clave": "polster",
+   "foto": "polster.jpg",
+   "jugador": "Toni Polster",
+   "linea": "Delantero · 1988–1991",
+   "dorsal": null,
+   "foco": [
+    0.35,
+    0.45
+   ]
+  },
+  {
+   "clave": "manolo-jimenez",
+   "foto": "manolo_jimenez.jpg",
+   "jugador": "Manolo Jiménez",
+   "linea": "Lateral · 1983–1997",
+   "dorsal": null,
+   "foco": [
+    0.5,
+    0.45
+   ]
+  },
+  {
+   "clave": "pablo-alfaro",
+   "foto": "alfaro.jpg",
+   "jugador": "Pablo Alfaro",
+   "linea": "Central · 2000–2006",
+   "dorsal": 24,
+   "foco": [
+    0.5,
+    0.45
+   ]
+  },
+  {
+   "clave": "david-castedo",
+   "foto": "castedo.jpg",
+   "jugador": "David Castedo",
+   "linea": "Lateral izquierdo · 2000–2007",
+   "dorsal": 3,
+   "foco": [
+    0.5,
+    0.45
+   ]
+  },
+  {
+   "clave": "javi-navarro",
+   "foto": "javinavarro.jpg",
+   "jugador": "Javi Navarro",
+   "linea": "Central · 2001–2009",
+   "dorsal": 2,
+   "foco": [
+    0.5,
+    0.45
+   ]
+  },
+  {
+   "clave": "dani-alves",
+   "foto": "danialves.jpg",
+   "jugador": "Dani Alves",
+   "linea": "Lateral derecho · 2002–2008",
+   "dorsal": 4,
+   "foco": [
+    0.5,
+    0.45
+   ]
+  },
+  {
+   "clave": "jesus-navas-joven",
+   "foto": "jesusnavasjoven.jpg",
+   "jugador": "Jesús Navas",
+   "linea": "Extremo · 2003–2013",
+   "dorsal": 31,
+   "foco": [
+    0.5,
+    0.45
+   ]
+  },
+  {
+   "clave": "sergio-ramos-joven",
+   "foto": "ramojoven.jpg",
+   "jugador": "Sergio Ramos",
+   "linea": "Central · 2003–2005",
+   "dorsal": 4,
+   "foco": [
+    0.5,
+    0.45
+   ]
+  },
+  {
+   "clave": "julio-baptista",
+   "foto": "baptista.jpg",
+   "jugador": "Júlio Baptista",
+   "linea": "Mediapunta · 2003–2005",
+   "dorsal": 10,
+   "foco": [
+    0.45,
+    0.45
+   ]
+  },
+  {
+   "clave": "antonio-puerta",
+   "foto": "antoniopuerta.jpg",
+   "jugador": "Antonio Puerta",
+   "linea": "Lateral izquierdo · 2003–2007",
+   "dorsal": 16,
+   "foco": [
+    0.5,
+    0.45
+   ]
+  },
+  {
+   "clave": "aitor-ocio",
+   "foto": "aitorocio.jpg",
+   "jugador": "Aitor Ocio",
+   "linea": "Central · 2003–2007",
+   "dorsal": 20,
+   "foco": [
+    0.5,
+    0.48
+   ]
+  },
+  {
+   "clave": "adriano",
+   "foto": "adriano.jpg",
+   "jugador": "Adriano",
+   "linea": "Lateral izquierdo · 2004–2010",
+   "dorsal": 6,
+   "foco": [
+    0.5,
+    0.45
+   ]
+  },
+  {
+   "clave": "renato",
+   "foto": "renato.jpg",
+   "jugador": "Renato",
+   "linea": "Centrocampista · 2004–2011",
+   "dorsal": 11,
+   "foco": [
+    0.5,
+    0.45
+   ]
+  },
+  {
+   "clave": "diego-capel",
+   "foto": "diegocapel.jpg",
+   "jugador": "Diego Capel",
+   "linea": "Extremo izquierdo · 2004–2011",
+   "dorsal": 17,
+   "foco": [
+    0.47,
+    0.5
+   ]
+  },
+  {
+   "clave": "jose-antonio-reyes",
+   "foto": "reyes.jpg",
+   "jugador": "José Antonio Reyes",
+   "linea": "Extremo · 2000–2004 y 2012–2016",
+   "dorsal": 21,
+   "foco": [
+    0.5,
+    0.42
+   ],
+   "credito": {
+    "archivo": "File:José Antonio Reyes Calderón.jpg",
+    "url": "https://commons.wikimedia.org/wiki/File:Jos%C3%A9_Antonio_Reyes_Calder%C3%B3n.jpg",
+    "autor": "Gabrielcorbachobermejo",
+    "licencia": "CC BY-SA 3.0"
+   }
+  },
+  {
+   "clave": "diego-perotti",
+   "foto": "perotti.jpg",
+   "jugador": "Diego Perotti",
+   "linea": "Extremo · 2008–2014",
+   "dorsal": 10,
+   "foco": [
+    0.5,
+    0.42
+   ],
+   "credito": {
+    "archivo": "File:Diego Perotti.jpg",
+    "url": "https://commons.wikimedia.org/wiki/File:Diego_Perotti.jpg",
+    "autor": "Gabrielcorbachobermejo",
+    "licencia": "CC BY-SA 3.0"
+   }
+  },
+  {
+   "clave": "juan-cala",
+   "foto": "cala.jpg",
+   "jugador": "Juan Cala",
+   "linea": "Central · 2009–2014",
+   "dorsal": 5,
+   "foco": [
+    0.5,
+    0.42
+   ],
+   "credito": {
+    "archivo": "File:Juan Cala.jpg",
+    "url": "https://commons.wikimedia.org/wiki/File:Juan_Cala.jpg",
+    "autor": "Gabriel Corbacho",
+    "licencia": "CC BY-SA 3.0"
+   }
+  },
+  {
+   "clave": "denis-cheryshev",
+   "foto": "cheryshev.jpg",
+   "jugador": "Denis Cheryshev",
+   "linea": "Extremo · 2013/14",
+   "dorsal": 16,
+   "foco": [
+    0.38,
+    0.45
+   ],
+   "credito": {
+    "archivo": "File:Denís Chéryshev.jpg",
+    "url": "https://commons.wikimedia.org/wiki/File:Den%C3%ADs_Ch%C3%A9ryshev.jpg",
+    "autor": "Gabriel Corbacho",
+    "licencia": "CC BY-SA 3.0"
+   },
+   "zoom": 1.3
+  }
+ ]
+}
