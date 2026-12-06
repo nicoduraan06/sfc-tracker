@@ -38,7 +38,7 @@ def componer(c, salida):
     carta = Image.new("RGBA", (W, H), (255, 255, 255, 255))
     foto = Image.open(AQUI / "momentos" / "fotos" / c["foto"]).convert("RGB")
     hw, hh = HX1 - HX0, HY1 - HY0
-    foto = ImageOps.fit(foto, (hw, hh), Image.LANCZOS, centering=(0.5, c.get("foco", 0.4)))
+    foto = ImageOps.fit(foto, (hw, hh), Image.LANCZOS, centering=(c.get("foco_x", 0.5), c.get("foco", 0.4)))
     carta.paste(foto, (HX0, HY0))
     carta.alpha_composite(MARCO)
     d = ImageDraw.Draw(carta)
