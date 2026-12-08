@@ -245,25 +245,6 @@
    }
   },
   {
-   "clave": "denis-cheryshev",
-   "foto": "cheryshev.jpg",
-   "jugador": "Denis Cheryshev",
-   "linea": "Extremo · 2013/14",
-   "dorsal": 16,
-   "foco": [
-    0.3,
-    0.45
-   ],
-   "credito": {
-    "archivo": "File:Denís Chéryshev.jpg",
-    "url": "https://commons.wikimedia.org/wiki/File:Den%C3%ADs_Ch%C3%A9ryshev.jpg",
-    "autor": "Gabriel Corbacho",
-    "licencia": "CC BY-SA 3.0"
-   },
-   "zoom": 1.2,
-   "manual": true
-  },
-  {
    "clave": "jesus-navas-eterno",
    "foto": "navassegetapa.jpg",
    "jugador": "Jesús Navas",
