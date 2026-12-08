@@ -64,7 +64,7 @@
   {
    "clave": "mejor-equipo-2006",
    "foto": "mejor_equipo_del_mundo_2006.jpg",
-   "rareza": "legendaria",
+   "rareza": "épica",
    "año": "2006",
    "foco": 0.4,
    "titulo": "Mejor equipo del mundo",
@@ -74,7 +74,7 @@
   {
    "clave": "mejor-equipo-2007",
    "foto": "Mejor_equipo_del_mundo_2007.jpg",
-   "rareza": "legendaria",
+   "rareza": "épica",
    "año": "2007",
    "foco": 0.4,
    "titulo": "Otra vez los mejores",
@@ -124,7 +124,7 @@
   {
    "clave": "gameiro-turin",
    "foto": "penalti_decisivo_kevingameiro_uefavsbenfica.jpg",
-   "rareza": "legendaria",
+   "rareza": "épica",
    "año": "2014",
    "foco": 0.4,
    "titulo": "El penalti de Gameiro",
@@ -134,7 +134,7 @@
   {
    "clave": "rakitic-turin",
    "foto": "rakitick_uefa2014.jpg",
-   "rareza": "legendaria",
+   "rareza": "épica",
    "año": "2014",
    "foco": 0.35,
    "titulo": "El capitán levanta Turín",
