@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import Escudo from "@/components/Escudo";
 import { nombreCompeticion, nombreCorto } from "@/lib/equipos";
 import { useDirecto } from "@/lib/useDirecto";
-import { useReloj } from "@/lib/useReloj";
+import RelojDirecto from "@/components/partido/RelojDirecto";
 
 export type Partido = {
   id: string;
@@ -85,7 +85,6 @@ export default function ProximoPartido({ partido }: { partido: Partido }) {
       ? `${directo.local.goles}-${directo.visitante.goles}`
       : null;
   const alineacionLista = (directo?.alineaciones.length ?? 0) > 0;
-  const reloj = useReloj(directo?.reloj);
 
   // La API manda 00:00 UTC cuando la liga aún no ha fijado la hora
   const horaPorConfirmar =
@@ -151,7 +150,7 @@ export default function ProximoPartido({ partido }: { partido: Partido }) {
                 className="size-2 rounded-full bg-sevilla"
                 style={{ animation: "latido 1.2s ease-in-out infinite" }}
               />
-              {directo?.estado === "descanso" ? "DESCANSO" : <>EN DIRECTO <span className="tabular-nums">{reloj ?? directo?.minuto}</span></>}
+              {directo?.estado === "descanso" ? "DESCANSO" : "EN DIRECTO"}
             </span>
           ) : (
             <span className="text-xs font-medium text-white/75">Próximo partido</span>
@@ -184,6 +183,14 @@ export default function ProximoPartido({ partido }: { partido: Partido }) {
           </div>
           <Equipo nombre={visitante} escudo={partido.es_local ? partido.rival_escudo : null} />
         </div>
+
+        {enDirecto && (
+          <RelojDirecto
+            reloj={directo?.reloj}
+            minuto={directo?.minuto}
+            descanso={directo?.estado === "descanso"}
+          />
+        )}
 
         <p className="mt-5 text-center text-sm font-medium text-white/85 first-letter:uppercase">
           {dia}
