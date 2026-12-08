@@ -382,9 +382,9 @@ def sync_avisos() -> dict:
         con_porra = {x["usuario_id"] for x in porras}
         sin_porra = [u for u in porra_ok if u not in con_porra]
 
-        if p["id"] == abierta and minutos > 75:
+        if p["id"] == abierta and minutos > 60:
             enviados += _aviso_porra_abierta(p, inicio, sin_porra)
-        elif p["estado"] == "programado" and hora_confirmada and 0 < minutos <= 75 and p["id"] == abierta:
+        elif p["estado"] == "programado" and hora_confirmada and 0 < minutos <= 60 and p["id"] == abierta:
             enviados += _aviso_ultima_llamada(p, minutos, sin_porra)
         elif (
             p["estado"] == "finalizado"

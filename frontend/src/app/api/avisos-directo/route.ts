@@ -1,5 +1,5 @@
 // Avisos push lo más en directo posible: convocatoria (en cuanto la publica un
-// medio), alineación, inicio, goles, VAR, expulsiones de los dos equipos y
+// medio), porra sin hacer 1 h antes, alineación, inicio, goles, VAR, expulsiones de los dos equipos y
 // final. cron-job.org llama a esta dirección cada minuto; la función responde
 // al momento y, después, revisa el partido 3 veces (cada 20 s). Si no hay
 // partido cerca, solo mira si ha salido la convocatoria.
@@ -32,6 +32,7 @@ const WEB = "https://sfc-tracker.vercel.app";
 const REVISIONES = 3; // por llamada
 const PAUSA = 20_000; // entre revisiones
 const VENTANA_CONVOCATORIA = 30 * 3600_000; // sale 24-25 h antes del partido
+const VENTANA_PORRA = 60; // minutos antes del partido: aviso de porra sin hacer
 // La alineación sale 1 h - 1 h 30 antes: se vigila desde 2 h antes
 
 type Partido = { id: string; fecha: string; es_local: boolean; estado: string };
@@ -173,6 +174,53 @@ async function avisarConvocatoria(sb: SupabaseClient) {
   return { convocatoria: ok ? noticia.titulo : "error al enviar" };
 }
 
+// Una hora antes del partido de la porra, aviso a quien aún no la ha hecho.
+// Misma clave que el de la sincronización (backend/sync_avisos.py), así que
+// solo llega uno; este va al minuto y no depende del cron de GitHub.
+async function avisarPorraPendiente(sb: SupabaseClient) {
+  const { data: abierta } = await sb.rpc("partido_porra_abierta");
+  if (!abierta) return { porra: null };
+  const { data: p } = await sb
+    .from("partidos")
+    .select("id, fecha, rival, es_local, estado, competicion")
+    .eq("id", abierta)
+    .maybeSingle();
+  if (!p || p.estado !== "programado" || p.competicion === "Amistoso") return { porra: null };
+
+  const inicio = new Date(p.fecha);
+  const minutos = (inicio.getTime() - Date.now()) / 60_000;
+  // La API manda 00:00 UTC cuando la liga aún no ha fijado la hora
+  const horaConfirmada = !(inicio.getUTCHours() === 0 && inicio.getUTCMinutes() === 0);
+  if (!horaConfirmada || minutos <= 0 || minutos > VENTANA_PORRA) return { porra: null };
+
+  const clave = `partido_1h:${p.id}`;
+  const { data: nuevo } = await sb
+    .from("notificaciones_enviadas")
+    .upsert({ clave }, { onConflict: "clave", ignoreDuplicates: true })
+    .select();
+  if (!nuevo?.length) return { porra: "ya avisada" };
+
+  const [{ data: usuarios }, { data: porras }] = await Promise.all([
+    sb.from("usuarios").select("id").eq("avisos_porra", true),
+    sb.from("porras").select("usuario_id").eq("partido_id", p.id),
+  ]);
+  const conPorra = new Set((porras ?? []).map((x) => x.usuario_id as string));
+  const sinPorra = (usuarios ?? []).map((u) => u.id as string).filter((id) => !conPorra.has(id));
+  if (sinPorra.length === 0) return { porra: "todos la tienen" };
+
+  const local = nombreCorto(p.es_local ? "Sevilla FC" : p.rival);
+  const visitante = nombreCorto(p.es_local ? p.rival : "Sevilla FC");
+  const cuando = minutos >= 55 ? "en 1 hora" : `en ${Math.round(minutos)} minutos`;
+  const aviso = {
+    clave,
+    titulo: "⏰ ¡Última llamada!",
+    texto: `${local} - ${visitante} empieza ${cuando} y aún no has hecho tu porra.`,
+  };
+  const ok = await enviar(aviso, sinPorra, `${WEB}/porra`);
+  if (!ok) await sb.from("notificaciones_enviadas").delete().eq("clave", clave);
+  return { porra: ok ? `avisados ${sinPorra.length}` : "error al enviar" };
+}
+
 async function revisar(sb: SupabaseClient, partido: Partido, evento: { id: string; liga: string }) {
   const directo = await getDirecto(evento.id, evento.liga);
   if (!directo) return { directo: null };
@@ -238,6 +286,8 @@ export async function GET(req: Request) {
   after(async () => {
     const r = await avisarConvocatoria(sb).catch((e) => ({ error: String(e) }));
     console.log("avisos-directo convocatoria", JSON.stringify(r));
+    const porra = await avisarPorraPendiente(sb).catch((e) => ({ error: String(e) }));
+    console.log("avisos-directo porra", JSON.stringify(porra));
   });
 
   // Partido "activo": desde 2 h antes de empezar (para avisar de la alineación en
