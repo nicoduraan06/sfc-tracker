@@ -77,7 +77,7 @@ if __name__ == "__main__":
     componer(*sys.argv[1:5], sys.argv[5])
 
 
-def componer_foto(foto, nombre, linea2, dorsal, salida, foco=(0.5, 0.3), zoom=1.0):
+def componer_foto(foto, nombre, linea2, dorsal, salida, foco=(0.5, 0.3), zoom=1.0, caja=None):
     """Carta normal con la foto entera (con su fondo) llenando el hueco.
 
     foco: punto de la foto que queda en el centro del encuadre (0-1).
@@ -88,10 +88,19 @@ def componer_foto(foto, nombre, linea2, dorsal, salida, foco=(0.5, 0.3), zoom=1.
     im = Image.open(foto).convert("RGB")
     hw, hh = HX1 - HX0, HY1 - HY0
     ar = hw / hh
-    cw = min(im.width, im.height * ar) / zoom
-    ch = cw / ar
-    cx = min(max(foco[0] * im.width, cw / 2), im.width - cw / 2)
-    cy = min(max(foco[1] * im.height, ch / 2), im.height - ch / 2)
+    if caja:
+        # encuadre automático: jugador centrado, ocupando ~85 % del alto y con aire sobre la cabeza
+        alto_j = (caja["bot"] - caja["top"]) * im.height
+        ch = min(im.height, im.width / ar, max(alto_j / 0.85, 560 / ar))
+        cw = ch * ar
+        cx = min(max(caja["cx"] * im.width, cw / 2), im.width - cw / 2)
+        arriba = caja["top"] * im.height - ch * 0.07
+        cy = min(max(arriba + ch / 2, ch / 2), im.height - ch / 2)
+    else:
+        cw = min(im.width, im.height * ar) / zoom
+        ch = cw / ar
+        cx = min(max(foco[0] * im.width, cw / 2), im.width - cw / 2)
+        cy = min(max(foco[1] * im.height, ch / 2), im.height - ch / 2)
     im = im.crop((round(cx - cw / 2), round(cy - ch / 2), round(cx + cw / 2), round(cy + ch / 2)))
     escala = hw / im.width
     im = im.resize((hw, hh), Image.LANCZOS)
