@@ -14,6 +14,7 @@ export type OneSignalApi = {
   };
   User: {
     PushSubscription: {
+      id?: string | null;
       optedIn?: boolean;
       optIn: () => Promise<void>;
       optOut: () => Promise<void>;

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import PreferenciasAvisos from "@/components/PreferenciasAvisos";
 import { getOneSignal, type OneSignalApi } from "@/lib/onesignal";
+import { supabase } from "@/lib/supabase";
 
 type Estado =
   | "cargando"
@@ -38,6 +39,7 @@ function calcular(os: OneSignalApi): Estado {
 export default function BotonNotificaciones({ conPreferencias = true }: { conPreferencias?: boolean }) {
   const [estado, setEstado] = useState<Estado>("cargando");
   const [trabajando, setTrabajando] = useState(false);
+  const [prueba, setPrueba] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelado = false;
@@ -81,6 +83,55 @@ export default function BotonNotificaciones({ conPreferencias = true }: { conPre
       setEstado(calcular(os));
     } catch (error) {
       console.warn("Notificaciones", error);
+    } finally {
+      setTrabajando(false);
+    }
+  }
+
+  // Vuelve a vincular este móvil con la cuenta y pide al servidor un aviso de prueba
+  async function probar() {
+    setTrabajando(true);
+    setPrueba(null);
+    try {
+      const { data } = await supabase.auth.getSession();
+      const sesion = data.session;
+      if (!sesion) {
+        setPrueba("Entra con tu cuenta para probar los avisos.");
+        return;
+      }
+      const os = await getOneSignal();
+      await os?.login(sesion.user.id);
+      const r = await fetch("/api/probar-avisos", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${sesion.access_token}` },
+      });
+      if (!r.ok) {
+        setPrueba("No se ha podido hacer la prueba. Inténtalo en un rato.");
+        return;
+      }
+      const d: {
+        preferencias: Record<string, boolean | null> | null;
+        dispositivos: { id: string; activo: boolean }[];
+        enviado: boolean;
+        errores: unknown;
+      } = await r.json();
+      const esteId = os?.User.PushSubscription.id;
+      const este = d.dispositivos.find((x) => x.id === esteId);
+      const activos = d.dispositivos.filter((x) => x.activo).length;
+      const apagados = Object.entries(d.preferencias ?? {})
+        .filter(([, v]) => v === false)
+        .map(([k]) => ({ avisos_directo: "partido", avisos_porra: "porra", avisos_club: "club" })[k] ?? k);
+
+      const lineas: string[] = [];
+      if (!este) lineas.push("Este móvil no estaba vinculado a tu cuenta. Ya lo he vinculado: vuelve a probar en unos segundos.");
+      else if (!este.activo) lineas.push("Este móvil está vinculado, pero dado de baja. Desactiva y vuelve a activar los avisos.");
+      if (d.enviado) lineas.push(`Aviso de prueba enviado a ${activos} dispositivo${activos === 1 ? "" : "s"}. Si no te llega en un minuto, revisa las notificaciones del navegador o de la app en los ajustes del móvil (y el modo No molestar).`);
+      else lineas.push("OneSignal no tiene ningún dispositivo activo con tu cuenta, así que no te puede llegar nada.");
+      if (apagados.length) lineas.push(`Tienes apagados los avisos de: ${apagados.join(", ")}.`);
+      setPrueba(lineas.join(" "));
+    } catch (error) {
+      console.warn("Prueba de avisos", error);
+      setPrueba("No se ha podido hacer la prueba. Inténtalo en un rato.");
     } finally {
       setTrabajando(false);
     }
@@ -136,6 +187,14 @@ export default function BotonNotificaciones({ conPreferencias = true }: { conPre
           <p className="font-semibold text-exito">Avisos activados ✓</p>
           <button
             type="button"
+            onClick={probar}
+            disabled={trabajando}
+            className="ml-auto text-texto-2 underline-offset-2 transition-colors hover:text-texto hover:underline disabled:opacity-60"
+          >
+            Probar
+          </button>
+          <button
+            type="button"
             onClick={() => cambiar(false)}
             disabled={trabajando}
             className="text-texto-3 transition-colors hover:text-texto disabled:opacity-60"
@@ -144,6 +203,7 @@ export default function BotonNotificaciones({ conPreferencias = true }: { conPre
           </button>
         </div>
       )}
+      {estado === "activo" && prueba && <p className="mt-2 text-xs text-texto-2">{prueba}</p>}
       {estado === "activo" && conPreferencias && <PreferenciasAvisos />}
       </div>
     </div>
