@@ -11,7 +11,7 @@
     0.5,
     0.45
    ],
-   "rareza": "rara"
+   "rareza": "épica"
   },
   {
    "clave": "suker",
@@ -23,7 +23,7 @@
     0.53,
     0.5
    ],
-   "rareza": "rara"
+   "rareza": "muy rara"
   },
   {
    "clave": "simeone",
@@ -35,7 +35,7 @@
     0.5,
     0.45
    ],
-   "rareza": "rara"
+   "rareza": "muy rara"
   },
   {
    "clave": "zamorano",
@@ -83,7 +83,7 @@
     0.5,
     0.45
    ],
-   "rareza": "rara"
+   "rareza": "muy rara"
   },
   {
    "clave": "david-castedo",
@@ -95,7 +95,7 @@
     0.5,
     0.45
    ],
-   "rareza": "común"
+   "rareza": "rara"
   },
   {
    "clave": "javi-navarro",
@@ -107,7 +107,7 @@
     0.5,
     0.45
    ],
-   "rareza": "rara"
+   "rareza": "muy rara"
   },
   {
    "clave": "dani-alves",
@@ -119,7 +119,7 @@
     0.5,
     0.45
    ],
-   "rareza": "rara"
+   "rareza": "épica"
   },
   {
    "clave": "jesus-navas-joven",
@@ -131,7 +131,7 @@
     0.5,
     0.45
    ],
-   "rareza": "rara"
+   "rareza": "muy rara"
   },
   {
    "clave": "sergio-ramos-joven",
@@ -143,7 +143,7 @@
     0.5,
     0.45
    ],
-   "rareza": "rara"
+   "rareza": "muy rara"
   },
   {
    "clave": "julio-baptista",
@@ -167,7 +167,7 @@
     0.5,
     0.45
    ],
-   "rareza": "rara"
+   "rareza": "muy rara"
   },
   {
    "clave": "aitor-ocio",
@@ -191,7 +191,7 @@
     0.5,
     0.45
    ],
-   "rareza": "rara"
+   "rareza": "muy rara"
   },
   {
    "clave": "renato",
@@ -227,7 +227,7 @@
     0.5,
     0.42
    ],
-   "rareza": "rara"
+   "rareza": "épica"
   },
   {
    "clave": "diego-perotti",
@@ -275,7 +275,7 @@
     0.5,
     0.42
    ],
-   "rareza": "rara"
+   "rareza": "épica"
   },
   {
    "clave": "sergio-ramos-vuelta",
@@ -287,7 +287,7 @@
     0.5,
     0.42
    ],
-   "rareza": "rara"
+   "rareza": "muy rara"
   },
   {
    "clave": "andres-palop",
@@ -299,7 +299,7 @@
     0.5,
     0.42
    ],
-   "rareza": "rara"
+   "rareza": "muy rara"
   },
   {
    "clave": "frederic-kanoute",
@@ -311,7 +311,7 @@
     0.5,
     0.42
    ],
-   "rareza": "rara"
+   "rareza": "épica"
   },
   {
    "clave": "luis-fabiano",
@@ -323,7 +323,7 @@
     0.5,
     0.42
    ],
-   "rareza": "rara"
+   "rareza": "muy rara"
   },
   {
    "clave": "enzo-maresca",
@@ -347,7 +347,7 @@
     0.5,
     0.42
    ],
-   "rareza": "común"
+   "rareza": "rara"
   },
   {
    "clave": "ivica-dragutinovic",
@@ -359,7 +359,7 @@
     0.5,
     0.42
    ],
-   "rareza": "común"
+   "rareza": "rara"
   },
   {
    "clave": "federico-fazio",
@@ -383,7 +383,7 @@
     0.5,
     0.42
    ],
-   "rareza": "común"
+   "rareza": "rara"
   },
   {
    "clave": "javi-varas",
@@ -431,7 +431,7 @@
     0.5,
     0.42
    ],
-   "rareza": "común"
+   "rareza": "rara"
   },
   {
    "clave": "romaric",
@@ -467,7 +467,7 @@
     0.5,
     0.42
    ],
-   "rareza": "común"
+   "rareza": "rara"
   },
   {
    "clave": "gary-medel",
@@ -479,7 +479,7 @@
     0.5,
     0.42
    ],
-   "rareza": "común"
+   "rareza": "rara"
   },
   {
    "clave": "ivan-rakitic-vuelta",
@@ -491,7 +491,7 @@
     0.5,
     0.42
    ],
-   "rareza": "rara"
+   "rareza": "muy rara"
   },
   {
    "clave": "jose-campana",
@@ -515,7 +515,7 @@
     0.5,
     0.42
    ],
-   "rareza": "rara"
+   "rareza": "muy rara"
   },
   {
    "clave": "alberto-moreno",
@@ -575,7 +575,7 @@
     0.5,
     0.42
    ],
-   "rareza": "rara"
+   "rareza": "muy rara"
   },
   {
    "clave": "sergio-rico",
@@ -587,7 +587,7 @@
     0.5,
     0.42
    ],
-   "rareza": "común"
+   "rareza": "rara"
   },
   {
    "clave": "carlos-bacca",
@@ -599,7 +599,7 @@
     0.5,
     0.42
    ],
-   "rareza": "rara"
+   "rareza": "muy rara"
   },
   {
    "clave": "vitolo",
@@ -623,7 +623,7 @@
     0.5,
     0.42
    ],
-   "rareza": "común"
+   "rareza": "rara"
   },
   {
    "clave": "daniel-carrico",
@@ -647,7 +647,7 @@
     0.5,
     0.42
    ],
-   "rareza": "común"
+   "rareza": "rara"
   },
   {
    "clave": "sebastian-cristoforo",
@@ -683,7 +683,7 @@
     0.5,
     0.42
    ],
-   "rareza": "rara"
+   "rareza": "muy rara"
   },
   {
    "clave": "aleix-vidal",
@@ -779,7 +779,7 @@
     0.5,
     0.42
    ],
-   "rareza": "común"
+   "rareza": "rara"
   },
   {
    "clave": "steven-nzonzi",
@@ -839,7 +839,7 @@
     0.5,
     0.42
    ],
-   "rareza": "común"
+   "rareza": "rara"
   },
   {
    "clave": "ciro-immobile",
@@ -887,7 +887,7 @@
     0.5,
     0.42
    ],
-   "rareza": "rara"
+   "rareza": "muy rara"
   },
   {
    "clave": "franco-vazquez",
@@ -899,7 +899,7 @@
     0.5,
     0.42
    ],
-   "rareza": "común"
+   "rareza": "rara"
   },
   {
    "clave": "clement-lenglet",
@@ -923,7 +923,7 @@
     0.5,
     0.42
    ],
-   "rareza": "común"
+   "rareza": "rara"
   },
   {
    "clave": "samir-nasri",
@@ -947,7 +947,7 @@
     0.5,
     0.42
    ],
-   "rareza": "común"
+   "rareza": "rara"
   },
   {
    "clave": "ganso",
@@ -1187,7 +1187,7 @@
     0.5,
     0.42
    ],
-   "rareza": "rara"
+   "rareza": "muy rara"
   },
   {
    "clave": "youssef-en-nesyri",
@@ -1199,7 +1199,7 @@
     0.5,
     0.42
    ],
-   "rareza": "rara"
+   "rareza": "muy rara"
   },
   {
    "clave": "lucas-ocampos",
@@ -1211,7 +1211,7 @@
     0.5,
     0.42
    ],
-   "rareza": "rara"
+   "rareza": "muy rara"
   },
   {
    "clave": "diego-carlos",
@@ -1223,7 +1223,7 @@
     0.5,
     0.42
    ],
-   "rareza": "rara"
+   "rareza": "muy rara"
   },
   {
    "clave": "yassine-bounou",
@@ -1235,7 +1235,7 @@
     0.5,
     0.42
    ],
-   "rareza": "rara"
+   "rareza": "muy rara"
   },
   {
    "clave": "joan-jordan",
@@ -1247,7 +1247,7 @@
     0.5,
     0.42
    ],
-   "rareza": "común"
+   "rareza": "rara"
   },
   {
    "clave": "suso",
@@ -1259,7 +1259,7 @@
     0.5,
     0.42
    ],
-   "rareza": "común"
+   "rareza": "rara"
   },
   {
    "clave": "luuk-de-jong",
@@ -1271,7 +1271,7 @@
     0.5,
     0.42
    ],
-   "rareza": "rara"
+   "rareza": "muy rara"
   },
   {
    "clave": "sergio-reguilon",
@@ -1295,7 +1295,7 @@
     0.5,
     0.42
    ],
-   "rareza": "común"
+   "rareza": "rara"
   },
   {
    "clave": "juanlu-sanchez",
@@ -1307,7 +1307,7 @@
     0.5,
     0.42
    ],
-   "rareza": "común"
+   "rareza": "rara"
   },
   {
    "clave": "oliver-torres",
@@ -1427,7 +1427,7 @@
     0.5,
     0.42
    ],
-   "rareza": "común"
+   "rareza": "rara"
   },
   {
    "clave": "gonzalo-montiel",
@@ -1439,7 +1439,7 @@
     0.5,
     0.42
    ],
-   "rareza": "rara"
+   "rareza": "muy rara"
   },
   {
    "clave": "rafa-mir",
@@ -1451,7 +1451,7 @@
     0.5,
     0.42
    ],
-   "rareza": "común"
+   "rareza": "rara"
   },
   {
    "clave": "jesus-corona",
@@ -1463,7 +1463,7 @@
     0.5,
     0.42
    ],
-   "rareza": "común"
+   "rareza": "rara"
   },
   {
    "clave": "kike-salas",
@@ -1475,7 +1475,7 @@
     0.5,
     0.42
    ],
-   "rareza": "común"
+   "rareza": "rara"
   },
   {
    "clave": "jose-angel-carmona",
@@ -1487,7 +1487,7 @@
     0.5,
     0.42
    ],
-   "rareza": "común"
+   "rareza": "rara"
   },
   {
    "clave": "anthony-martial",
@@ -1655,7 +1655,7 @@
     0.5,
     0.42
    ],
-   "rareza": "común"
+   "rareza": "rara"
   },
   {
    "clave": "lucien-agoume",
@@ -2135,7 +2135,7 @@
     0.58,
     0.5
    ],
-   "rareza": "rara"
+   "rareza": "muy rara"
   },
   {
    "clave": "jose-antonio-reyes-joven",
@@ -2147,7 +2147,7 @@
     0.6,
     0.45
    ],
-   "rareza": "rara"
+   "rareza": "muy rara"
   },
   {
    "clave": "rony-lopes",

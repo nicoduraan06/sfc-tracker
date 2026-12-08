@@ -1,5 +1,5 @@
 {
- "nota": "Cartas de momento (épica, legendaria, mítica). Textos en borrador para que los corrija el usuario. 'duda' marca lo que hay que comprobar.",
+ "nota": "Cartas de momento (épica, legendaria, mítica).",
  "cartas": [
   {
    "clave": "maradona-d10s",
@@ -9,7 +9,7 @@
    "foco": 0.35,
    "titulo": "D10S en Nervión",
    "sub": "Liga 1992/93 · Sevilla 2-0 Real Madrid",
-   "texto": "Renunció a sus vacaciones, se encerró ocho días en Sierra Nevada y bajó ocho kilos para un solo partido. Ante el Real Madrid se vio a un Diego eléctrico que reventó a los blancos en el 2-0."
+   "texto": "Diego renunció a sus vacaciones y se encerró ocho días en Sierra Nevada para bajar ocho kilos por un solo partido. Ante el Real Madrid apareció un Maradona eléctrico que destrozó a los blancos en el 2-0."
   },
   {
    "clave": "puerta-schalke",
@@ -19,7 +19,7 @@
    "foco": 0.3,
    "titulo": "La volea de Puerta",
    "sub": "Semifinal UEFA · Sevilla 1-0 Schalke",
-   "texto": "En la prórroga de la semifinal, Antonio Puerta enganchó una volea de zurda que metió al Sevilla en su primera final europea. Un gol eterno de un sevillista eterno."
+   "texto": "Prórroga de la semifinal y empate a cero. Antonio Puerta enganchó una volea de zurda imposible que metió al Sevilla en la primera final europea de su historia. El gol eterno de un sevillista eterno."
   },
   {
    "clave": "palop-shakhtar",
@@ -29,7 +29,7 @@
    "foco": 0.4,
    "titulo": "El gol de Palop",
    "sub": "Octavos UEFA · Shakhtar 2-2 Sevilla",
-   "texto": "Minuto 94 en Donetsk y el Sevilla eliminado. Palop subió a rematar un córner y marcó de cabeza. En la prórroga ganó el Sevilla y siguió el camino hacia Glasgow."
+   "texto": "Minuto 94 en Donetsk: el Sevilla estaba eliminado. Palop subió a rematar el último córner y empató de cabeza. En la prórroga el Sevilla remató la eliminatoria y siguió su camino hacia Glasgow."
   },
   {
    "clave": "navas-despedida",
@@ -38,8 +38,8 @@
    "año": "2024",
    "foco": 0.35,
    "titulo": "Gracias, Jesús",
-   "sub": "Despedida en el Sánchez-Pizjuán",
-   "texto": "El jugador con más partidos de la historia del club se despidió de su gente con la mano en el escudo. Más de 700 partidos, dos UEFA, dos Europa League y una vida entera de sevillismo."
+   "sub": "Despedida en el Sánchez-Pizjuán · 30 de diciembre",
+   "texto": "El jugador con más partidos de la historia del club, 705, se despidió de su gente con la mano en el escudo. Ocho títulos: cuatro UEFA y Europa League, dos Copas del Rey, una Supercopa de Europa y una de España."
   },
   {
    "clave": "adriano-glasgow",
@@ -49,7 +49,7 @@
    "foco": 0.4,
    "titulo": "Adriano abre Glasgow",
    "sub": "Final UEFA · Sevilla 2-2 Espanyol (3-1 pen.)",
-   "texto": "En Hampden Park, Adriano abrió el marcador de la final ante el Espanyol. Después vendrían el gol de Kanouté en la prórroga y los tres penaltis parados por Palop."
+   "texto": "En Hampden Park, Adriano abrió el marcador de la final ante el Espanyol. Después llegaron el gol de Kanouté en la prórroga y los tres penaltis que paró Palop para ganar la segunda UEFA seguida."
   },
   {
    "clave": "fabiano-eindhoven",
@@ -59,27 +59,27 @@
    "foco": 0.35,
    "titulo": "O Fabuloso",
    "sub": "Final UEFA · Sevilla 4-0 Middlesbrough",
-   "texto": "Luís Fabiano marcó de cabeza el primer gol de la final de Eindhoven, el que abrió la puerta a la primera Copa de la UEFA de la historia del Sevilla."
+   "texto": "Luís Fabiano abrió de cabeza la final de Eindhoven. Fue el primero de los cuatro goles al Middlesbrough y el que puso en marcha la primera Copa de la UEFA de la historia del Sevilla."
   },
   {
    "clave": "mejor-equipo-2006",
    "foto": "mejor_equipo_del_mundo_2006.jpg",
-   "rareza": "épica",
+   "rareza": "legendaria",
    "año": "2006",
    "foco": 0.4,
    "titulo": "Mejor equipo del mundo",
    "sub": "IFFHS · 2006",
-   "texto": "Copa de la UEFA en Eindhoven y Supercopa de Europa ante el Barcelona en Mónaco. La IFFHS nombró al Sevilla mejor club del mundo de 2006."
+   "texto": "Copa de la UEFA en Eindhoven y Supercopa de Europa ante el Barcelona en Mónaco. Con esos dos títulos, la IFFHS nombró al Sevilla mejor club del mundo de 2006."
   },
   {
    "clave": "mejor-equipo-2007",
    "foto": "Mejor_equipo_del_mundo_2007.jpg",
-   "rareza": "épica",
+   "rareza": "legendaria",
    "año": "2007",
    "foco": 0.4,
    "titulo": "Otra vez los mejores",
    "sub": "IFFHS · 2007",
-   "texto": "Segunda UEFA seguida en Glasgow, Copa del Rey y Supercopa de España. Por segundo año consecutivo, la IFFHS eligió al Sevilla mejor club del mundo."
+   "texto": "Segunda UEFA seguida en Glasgow, Copa del Rey en el Bernabéu y Supercopa de España. Por segundo año consecutivo, la IFFHS eligió al Sevilla mejor club del mundo."
   },
   {
    "clave": "kanoute-copa-2007",
@@ -89,7 +89,7 @@
    "foco": 0.25,
    "titulo": "Kanouté da la Copa",
    "sub": "Final Copa del Rey · Sevilla 1-0 Getafe",
-   "texto": "En el Bernabéu, Freddy Kanouté marcó el único gol de la final ante el Getafe. El Sevilla volvía a ganar la Copa del Rey 59 años después."
+   "texto": "En el Bernabéu, Freddy Kanouté marcó el único gol de la final ante el Getafe. El Sevilla volvía a ganar la Copa del Rey 59 años después de la última."
   },
   {
    "clave": "mbiazo",
@@ -99,7 +99,7 @@
    "foco": 0.4,
    "titulo": "El Mbiazo",
    "sub": "Semifinal Europa League · Valencia 3-1 Sevilla",
-   "texto": "Mestalla, minuto 94 y el Sevilla fuera. Un cabezazo de Mbia en la última jugada metió al equipo en la final de Turín por el valor doble de los goles fuera."
+   "texto": "Mestalla, minuto 94 y el Sevilla eliminado. En la última jugada, Mbia remató de cabeza un balón colgado al área y metió al equipo en la final de Turín por el valor doble de los goles fuera."
   },
   {
    "clave": "reyes-derbi",
@@ -108,8 +108,8 @@
    "año": "2014",
    "foco": 0.3,
    "titulo": "Reyes manda en el derbi",
-   "sub": "Octavos Europa League · Betis 0-2 Sevilla",
-   "texto": "Tras perder 0-2 en Nervión, el Sevilla remontó en el Villamarín. Reyes abrió el camino y el equipo pasó en los penaltis rumbo a su tercera final europea."
+   "sub": "Octavos Europa League · Betis 0-2 Sevilla (global 2-2; 4-3 pen.)",
+   "texto": "En la ida el Betis ganó 0-2 en Nervión. En la vuelta, Reyes abrió la remontada en el Villamarín, Bacca hizo el segundo y el Sevilla pasó en los penaltis camino de Turín."
   },
   {
    "clave": "beto-turin",
@@ -119,7 +119,7 @@
    "foco": 0.45,
    "titulo": "Beto vuela en Turín",
    "sub": "Final Europa League · Sevilla 0-0 Benfica (4-2 pen.)",
-   "texto": "Tras 120 minutos sin goles, la final se decidió desde los once metros. Beto paró los penaltis de Cardozo y Rodrigo y dejó la Copa al alcance del Sevilla."
+   "texto": "Tras 120 minutos sin goles, la final se decidió desde los once metros. Beto adivinó los penaltis de Cardozo y Rodrigo y dejó la Copa al alcance del Sevilla."
   },
   {
    "clave": "gameiro-turin",
@@ -129,7 +129,7 @@
    "foco": 0.4,
    "titulo": "El penalti de Gameiro",
    "sub": "Final Europa League · Sevilla 0-0 Benfica (4-2 pen.)",
-   "texto": "Kevin Gameiro cogió el balón con la Europa League en juego y no falló. Su penalti dio al Sevilla su tercer título europeo."
+   "texto": "Kevin Gameiro cogió el balón con la Europa League en juego y no falló. Su penalti cerró la tanda y dio al Sevilla la tercera UEFA/Europa League de su historia."
   },
   {
    "clave": "rakitic-turin",
@@ -139,7 +139,7 @@
    "foco": 0.35,
    "titulo": "El capitán levanta Turín",
    "sub": "Europa League 2014",
-   "texto": "Ivan Rakitić, capitán y alma del equipo, levantó la Europa League en Turín. Fue su último partido antes de fichar por el Barcelona."
+   "texto": "Ivan Rakitić, capitán y alma del equipo, levantó la Europa League en Turín. Fue su último partido con el Sevilla antes de fichar por el Barcelona."
   },
   {
    "clave": "coke-basilea",
@@ -149,7 +149,7 @@
    "foco": 0.35,
    "titulo": "El doblete de Coke",
    "sub": "Final Europa League · Sevilla 3-1 Liverpool",
-   "texto": "El Liverpool ganaba al descanso. En la segunda parte, Gameiro empató y el capitán Coke marcó dos goles para darle la vuelta a la final de Basilea."
+   "texto": "El Liverpool ganaba 1-0 al descanso. Nada más volver, Gameiro empató y el capitán Coke marcó dos goles en seis minutos para darle la vuelta a la final de Basilea."
   },
   {
    "clave": "emery-tres",
@@ -159,7 +159,7 @@
    "foco": 0.4,
    "titulo": "Tres seguidas",
    "sub": "Turín 2014 · Varsovia 2015 · Basilea 2016",
-   "texto": "Con Unai Emery en el banquillo, el Sevilla ganó tres Europa League consecutivas. Nadie lo había conseguido antes en la historia de la competición."
+   "texto": "Con Unai Emery en el banquillo, el Sevilla ganó tres Europa League seguidas: Turín, Varsovia y Basilea. Ningún equipo lo había conseguido antes en la historia de la competición."
   },
   {
    "clave": "benyedder-old-trafford",
@@ -169,7 +169,7 @@
    "foco": 0.4,
    "titulo": "Noche mágica en Old Trafford",
    "sub": "Octavos Champions · Man. United 1-2 Sevilla",
-   "texto": "Ben Yedder salió del banquillo y marcó dos goles en cuatro minutos en Old Trafford. El Sevilla eliminó al Manchester United y jugó por primera vez en su historia los cuartos de la Champions League."
+   "texto": "Ben Yedder salió desde el banquillo y marcó dos goles en cuatro minutos en Old Trafford. El Sevilla eliminó al Manchester United y volvió a unos cuartos de la Copa de Europa sesenta años después."
   },
   {
    "clave": "lopetegui-colonia",
@@ -179,7 +179,7 @@
    "foco": 0.35,
    "titulo": "Lopetegui, campeón",
    "sub": "Europa League 2020",
-   "texto": "En una temporada marcada por la pandemia y con los estadios vacíos, Julen Lopetegui llevó al Sevilla a ganar su sexta Europa League."
+   "texto": "En una temporada marcada por la pandemia, con los estadios vacíos y el torneo final en Alemania, Julen Lopetegui llevó al Sevilla a ganar su sexta Europa League."
   },
   {
    "clave": "dejong-colonia",
@@ -189,7 +189,7 @@
    "foco": 0.35,
    "titulo": "El poeta del gol",
    "sub": "Final Europa League · Sevilla 3-2 Inter",
-   "texto": "Luuk de Jong marcó dos goles de cabeza en la final de Colonia. Días antes ya había decidido la semifinal ante el Manchester United."
+   "texto": "Luuk de Jong marcó dos goles de cabeza en la final de Colonia ante el Inter. Días antes ya había marcado el gol que eliminó al Manchester United en la semifinal."
   },
   {
    "clave": "diegocarlos-chilena",
@@ -199,7 +199,7 @@
    "foco": 0.4,
    "titulo": "La chilena de Diego Carlos",
    "sub": "Final Europa League · Sevilla 3-2 Inter",
-   "texto": "Llegó a la final señalado por los penaltis cometidos en las rondas anteriores, y en Colonia hizo otro. Pero con 2-2 se lanzó de chilena y el balón, tras tocar en Lukaku, dio al Sevilla su sexta Europa League."
+   "texto": "Llegó a la final señalado por los penaltis que había cometido, y en Colonia hizo otro. Pero con 2-2 se lanzó de chilena y el balón, tras tocar en Lukaku, entró y dio al Sevilla su sexta Europa League."
   },
   {
    "clave": "kounde-colonia",
@@ -209,7 +209,7 @@
    "foco": 0.4,
    "titulo": "Koundé, sobre la línea",
    "sub": "Final Europa League · Sevilla 3-2 Inter",
-   "texto": "Minuto 81 en Colonia, 3-2 y el Inter volcado. Bono ya estaba batido cuando Koundé, con 21 años y en su primera final europea, se metió bajo el larguero y sacó el balón sobre la línea. Una salvada que valió una Copa."
+   "texto": "Minuto 81 en Colonia, 3-2 y el Inter volcado. Con Bono ya batido, Koundé, de 21 años y en su primera final europea, se metió bajo el larguero y sacó el balón sobre la línea. Una salvada que valió una Copa."
   },
   {
    "clave": "ocampos-portero",
@@ -219,7 +219,7 @@
    "foco": 0.4,
    "titulo": "Ocampos, portero",
    "sub": "Liga · Sevilla 1-0 Eibar",
-   "texto": "Marcó el único gol y, con Vaclík lesionado y sin cambios, acabó de portero. En el minuto 100 sacó a quemarropa el remate de Dmitrović, el portero rival, que años después ficharía por el Sevilla."
+   "texto": "Ocampos marcó el único gol. Después Vaclík se lesionó, ya no quedaban cambios y él se puso los guantes. En el minuto 101 paró a bocajarro el remate de Dmitrović, el portero del Eibar, que en 2021 fichó por el Sevilla."
   },
   {
    "clave": "bono-gol",
@@ -229,7 +229,7 @@
    "foco": 0.4,
    "titulo": "Bono, goleador",
    "sub": "Liga · Valladolid 1-1 Sevilla",
-   "texto": "Minuto 94 en Zorrilla y el Sevilla perdía. Bono subió a un córner y, tras varios rechaces, clavó un zurdazo raso desde el punto de penalti. El primer gol de un portero del Sevilla en Primera."
+   "texto": "Minuto 94 en Zorrilla y el Sevilla perdía. Bono subió a rematar un córner y, tras varios rechaces, clavó un zurdazo raso desde el punto de penalti. El primer gol de un portero del Sevilla en Primera."
   },
   {
    "clave": "mendilibar-budapest",
@@ -239,7 +239,7 @@
    "foco": 0.3,
    "titulo": "Mendilibar me lleva a Budapest",
    "sub": "Europa League 2023",
-   "texto": "«Mendilibar me lleva a Budapest», cantaban los Biris. Llegó en marzo con el equipo cerca del descenso y en dos meses cumplió la profecía: séptima Europa League."
+   "texto": "«Mendilibar me lleva a Budapest», cantaban los Biris. Llegó en marzo con el equipo cerca del descenso y en dos meses cumplió la profecía: la séptima Europa League."
   },
   {
    "clave": "montiel-budapest",
@@ -249,7 +249,7 @@
    "foco": 0.4,
    "titulo": "El penalti de Montiel",
    "sub": "Final Europa League · Sevilla 1-1 Roma (4-1 pen.)",
-   "texto": "Como en la final del Mundial, Gonzalo Montiel tiró el penalti decisivo. Se lo pararon, se repitió y no falló la segunda vez. Séptima Europa League."
+   "texto": "Como en la final del Mundial con Argentina, Gonzalo Montiel tiró el penalti decisivo. Se lo pararon, el árbitro mandó repetirlo y la segunda vez no falló. Séptima Europa League."
   },
   {
    "clave": "ramos-regreso",
@@ -259,7 +259,7 @@
    "foco": 0.35,
    "titulo": "Ramos vuelve a casa",
    "sub": "Temporada 2023/24",
-   "texto": "Dieciocho años después de marcharse, Sergio Ramos volvió al club donde se formó. Nervión lo recibió de noche, con el estadio lleno."
+   "texto": "Dieciocho años después de marcharse, Sergio Ramos volvió al club donde se formó. Unos 23.000 sevillistas fueron a recibirlo de noche en su presentación en el Sánchez-Pizjuán."
   },
   {
    "clave": "monchi",
@@ -269,7 +269,7 @@
    "foco": 0.3,
    "titulo": "El León de San Fernando",
    "sub": "Monchi, director deportivo",
-   "texto": "Exportero del club y después director deportivo, Monchi construyó los equipos que ganaron siete títulos europeos. Los jugadores lo mantean como a uno más."
+   "texto": "Primero portero del club y después director deportivo, Monchi construyó los equipos que ganaron las siete UEFA y Europa League. Los jugadores lo mantean como a uno más."
   },
   {
    "clave": "juande",
@@ -279,7 +279,7 @@
    "foco": 0.35,
    "titulo": "La era de Juande",
    "sub": "Juande Ramos · 2005–2007",
-   "texto": "Con Juande Ramos el Sevilla ganó dos UEFA, una Supercopa de Europa, una Copa del Rey y una Supercopa de España. El banquillo más laureado de su tiempo."
+   "texto": "Con Juande Ramos el Sevilla ganó dos UEFA, una Supercopa de Europa, una Copa del Rey y una Supercopa de España. Cinco títulos en dos años: el banquillo más laureado de su tiempo."
   },
   {
    "clave": "navarro-alfaro",
@@ -289,7 +289,7 @@
    "foco": 0.3,
    "titulo": "Navarro y Alfaro",
    "sub": "Los centrales más temidos de la Liga",
-   "texto": "Navarro y Alfaro, este médico de carrera, firmaban entradas quirúrgicas que hacían temblar a cualquier delantero de la Liga. Los rivales los temían y la grada los adoraba."
+   "texto": "Javi Navarro y Pablo Alfaro, médico de carrera, firmaban entradas que hacían temblar a cualquier delantero de la Liga. Los rivales los temían y la grada los adoraba."
   },
   {
    "clave": "cantera",
@@ -299,7 +299,7 @@
    "foco": 0.45,
    "titulo": "Hijos de la cantera",
    "sub": "Ramos, Puerta y Navas",
-   "texto": "Sergio Ramos y Antonio Puerta cogen en brazos a Jesús Navas. Tres chavales de la cantera que crecieron juntos y acabaron cambiando la historia del Sevilla y de la selección.",
+   "texto": "Sergio Ramos y Antonio Puerta llevan en brazos a Jesús Navas. Tres chavales de la cantera que crecieron juntos y acabaron cambiando la historia del Sevilla y de la selección.",
    "foco_x": 1.0
   },
   {
