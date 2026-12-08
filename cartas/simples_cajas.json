@@ -1,0 +1,1442 @@
+{
+ "maradona.jpg": {
+  "cx": 0.3899,
+  "top": 0.0091,
+  "bot": 0.9985,
+  "left": 0.0428,
+  "right": 0.9786,
+  "area": 0.352
+ },
+ "suker.jpg": {
+  "cx": 0.5229,
+  "top": 0.0507,
+  "bot": 0.9332,
+  "left": 0.3223,
+  "right": 0.6768,
+  "area": 0.1228
+ },
+ "simeone.jpg": {
+  "cx": 0.3878,
+  "top": 0.0742,
+  "bot": 0.9806,
+  "left": 0.0889,
+  "right": 0.9192,
+  "area": 0.2931
+ },
+ "zamorano.jpg": {
+  "cx": 0.4263,
+  "top": 0.0,
+  "bot": 0.9984,
+  "left": 0.1996,
+  "right": 0.7526,
+  "area": 0.269
+ },
+ "polster.jpg": {
+  "cx": 0.5055,
+  "top": 0.0029,
+  "bot": 0.999,
+  "left": 0.0,
+  "right": 0.9988,
+  "area": 0.7192
+ },
+ "manolo_jimenez.jpg": {
+  "cx": 0.5261,
+  "top": 0.0292,
+  "bot": 0.9979,
+  "left": 0.2927,
+  "right": 0.8103,
+  "area": 0.2468
+ },
+ "alfaro.jpg": {
+  "cx": 0.4749,
+  "top": 0.0566,
+  "bot": 0.9434,
+  "left": 0.11,
+  "right": 0.9388,
+  "area": 0.2258
+ },
+ "castedo.jpg": {
+  "cx": 0.4725,
+  "top": 0.0784,
+  "bot": 0.9739,
+  "left": 0.0788,
+  "right": 0.7815,
+  "area": 0.235
+ },
+ "javinavarro.jpg": {
+  "cx": 0.3624,
+  "top": 0.0267,
+  "bot": 0.9983,
+  "left": 0.0822,
+  "right": 0.6928,
+  "area": 0.3464
+ },
+ "danialves.jpg": {
+  "cx": 0.4879,
+  "top": 0.0129,
+  "bot": 0.9612,
+  "left": 0.1253,
+  "right": 0.8202,
+  "area": 0.2877
+ },
+ "jesusnavasjoven.jpg": {
+  "cx": 0.6263,
+  "top": 0.0674,
+  "bot": 0.9648,
+  "left": 0.0808,
+  "right": 0.9437,
+  "area": 0.2589
+ },
+ "ramojoven.jpg": {
+  "cx": 0.5095,
+  "top": 0.0,
+  "bot": 0.998,
+  "left": 0.0723,
+  "right": 0.9701,
+  "area": 0.5563
+ },
+ "baptista.jpg": {
+  "cx": 0.3938,
+  "top": 0.0625,
+  "bot": 0.9805,
+  "left": 0.0983,
+  "right": 0.9125,
+  "area": 0.2551
+ },
+ "antoniopuerta.jpg": {
+  "cx": 0.5324,
+  "top": 0.0378,
+  "bot": 0.9986,
+  "left": 0.0956,
+  "right": 0.9557,
+  "area": 0.2394
+ },
+ "aitorocio.jpg": {
+  "cx": 0.4986,
+  "top": 0.0273,
+  "bot": 0.9697,
+  "left": 0.1328,
+  "right": 0.792,
+  "area": 0.2081
+ },
+ "adriano.jpg": {
+  "cx": 0.4784,
+  "top": 0.015,
+  "bot": 0.9975,
+  "left": 0.0091,
+  "right": 0.9364,
+  "area": 0.2802
+ },
+ "renato.jpg": {
+  "cx": 0.5124,
+  "top": 0.1267,
+  "bot": 0.9981,
+  "left": 0.0425,
+  "right": 0.975,
+  "area": 0.3223
+ },
+ "diegocapel.jpg": {
+  "cx": 0.381,
+  "top": 0.0568,
+  "bot": 0.9987,
+  "left": 0.1699,
+  "right": 0.6406,
+  "area": 0.1986
+ },
+ "reyes2.jpg": {
+  "cx": 0.5996,
+  "top": 0.042,
+  "bot": 0.999,
+  "left": 0.0147,
+  "right": 0.9988,
+  "area": 0.4358
+ },
+ "perotti.jpg": {
+  "cx": 0.4785,
+  "top": 0.1084,
+  "bot": 0.999,
+  "left": 0.2511,
+  "right": 0.7854,
+  "area": 0.2947
+ },
+ "cala.jpg": {
+  "cx": 0.524,
+  "top": 0.0732,
+  "bot": 0.999,
+  "left": 0.2491,
+  "right": 0.8456,
+  "area": 0.3503
+ },
+ "cheryshev.jpg": {
+  "cx": 0.5627,
+  "top": 0.083,
+  "bot": 0.9473,
+  "left": 0.2384,
+  "right": 0.9397,
+  "area": 0.3205
+ },
+ "navassegetapa.jpg": {
+  "cx": 0.5811,
+  "top": 0.075,
+  "bot": 0.9182,
+  "left": 0.0922,
+  "right": 0.785,
+  "area": 0.2083
+ },
+ "sergioramossegetapa.jpg": {
+  "cx": 0.5136,
+  "top": 0.044,
+  "bot": 0.998,
+  "left": 0.2625,
+  "right": 0.8725,
+  "area": 0.296
+ },
+ "palop.jpg": {
+  "cx": 0.5934,
+  "top": 0.0322,
+  "bot": 0.9893,
+  "left": 0.0687,
+  "right": 0.9386,
+  "area": 0.3515
+ },
+ "kanoute.jpg": {
+  "cx": 0.4543,
+  "top": 0.049,
+  "bot": 0.9695,
+  "left": 0.1367,
+  "right": 0.6289,
+  "area": 0.1215
+ },
+ "luisfabiano.jpg": {
+  "cx": 0.5072,
+  "top": 0.0352,
+  "bot": 0.999,
+  "left": 0.0058,
+  "right": 0.9985,
+  "area": 0.5881
+ },
+ "maresca.jpg": {
+  "cx": 0.5025,
+  "top": 0.0039,
+  "bot": 0.9981,
+  "left": 0.0672,
+  "right": 0.9483,
+  "area": 0.2486
+ },
+ "escude.jpg": {
+  "cx": 0.4248,
+  "top": 0.0251,
+  "bot": 0.9498,
+  "left": 0.3135,
+  "right": 0.5244,
+  "area": 0.1038
+ },
+ "dragutinovic.jpg": {
+  "cx": 0.4877,
+  "top": 0.21,
+  "bot": 0.8967,
+  "left": 0.1536,
+  "right": 0.6743,
+  "area": 0.1159
+ },
+ "fazio.jpg": {
+  "cx": 0.4848,
+  "top": 0.1035,
+  "bot": 0.999,
+  "left": 0.165,
+  "right": 0.9229,
+  "area": 0.2406
+ },
+ "poulsen.jpg": {
+  "cx": 0.5389,
+  "top": 0.0329,
+  "bot": 0.9937,
+  "left": 0.0,
+  "right": 0.95,
+  "area": 0.2174
+ },
+ "javivaras.jpg": {
+  "cx": 0.3628,
+  "top": 0.0609,
+  "bot": 0.998,
+  "left": 0.1824,
+  "right": 0.5041,
+  "area": 0.1653
+ },
+ "chevanton.jpg": {
+  "cx": 0.53,
+  "top": 0.042,
+  "bot": 0.998,
+  "left": 0.0394,
+  "right": 0.9515,
+  "area": 0.5788
+ },
+ "kerzhakov.jpeg": {
+  "cx": 0.4755,
+  "top": 0.0281,
+  "bot": 0.9981,
+  "left": 0.1538,
+  "right": 0.8,
+  "area": 0.3519
+ },
+ "fernavarro.jpg": {
+  "cx": 0.4767,
+  "top": 0.083,
+  "bot": 0.9512,
+  "left": 0.1123,
+  "right": 0.7989,
+  "area": 0.2777
+ },
+ "romaric.jpg": {
+  "cx": 0.3461,
+  "top": 0.0987,
+  "bot": 0.9979,
+  "left": 0.0758,
+  "right": 0.7273,
+  "area": 0.3647
+ },
+ "negredo.jpg": {
+  "cx": 0.4834,
+  "top": 0.0579,
+  "bot": 0.9987,
+  "left": 0.1465,
+  "right": 0.9629,
+  "area": 0.2915
+ },
+ "zokora.jpg": {
+  "cx": 0.577,
+  "top": 0.0351,
+  "bot": 0.9983,
+  "left": 0.02,
+  "right": 0.98,
+  "area": 0.4752
+ },
+ "medel.jpg": {
+  "cx": 0.4943,
+  "top": 0.1018,
+  "bot": 0.8718,
+  "left": 0.1065,
+  "right": 0.7823,
+  "area": 0.175
+ },
+ "rakiticsegetapa.jpg": {
+  "cx": 0.3524,
+  "top": 0.0654,
+  "bot": 0.999,
+  "left": 0.0,
+  "right": 0.999,
+  "area": 0.3568
+ },
+ "josecampa\u00f1a.jpg": {
+  "cx": 0.4962,
+  "top": 0.0172,
+  "bot": 0.9987,
+  "left": 0.045,
+  "right": 0.93,
+  "area": 0.4484
+ },
+ "coke.jpg": {
+  "cx": 0.4297,
+  "top": 0.0096,
+  "bot": 0.9984,
+  "left": 0.204,
+  "right": 0.8141,
+  "area": 0.2862
+ },
+ "albertomoreno.jpg": {
+  "cx": 0.4099,
+  "top": 0.0119,
+  "bot": 0.997,
+  "left": 0.2047,
+  "right": 0.5973,
+  "area": 0.1748
+ },
+ "trochowski.jpg": {
+  "cx": 0.494,
+  "top": 0.0467,
+  "bot": 0.9982,
+  "left": 0.1384,
+  "right": 0.8758,
+  "area": 0.2095
+ },
+ "beto.jpg": {
+  "cx": 0.612,
+  "top": 0.0129,
+  "bot": 0.9979,
+  "left": 0.384,
+  "right": 0.936,
+  "area": 0.3044
+ },
+ "kondogbia.jpg": {
+  "cx": 0.5705,
+  "top": 0.03,
+  "bot": 0.9643,
+  "left": 0.1526,
+  "right": 0.8144,
+  "area": 0.2649
+ },
+ "gameiro.jpg": {
+  "cx": 0.3997,
+  "top": 0.0383,
+  "bot": 0.9984,
+  "left": 0.1162,
+  "right": 0.7879,
+  "area": 0.2491
+ },
+ "sergiorico.jpg": {
+  "cx": 0.4801,
+  "top": 0.0501,
+  "bot": 0.9984,
+  "left": 0.1152,
+  "right": 0.8727,
+  "area": 0.418
+ },
+ "carlosbacca.jpg": {
+  "cx": 0.6544,
+  "top": 0.0602,
+  "bot": 0.9277,
+  "left": 0.5117,
+  "right": 0.8916,
+  "area": 0.1155
+ },
+ "vitolo.jpg": {
+  "cx": 0.5427,
+  "top": 0.0135,
+  "bot": 0.9973,
+  "left": 0.2894,
+  "right": 0.7561,
+  "area": 0.2484
+ },
+ "iborra.jpg": {
+  "cx": 0.5027,
+  "top": 0.1066,
+  "bot": 0.9986,
+  "left": 0.3203,
+  "right": 0.8086,
+  "area": 0.2618
+ },
+ "carri\u00e7o.jpg": {
+  "cx": 0.6067,
+  "top": 0.0761,
+  "bot": 0.9605,
+  "left": 0.4424,
+  "right": 0.7549,
+  "area": 0.1095
+ },
+ "nicopareja.jpg": {
+  "cx": 0.5161,
+  "top": 0.0841,
+  "bot": 0.9984,
+  "left": 0.0164,
+  "right": 0.9979,
+  "area": 0.5761
+ },
+ "cristoforo.jpg": {
+  "cx": 0.67,
+  "top": 0.16,
+  "bot": 0.96,
+  "left": 0.0234,
+  "right": 0.4375,
+  "area": 0.119
+ },
+ "krychowiak.jpg": {
+  "cx": 0.5169,
+  "top": 0.0194,
+  "bot": 0.9981,
+  "left": 0.2963,
+  "right": 0.7707,
+  "area": 0.1399
+ },
+ "banega.jpg": {
+  "cx": 0.5356,
+  "top": 0.0371,
+  "bot": 0.9697,
+  "left": 0.2217,
+  "right": 0.7314,
+  "area": 0.1887
+ },
+ "aleixvidal.jpg": {
+  "cx": 0.362,
+  "top": 0.0528,
+  "bot": 0.956,
+  "left": 0.1836,
+  "right": 0.626,
+  "area": 0.1504
+ },
+ "tremoulinas.jpg": {
+  "cx": 0.5553,
+  "top": 0.0307,
+  "bot": 0.9986,
+  "left": 0.3174,
+  "right": 0.7314,
+  "area": 0.2215
+ },
+ "davidsoria.jpg": {
+  "cx": 0.5302,
+  "top": 0.2334,
+  "bot": 0.8975,
+  "left": 0.3933,
+  "right": 0.7065,
+  "area": 0.0958
+ },
+ "iagoaspas.jpg": {
+  "cx": 0.4741,
+  "top": 0.0531,
+  "bot": 0.9734,
+  "left": 0.0188,
+  "right": 0.9438,
+  "area": 0.227
+ },
+ "kolo.jpg": {
+  "cx": 0.3843,
+  "top": 0.0955,
+  "bot": 0.9983,
+  "left": 0.251,
+  "right": 0.5586,
+  "area": 0.1019
+ },
+ "denisuarez.jpg": {
+  "cx": 0.6213,
+  "top": 0.0479,
+  "bot": 0.999,
+  "left": 0.4307,
+  "right": 0.833,
+  "area": 0.2446
+ },
+ "deulofeu.jpg": {
+  "cx": 0.6202,
+  "top": 0.0342,
+  "bot": 0.9129,
+  "left": 0.2075,
+  "right": 0.8475,
+  "area": 0.1633
+ },
+ "esxudero.jpg": {
+  "cx": 0.5949,
+  "top": 0.0307,
+  "bot": 0.9004,
+  "left": 0.3047,
+  "right": 0.7451,
+  "area": 0.1234
+ },
+ "nzonzi.jpg": {
+  "cx": 0.4617,
+  "top": 0.0645,
+  "bot": 0.9984,
+  "left": 0.25,
+  "right": 0.5879,
+  "area": 0.137
+ },
+ "konoplyanka.jpg": {
+  "cx": 0.587,
+  "top": 0.0144,
+  "bot": 0.9984,
+  "left": 0.2939,
+  "right": 0.9212,
+  "area": 0.1816
+ },
+ "rami.jpg": {
+  "cx": 0.4545,
+  "top": 0.019,
+  "bot": 0.9985,
+  "left": 0.1846,
+  "right": 0.7324,
+  "area": 0.2999
+ },
+ "krohn-delhi.jpg": {
+  "cx": 0.449,
+  "top": 0.1142,
+  "bot": 0.9253,
+  "left": 0.3008,
+  "right": 0.5801,
+  "area": 0.096
+ },
+ "marianoferreira.jpg": {
+  "cx": 0.6147,
+  "top": 0.2857,
+  "bot": 0.9988,
+  "left": 0.3037,
+  "right": 0.9385,
+  "area": 0.2242
+ },
+ "immobile.jpg": {
+  "cx": 0.5082,
+  "top": 0.0431,
+  "bot": 0.9983,
+  "left": 0.3135,
+  "right": 0.7637,
+  "area": 0.1763
+ },
+ "fernandollorente.jpg": {
+  "cx": 0.4022,
+  "top": 0.0447,
+  "bot": 0.9985,
+  "left": 0.1191,
+  "right": 0.7295,
+  "area": 0.2936
+ },
+ "sarabia.jpg": {
+  "cx": 0.4236,
+  "top": 0.0625,
+  "bot": 0.9977,
+  "left": 0.1628,
+  "right": 0.6367,
+  "area": 0.2426
+ },
+ "wissambenyedder.jpg": {
+  "cx": 0.4281,
+  "top": 0.018,
+  "bot": 0.9982,
+  "left": 0.198,
+  "right": 0.7485,
+  "area": 0.29
+ },
+ "francoelmudovazquez.jpg": {
+  "cx": 0.5064,
+  "top": 0.1009,
+  "bot": 0.9989,
+  "left": 0.0889,
+  "right": 0.9403,
+  "area": 0.4047
+ },
+ "lenglet.jpg": {
+  "cx": 0.4841,
+  "top": 0.0337,
+  "bot": 0.9455,
+  "left": 0.1826,
+  "right": 0.7559,
+  "area": 0.1904
+ },
+ "correa.jpg": {
+  "cx": 0.5231,
+  "top": 0.0809,
+  "bot": 0.9985,
+  "left": 0.2148,
+  "right": 0.8252,
+  "area": 0.1849
+ },
+ "nasri.jpg": {
+  "cx": 0.4786,
+  "top": 0.0215,
+  "bot": 0.9769,
+  "left": 0.2475,
+  "right": 0.74,
+  "area": 0.2309
+ },
+ "mercado.jpg": {
+  "cx": 0.488,
+  "top": 0.0557,
+  "bot": 0.9982,
+  "left": 0.1808,
+  "right": 0.7283,
+  "area": 0.2762
+ },
+ "ganso.jpg": {
+  "cx": 0.6481,
+  "top": 0.217,
+  "bot": 0.9984,
+  "left": 0.5039,
+  "right": 0.918,
+  "area": 0.1215
+ },
+ "vietto.jpg": {
+  "cx": 0.3881,
+  "top": 0.11,
+  "bot": 0.9986,
+  "left": 0.2148,
+  "right": 0.5361,
+  "area": 0.1658
+ },
+ "jovetic.jpg": {
+  "cx": 0.5036,
+  "top": 0.0602,
+  "bot": 0.9986,
+  "left": 0.1016,
+  "right": 0.873,
+  "area": 0.2519
+ },
+ "kjaer.jpg": {
+  "cx": 0.6143,
+  "top": 0.082,
+  "bot": 0.9283,
+  "left": 0.3076,
+  "right": 0.8945,
+  "area": 0.184
+ },
+ "nolito.jpg": {
+  "cx": 0.2884,
+  "top": 0.1889,
+  "bot": 0.9224,
+  "left": 0.1328,
+  "right": 0.3906,
+  "area": 0.0628
+ },
+ "muriel.jpg": {
+  "cx": 0.5297,
+  "top": 0.0613,
+  "bot": 0.9987,
+  "left": 0.2666,
+  "right": 0.8545,
+  "area": 0.3036
+ },
+ "arana.jpg": {
+  "cx": 0.5361,
+  "top": 0.0976,
+  "bot": 0.9986,
+  "left": 0.3574,
+  "right": 0.752,
+  "area": 0.2183
+ },
+ "roquemesa.jpg": {
+  "cx": 0.4995,
+  "top": 0.0094,
+  "bot": 0.9981,
+  "left": 0.2225,
+  "right": 0.7088,
+  "area": 0.2842
+ },
+ "pizarro.jpg": {
+  "cx": 0.4623,
+  "top": 0.0208,
+  "bot": 0.9983,
+  "left": 0.1924,
+  "right": 0.5449,
+  "area": 0.1097
+ },
+ "layun.jpg": {
+  "cx": 0.4395,
+  "top": 0.0137,
+  "bot": 0.9983,
+  "left": 0.1934,
+  "right": 0.6318,
+  "area": 0.1582
+ },
+ "sandro.jpg": {
+  "cx": 0.3934,
+  "top": 0.0278,
+  "bot": 0.9546,
+  "left": 0.0361,
+  "right": 0.6787,
+  "area": 0.2342
+ },
+ "munir.jpg": {
+  "cx": 0.5955,
+  "top": 0.0431,
+  "bot": 0.9982,
+  "left": 0.097,
+  "right": 0.8263,
+  "area": 0.2425
+ },
+ "vaclik.jpg": {
+  "cx": 0.5727,
+  "top": 0.1113,
+  "bot": 0.9985,
+  "left": 0.4414,
+  "right": 0.7832,
+  "area": 0.154
+ },
+ "bryangil.jpg": {
+  "cx": 0.5213,
+  "top": 0.0205,
+  "bot": 0.9619,
+  "left": 0.251,
+  "right": 0.792,
+  "area": 0.0982
+ },
+ "sergigomez.jpg": {
+  "cx": 0.3762,
+  "top": 0.035,
+  "bot": 0.9817,
+  "left": 0.2822,
+  "right": 0.5869,
+  "area": 0.1181
+ },
+ "gnagon.jpg": {
+  "cx": 0.4276,
+  "top": 0.0272,
+  "bot": 0.9982,
+  "left": 0.25,
+  "right": 0.6268,
+  "area": 0.2081
+ },
+ "andresilva.jpg": {
+  "cx": 0.5391,
+  "top": 0.0625,
+  "bot": 0.9987,
+  "left": 0.3301,
+  "right": 0.79,
+  "area": 0.2721
+ },
+ "quincypromes.jpg": {
+  "cx": 0.4873,
+  "top": 0.0197,
+  "bot": 0.9982,
+  "left": 0.2273,
+  "right": 0.6172,
+  "area": 0.2162
+ },
+ "fernando.jpg": {
+  "cx": 0.5508,
+  "top": 0.022,
+  "bot": 0.9765,
+  "left": 0.2646,
+  "right": 0.7031,
+  "area": 0.1324
+ },
+ "kounde.jpg": {
+  "cx": 0.5036,
+  "top": 0.0036,
+  "bot": 0.9982,
+  "left": 0.299,
+  "right": 0.7657,
+  "area": 0.27
+ },
+ "en-nesyri.jpg": {
+  "cx": 0.4399,
+  "top": 0.0894,
+  "bot": 0.9487,
+  "left": 0.3174,
+  "right": 0.7139,
+  "area": 0.1013
+ },
+ "ocampos.jpg": {
+  "cx": 0.2802,
+  "top": 0.0791,
+  "bot": 0.791,
+  "left": 0.0586,
+  "right": 0.95,
+  "area": 0.183
+ },
+ "diegocarlos.jpg": {
+  "cx": 0.5295,
+  "top": 0.0615,
+  "bot": 0.999,
+  "left": 0.2091,
+  "right": 0.8037,
+  "area": 0.3742
+ },
+ "bono.jpg": {
+  "cx": 0.4956,
+  "top": 0.0264,
+  "bot": 0.999,
+  "left": 0.2598,
+  "right": 0.75,
+  "area": 0.2148
+ },
+ "jordan.jpg": {
+  "cx": 0.4509,
+  "top": 0.041,
+  "bot": 0.9985,
+  "left": 0.2275,
+  "right": 0.7383,
+  "area": 0.2149
+ },
+ "suso.jpg": {
+  "cx": 0.4053,
+  "top": 0.0426,
+  "bot": 0.9848,
+  "left": 0.1387,
+  "right": 0.6035,
+  "area": 0.1158
+ },
+ "luukdejong.jpg": {
+  "cx": 0.4968,
+  "top": 0.0188,
+  "bot": 0.9953,
+  "left": 0.2061,
+  "right": 0.5977,
+  "area": 0.117
+ },
+ "reguilon.jpg": {
+  "cx": 0.4288,
+  "top": 0.0215,
+  "bot": 0.9982,
+  "left": 0.1566,
+  "right": 0.7081,
+  "area": 0.1982
+ },
+ "gudelj.jpg": {
+  "cx": 0.5692,
+  "top": 0.0781,
+  "bot": 0.9986,
+  "left": 0.1201,
+  "right": 0.999,
+  "area": 0.5185
+ },
+ "juanlusanchez.jpg": {
+  "cx": 0.421,
+  "top": 0.022,
+  "bot": 0.9488,
+  "left": 0.165,
+  "right": 0.6055,
+  "area": 0.1312
+ },
+ "olivertorres.jpg": {
+  "cx": 0.4402,
+  "top": 0.0573,
+  "bot": 0.9987,
+  "left": 0.04,
+  "right": 0.8115,
+  "area": 0.2446
+ },
+ "chicharito.jpg": {
+  "cx": 0.5288,
+  "top": 0.1085,
+  "bot": 0.9985,
+  "left": 0.1123,
+  "right": 0.9492,
+  "area": 0.1895
+ },
+ "dabbur.jpg": {
+  "cx": 0.3273,
+  "top": 0.022,
+  "bot": 0.9985,
+  "left": 0.0,
+  "right": 0.6006,
+  "area": 0.2608
+ },
+ "acu\u00f1a.jpg": {
+  "cx": 0.6506,
+  "top": 0.0104,
+  "bot": 0.9983,
+  "left": 0.1729,
+  "right": 0.9902,
+  "area": 0.2632
+ },
+ "papugomez.jpg": {
+  "cx": 0.4434,
+  "top": 0.0,
+  "bot": 0.9707,
+  "left": 0.252,
+  "right": 0.707,
+  "area": 0.1732
+ },
+ "rekik.kjpg.webp": {
+  "cx": 0.4039,
+  "top": 0.06,
+  "bot": 0.9092,
+  "left": 0.1484,
+  "right": 0.6367,
+  "area": 0.1239
+ },
+ "idrssi.jpg": {
+  "cx": 0.6807,
+  "top": 0.0365,
+  "bot": 0.9954,
+  "left": 0.5166,
+  "right": 0.8262,
+  "area": 0.1121
+ },
+ "carlitosalvarez.jpg": {
+  "cx": 0.3204,
+  "top": 0.0295,
+  "bot": 0.9983,
+  "left": 0.165,
+  "right": 0.5039,
+  "area": 0.2081
+ },
+ "oscarrodriguez.jpg": {
+  "cx": 0.4484,
+  "top": 0.0374,
+  "bot": 0.9984,
+  "left": 0.3193,
+  "right": 0.5674,
+  "area": 0.1128
+ },
+ "eriklamela.jpg": {
+  "cx": 0.3891,
+  "top": 0.019,
+  "bot": 0.9985,
+  "left": 0.2119,
+  "right": 0.5449,
+  "area": 0.2456
+ },
+ "gonzalomontiel.jpg": {
+  "cx": 0.5128,
+  "top": 0.0508,
+  "bot": 0.9385,
+  "left": 0.1144,
+  "right": 0.8152,
+  "area": 0.2305
+ },
+ "rafamir.jpg": {
+  "cx": 0.4628,
+  "top": 0.1018,
+  "bot": 0.9982,
+  "left": 0.3091,
+  "right": 0.6109,
+  "area": 0.151
+ },
+ "tecatitocorona.jpg": {
+  "cx": 0.4908,
+  "top": 0.0608,
+  "bot": 0.9983,
+  "left": 0.3359,
+  "right": 0.6309,
+  "area": 0.1927
+ },
+ "kike salas.jpg": {
+  "cx": 0.5565,
+  "top": 0.0955,
+  "bot": 0.9983,
+  "left": 0.4521,
+  "right": 0.7539,
+  "area": 0.0863
+ },
+ "joseangelcarmona.jpg": {
+  "cx": 0.5249,
+  "top": 0.0625,
+  "bot": 0.9497,
+  "left": 0.3174,
+  "right": 0.6787,
+  "area": 0.1097
+ },
+ "martial.jpg": {
+  "cx": 0.493,
+  "top": 0.0208,
+  "bot": 0.9983,
+  "left": 0.0293,
+  "right": 0.9463,
+  "area": 0.226
+ },
+ "albertoflores.jpg": {
+  "cx": 0.5068,
+  "top": 0.0781,
+  "bot": 0.9983,
+  "left": 0.1973,
+  "right": 0.8291,
+  "area": 0.1968
+ },
+ "dmitrovic.jpg": {
+  "cx": 0.4514,
+  "top": 0.1435,
+  "bot": 0.9004,
+  "left": 0.29,
+  "right": 0.5967,
+  "area": 0.1282
+ },
+ "agustinsson.jpg": {
+  "cx": 0.5067,
+  "top": 0.0486,
+  "bot": 0.9931,
+  "left": 0.293,
+  "right": 0.6924,
+  "area": 0.1241
+ },
+ "delaney.jpg": {
+  "cx": 0.5713,
+  "top": 0.0293,
+  "bot": 0.9707,
+  "left": 0.3574,
+  "right": 0.8164,
+  "area": 0.1033
+ },
+ "loicbade.jpg": {
+  "cx": 0.4484,
+  "top": 0.0156,
+  "bot": 0.9983,
+  "left": 0.1709,
+  "right": 0.6738,
+  "area": 0.2665
+ },
+ "marcao.jpg": {
+  "cx": 0.5001,
+  "top": 0.0542,
+  "bot": 0.9239,
+  "left": 0.2783,
+  "right": 0.8516,
+  "area": 0.1029
+ },
+ "janujaz.jpg": {
+  "cx": 0.5557,
+  "top": 0.0017,
+  "bot": 0.9983,
+  "left": 0.4434,
+  "right": 0.6572,
+  "area": 0.0968
+ },
+ "nianzou.jpg": {
+  "cx": 0.5377,
+  "top": 0.0677,
+  "bot": 0.9983,
+  "left": 0.3604,
+  "right": 0.6631,
+  "area": 0.1653
+ },
+ "alextelles.jpg": {
+  "cx": 0.6617,
+  "top": 0.1127,
+  "bot": 0.9985,
+  "left": 0.375,
+  "right": 0.999,
+  "area": 0.3321
+ },
+ "papeguye.jpg": {
+  "cx": 0.5112,
+  "top": 0.0393,
+  "bot": 0.9982,
+  "left": 0.004,
+  "right": 0.993,
+  "area": 0.2483
+ },
+ "kasperdolberg.jpg": {
+  "cx": 0.4329,
+  "top": 0.0703,
+  "bot": 0.9985,
+  "left": 0.3164,
+  "right": 0.584,
+  "area": 0.1456
+ },
+ "manubueno.jpg": {
+  "cx": 0.5012,
+  "top": 0.0205,
+  "bot": 0.9985,
+  "left": 0.3594,
+  "right": 0.6641,
+  "area": 0.1814
+ },
+ "isaacromero.jpg": {
+  "cx": 0.5249,
+  "top": 0.0322,
+  "bot": 0.9985,
+  "left": 0.1729,
+  "right": 0.8486,
+  "area": 0.2246
+ },
+ "lucienagoume.jpg": {
+  "cx": 0.5778,
+  "top": 0.2178,
+  "bot": 0.8564,
+  "left": 0.1493,
+  "right": 0.7848,
+  "area": 0.1236
+ },
+ "djbrilsow.jpg": {
+  "cx": 0.4939,
+  "top": 0.0417,
+  "bot": 0.9983,
+  "left": 0.332,
+  "right": 0.6934,
+  "area": 0.1833
+ },
+ "nyland.jpg": {
+  "cx": 0.4704,
+  "top": 0.0088,
+  "bot": 0.9985,
+  "left": 0.2051,
+  "right": 0.9316,
+  "area": 0.2496
+ },
+ "pedrosa.jpg": {
+  "cx": 0.492,
+  "top": 0.1429,
+  "bot": 0.9985,
+  "left": 0.2988,
+  "right": 0.752,
+  "area": 0.1813
+ },
+ "marianodiaz.jpg": {
+  "cx": 0.4464,
+  "top": 0.0872,
+  "bot": 0.9284,
+  "left": 0.2471,
+  "right": 0.5762,
+  "area": 0.1181
+ },
+ "dodilukebakio.jpg": {
+  "cx": 0.5112,
+  "top": 0.0395,
+  "bot": 0.9985,
+  "left": 0.1982,
+  "right": 0.8652,
+  "area": 0.2854
+ },
+ "idumbo.jpg": {
+  "cx": 0.4268,
+  "top": 0.0127,
+  "bot": 0.9346,
+  "left": 0.2012,
+  "right": 0.978,
+  "area": 0.2376
+ },
+ "gattoni.jpg": {
+  "cx": 0.4886,
+  "top": 0.1146,
+  "bot": 0.9983,
+  "left": 0.1123,
+  "right": 0.6191,
+  "area": 0.1712
+ },
+ "oso.jpg": {
+  "cx": 0.5208,
+  "top": 0.0918,
+  "bot": 0.9102,
+  "left": 0.2735,
+  "right": 0.8376,
+  "area": 0.1624
+ },
+ "hannibal Mejbri.jpg": {
+  "cx": 0.33,
+  "top": 0.07,
+  "bot": 0.88,
+  "left": 0.5605,
+  "right": 0.999,
+  "area": 0.1206
+ },
+ "ejuke.jpg": {
+  "cx": 0.5264,
+  "top": 0.0635,
+  "bot": 0.999,
+  "left": 0.2711,
+  "right": 0.79,
+  "area": 0.3158
+ },
+ "peque.jpg": {
+  "cx": 0.554,
+  "top": 0.0,
+  "bot": 0.9985,
+  "left": 0.2207,
+  "right": 0.8818,
+  "area": 0.1422
+ },
+ "rubenvargas.jpg": {
+  "cx": 0.5243,
+  "top": 0.1338,
+  "bot": 0.8838,
+  "left": 0.1293,
+  "right": 0.9988,
+  "area": 0.2025
+ },
+ "akoradams.jpg": {
+  "cx": 0.5095,
+  "top": 0.0608,
+  "bot": 0.9983,
+  "left": 0.3252,
+  "right": 0.6689,
+  "area": 0.203
+ },
+ "sambilokonga.jpg": {
+  "cx": 0.5142,
+  "top": 0.0494,
+  "bot": 0.9479,
+  "left": 0.2539,
+  "right": 0.7832,
+  "area": 0.1943
+ },
+ "valentinbarco.jpg": {
+  "cx": 0.4664,
+  "top": 0.1449,
+  "bot": 0.9092,
+  "left": 0.335,
+  "right": 0.7324,
+  "area": 0.1072
+ },
+ "iheanacho.jpg": {
+  "cx": 0.4014,
+  "top": 0.0582,
+  "bot": 0.9984,
+  "left": 0.1131,
+  "right": 0.7717,
+  "area": 0.246
+ },
+ "andres castrin.jpg": {
+  "cx": 0.4581,
+  "top": 0.026,
+  "bot": 0.9601,
+  "left": 0.2119,
+  "right": 0.626,
+  "area": 0.1546
+ },
+ "fabio cardoso.jpg": {
+  "cx": 0.5253,
+  "top": 0.0102,
+  "bot": 0.9985,
+  "left": 0.3887,
+  "right": 0.6797,
+  "area": 0.1426
+ },
+ "suazo.jpg": {
+  "cx": 0.4424,
+  "top": 0.1064,
+  "bot": 0.8711,
+  "left": 0.2466,
+  "right": 0.6984,
+  "area": 0.1476
+ },
+ "odyvlachodimos.jpg": {
+  "cx": 0.5383,
+  "top": 0.0684,
+  "bot": 0.9639,
+  "left": 0.2357,
+  "right": 0.7241,
+  "area": 0.1651
+ },
+ "alexissanchez.jpg": {
+  "cx": 0.521,
+  "top": 0.2094,
+  "bot": 0.9985,
+  "left": 0.332,
+  "right": 0.7139,
+  "area": 0.112
+ },
+ "azpilicueta.jpg": {
+  "cx": 0.458,
+  "top": 0.1045,
+  "bot": 0.9209,
+  "left": 0.0673,
+  "right": 0.7921,
+  "area": 0.1828
+ },
+ "batistamendy.jpg": {
+  "cx": 0.363,
+  "top": 0.0573,
+  "bot": 0.9531,
+  "left": 0.0234,
+  "right": 0.5459,
+  "area": 0.1602
+ },
+ "nealmaupay.jpg": {
+  "cx": 0.4899,
+  "top": 0.042,
+  "bot": 0.999,
+  "left": 0.1341,
+  "right": 0.7174,
+  "area": 0.3676
+ },
+ "miguelsierra.jpg": {
+  "cx": 0.5542,
+  "top": 0.0433,
+  "bot": 0.9309,
+  "left": 0.189,
+  "right": 0.8055,
+  "area": 0.1954
+ },
+ "alfon gonzalez.jpg": {
+  "cx": 0.4988,
+  "top": 0.082,
+  "bot": 0.8955,
+  "left": 0.3086,
+  "right": 0.763,
+  "area": 0.1927
+ },
+ "sangante.jpg": {
+  "cx": 0.5035,
+  "top": 0.0801,
+  "bot": 0.9639,
+  "left": 0.2802,
+  "right": 0.6796,
+  "area": 0.1895
+ },
+ "frangonzalez.jpg": {
+  "cx": 0.5413,
+  "top": 0.2061,
+  "bot": 0.8262,
+  "left": 0.3464,
+  "right": 0.7044,
+  "area": 0.1028
+ },
+ "felixcorreia.jpg": {
+  "cx": 0.4265,
+  "top": 0.1698,
+  "bot": 0.8902,
+  "left": 0.0,
+  "right": 0.7168,
+  "area": 0.1913
+ },
+ "kochorasvili.jpg": {
+  "cx": 0.4636,
+  "top": 0.3604,
+  "bot": 0.7793,
+  "left": 0.2812,
+  "right": 0.6341,
+  "area": 0.0506
+ },
+ "jonguridi.jpg": {
+  "cx": 0.4951,
+  "top": 0.0833,
+  "bot": 0.9288,
+  "left": 0.3145,
+  "right": 0.7148,
+  "area": 0.096
+ },
+ "juaniglesias.jpg": {
+  "cx": 0.5544,
+  "top": 0.1493,
+  "bot": 0.9983,
+  "left": 0.4336,
+  "right": 0.7051,
+  "area": 0.1276
+ },
+ "julio diaz.jpg": {
+  "cx": 0.5151,
+  "top": 0.1289,
+  "bot": 0.7969,
+  "left": 0.2552,
+  "right": 0.7344,
+  "area": 0.1401
+ },
+ "stassin.jpg": {
+  "cx": 0.5786,
+  "top": 0.1904,
+  "bot": 0.8711,
+  "left": 0.1328,
+  "right": 0.9557,
+  "area": 0.1185
+ },
+ "nicoguillen.jpg": {
+  "cx": 0.5568,
+  "top": 0.0059,
+  "bot": 0.9229,
+  "left": 0.3073,
+  "right": 0.9049,
+  "area": 0.2179
+ },
+ "robbie ure.jpg": {
+  "cx": 0.4591,
+  "top": 0.21,
+  "bot": 0.999,
+  "left": 0.1399,
+  "right": 0.8174,
+  "area": 0.3187
+ },
+ "fofana.jpg": {
+  "cx": 0.5014,
+  "top": 0.1611,
+  "bot": 0.999,
+  "left": 0.2842,
+  "right": 0.8809,
+  "area": 0.2577
+ },
+ "saviola.jpg": {
+  "cx": 0.4762,
+  "top": 0.0115,
+  "bot": 0.9987,
+  "left": 0.124,
+  "right": 0.8867,
+  "area": 0.2688
+ },
+ "rakiticjoven.jpg": {
+  "cx": 0.5162,
+  "top": 0.0847,
+  "bot": 0.9983,
+  "left": 0.3926,
+  "right": 0.7227,
+  "area": 0.0886
+ },
+ "reyesjoven.jpg": {
+  "cx": 0.5313,
+  "top": 0.0,
+  "bot": 0.9985,
+  "left": 0.2275,
+  "right": 0.8203,
+  "area": 0.201
+ },
+ "ronylopes.jpg": {
+  "cx": 0.4763,
+  "top": 0.0161,
+  "bot": 0.9985,
+  "left": 0.2207,
+  "right": 0.7939,
+  "area": 0.3043
+ }
+}
