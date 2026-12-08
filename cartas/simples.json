@@ -267,6 +267,1733 @@
     "licencia": "CC BY-SA 3.0"
    },
    "zoom": 1.3
+  },
+  {
+   "clave": "jesus-navas-eterno",
+   "foto": "navassegetapa.jpg",
+   "jugador": "Jesús Navas",
+   "linea": "Lateral derecho · 2017–2024",
+   "dorsal": 16,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "sergio-ramos-vuelta",
+   "foto": "sergioramossegetapa.jpg",
+   "jugador": "Sergio Ramos",
+   "linea": "Central · 2023/24",
+   "dorsal": 4,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "andres-palop",
+   "foto": "palop.jpg",
+   "jugador": "Andrés Palop",
+   "linea": "Portero · 2005–2013",
+   "dorsal": 1,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "frederic-kanoute",
+   "foto": "kanoute.jpg",
+   "jugador": "Frédéric Kanouté",
+   "linea": "Delantero centro · 2005–2012",
+   "dorsal": 12,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "luis-fabiano",
+   "foto": "luisfabiano.jpg",
+   "jugador": "Luís Fabiano",
+   "linea": "Delantero centro · 2005–2011",
+   "dorsal": 10,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "enzo-maresca",
+   "foto": "maresca.jpg",
+   "jugador": "Enzo Maresca",
+   "linea": "Centrocampista · 2005–2009",
+   "dorsal": 25,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "julien-escude",
+   "foto": "escude.jpg",
+   "jugador": "Julien Escudé",
+   "linea": "Central · 2005–2012",
+   "dorsal": 14,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "ivica-dragutinovic",
+   "foto": "dragutinovic.jpg",
+   "jugador": "Ivica Dragutinovic",
+   "linea": "Central · 2005–2011",
+   "dorsal": 3,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "federico-fazio",
+   "foto": "fazio.jpg",
+   "jugador": "Federico Fazio",
+   "linea": "Central · 2006–2016",
+   "dorsal": 2,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "christian-poulsen",
+   "foto": "poulsen.jpg",
+   "jugador": "Christian Poulsen",
+   "linea": "Mediocentro · 2006–2008",
+   "dorsal": 8,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "javi-varas",
+   "foto": "javivaras.jpg",
+   "jugador": "Javi Varas",
+   "linea": "Portero · 2006/07 y 2008–2012 y 2013/14",
+   "dorsal": 13,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "javier-chevanton",
+   "foto": "chevanton.jpg",
+   "jugador": "Javier Chevantón",
+   "linea": "Delantero centro · 2006–2010",
+   "dorsal": 19,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "aleksandr-kerzhakov",
+   "foto": "kerzhakov.jpeg",
+   "jugador": "Aleksandr Kerzhakov",
+   "linea": "Delantero centro · 2006–2008",
+   "dorsal": 9,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "fernando-navarro",
+   "foto": "fernavarro.jpg",
+   "jugador": "Fernando Navarro",
+   "linea": "Lateral izquierdo · 2008–2015",
+   "dorsal": 3,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "romaric",
+   "foto": "romaric.jpg",
+   "jugador": "Romaric",
+   "linea": "Mediocentro · 2008–2011",
+   "dorsal": 22,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "alvaro-negredo",
+   "foto": "negredo.jpg",
+   "jugador": "Álvaro Negredo",
+   "linea": "Delantero centro · 2009–2013",
+   "dorsal": 9,
+   "foco": [
+    0.3,
+    0.45
+   ]
+  },
+  {
+   "clave": "didier-zokora",
+   "foto": "zokora.jpg",
+   "jugador": "Didier Zokora",
+   "linea": "Mediocentro · 2009–2011",
+   "dorsal": 8,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "gary-medel",
+   "foto": "medel.jpg",
+   "jugador": "Gary Medel",
+   "linea": "Mediocentro · 2010–2013",
+   "dorsal": 8,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "ivan-rakitic-vuelta",
+   "foto": "rakiticsegetapa.jpg",
+   "jugador": "Ivan Rakitić",
+   "linea": "Centrocampista · 2020–2024",
+   "dorsal": 10,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "jose-campana",
+   "foto": "josecampaña.jpg",
+   "jugador": "José Campaña",
+   "linea": "Centrocampista · 2010–2013",
+   "dorsal": 32,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "coke",
+   "foto": "coke.jpg",
+   "jugador": "Coke",
+   "linea": "Lateral derecho · 2011–2016",
+   "dorsal": 23,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "alberto-moreno",
+   "foto": "albertomoreno.jpg",
+   "jugador": "Alberto Moreno",
+   "linea": "Lateral izquierdo · 2011–2014",
+   "dorsal": 36,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "piotr-trochowski",
+   "foto": "trochowski.jpg",
+   "jugador": "Piotr Trochowski",
+   "linea": "Mediapunta · 2011–2014",
+   "dorsal": 15,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "beto",
+   "foto": "beto.jpg",
+   "jugador": "Beto",
+   "linea": "Portero · 2012–2016",
+   "dorsal": 13,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "geoffrey-kondogbia",
+   "foto": "kondogbia.jpg",
+   "jugador": "Geoffrey Kondogbia",
+   "linea": "Mediocentro · 2012–2014",
+   "dorsal": 22,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "kevin-gameiro",
+   "foto": "gameiro.jpg",
+   "jugador": "Kévin Gameiro",
+   "linea": "Delantero centro · 2013–2016",
+   "dorsal": 18,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "sergio-rico",
+   "foto": "sergiorico.jpg",
+   "jugador": "Sergio Rico",
+   "linea": "Portero · 2013–2020",
+   "dorsal": 1,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "carlos-bacca",
+   "foto": "carlosbacca.jpg",
+   "jugador": "Carlos Bacca",
+   "linea": "Delantero centro · 2013–2015",
+   "dorsal": 9,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "vitolo",
+   "foto": "vitolo.jpg",
+   "jugador": "Vitolo",
+   "linea": "Extremo izquierdo · 2013–2017",
+   "dorsal": 20,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "vicente-iborra",
+   "foto": "iborra.jpg",
+   "jugador": "Vicente Iborra",
+   "linea": "Mediocentro · 2013–2017",
+   "dorsal": 12,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "daniel-carrico",
+   "foto": "carriço.jpg",
+   "jugador": "Daniel Carriço",
+   "linea": "Central · 2013–2020",
+   "dorsal": 6,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "nicolas-pareja",
+   "foto": "nicopareja.jpg",
+   "jugador": "Nicolás Pareja",
+   "linea": "Central · 2013–2019",
+   "dorsal": 21,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "sebastian-cristoforo",
+   "foto": "cristoforo.jpg",
+   "jugador": "Sebastián Cristóforo",
+   "linea": "Centrocampista · 2013–2016",
+   "dorsal": 8,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "grzegorz-krychowiak",
+   "foto": "krychowiak.jpg",
+   "jugador": "Grzegorz Krychowiak",
+   "linea": "Mediocentro · 2014–2016",
+   "dorsal": 4,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "ever-banega",
+   "foto": "banega.jpg",
+   "jugador": "Éver Banega",
+   "linea": "Centrocampista · 2014–2016 y 2017–2020",
+   "dorsal": 10,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "aleix-vidal",
+   "foto": "aleixvidal.jpg",
+   "jugador": "Aleix Vidal",
+   "linea": "Extremo derecho · 2014/15 y 2018/19 y 2020/21",
+   "dorsal": 22,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "benoit-tremoulinas",
+   "foto": "tremoulinas.jpg",
+   "jugador": "Benoît Trémoulinas",
+   "linea": "Lateral izquierdo · 2014–2017",
+   "dorsal": 2,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "david-soria",
+   "foto": "davidsoria.jpg",
+   "jugador": "David Soria",
+   "linea": "Portero · 2014–2018",
+   "dorsal": 13,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "iago-aspas",
+   "foto": "iagoaspas.jpg",
+   "jugador": "Iago Aspas",
+   "linea": "Delantero centro · 2014/15",
+   "dorsal": 14,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "timothee-kolodziejczak",
+   "foto": "kolo.jpg",
+   "jugador": "Timothée Kolodziejczak",
+   "linea": "Central · 2014–2017",
+   "dorsal": 5,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "denis-suarez",
+   "foto": "denisuarez.jpg",
+   "jugador": "Denis Suárez",
+   "linea": "Mediapunta · 2014–2016",
+   "dorsal": 17,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "gerard-deulofeu",
+   "foto": "deulofeu.jpg",
+   "jugador": "Gerard Deulofeu",
+   "linea": "Delantero centro · 2014/15",
+   "dorsal": 18,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "sergio-escudero",
+   "foto": "esxudero.jpg",
+   "jugador": "Sergio Escudero",
+   "linea": "Lateral izquierdo · 2015–2021",
+   "dorsal": 18,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "steven-nzonzi",
+   "foto": "nzonzi.jpg",
+   "jugador": "Steven Nzonzi",
+   "linea": "Mediocentro · 2015–2018",
+   "dorsal": 15,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "yevgen-konoplyanka",
+   "foto": "konoplyanka.jpg",
+   "jugador": "Yevgen Konoplyanka",
+   "linea": "Extremo izquierdo · 2015–2017",
+   "dorsal": 22,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "adil-rami",
+   "foto": "rami.jpg",
+   "jugador": "Adil Rami",
+   "linea": "Central · 2015–2017",
+   "dorsal": 3,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "michael-krohn-dehli",
+   "foto": "krohn-delhi.jpg",
+   "jugador": "Michael Krohn-Dehli",
+   "linea": "Centrocampista · 2015–2018",
+   "dorsal": 7,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "mariano",
+   "foto": "marianoferreira.jpg",
+   "jugador": "Mariano",
+   "linea": "Lateral derecho · 2015–2017",
+   "dorsal": 25,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "ciro-immobile",
+   "foto": "immobile.jpg",
+   "jugador": "Ciro Immobile",
+   "linea": "Delantero centro · 2015/16",
+   "dorsal": 11,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "fernando-llorente",
+   "foto": "fernandollorente.jpg",
+   "jugador": "Fernando Llorente",
+   "linea": "Delantero centro · 2015/16",
+   "dorsal": 24,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "pablo-sarabia",
+   "foto": "sarabia.jpg",
+   "jugador": "Pablo Sarabia",
+   "linea": "Mediapunta · 2016–2019",
+   "dorsal": 17,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "wissam-ben-yedder",
+   "foto": "wissambenyedder.jpg",
+   "jugador": "Wissam Ben Yedder",
+   "linea": "Delantero centro · 2016–2019",
+   "dorsal": 9,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "franco-vazquez",
+   "foto": "francoelmudovazquez.jpg",
+   "jugador": "Franco Vázquez",
+   "linea": "Mediapunta · 2016–2021",
+   "dorsal": 22,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "clement-lenglet",
+   "foto": "lenglet.jpg",
+   "jugador": "Clément Lenglet",
+   "linea": "Central · 2016–2018",
+   "dorsal": 5,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "joaquin-correa",
+   "foto": "correa.jpg",
+   "jugador": "Joaquín Correa",
+   "linea": "Segundo delantero · 2016–2018",
+   "dorsal": 11,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "samir-nasri",
+   "foto": "nasri.jpg",
+   "jugador": "Samir Nasri",
+   "linea": "Mediapunta · 2016/17",
+   "dorsal": 10,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "gabriel-mercado",
+   "foto": "mercado.jpg",
+   "jugador": "Gabriel Mercado",
+   "linea": "Central · 2016–2019",
+   "dorsal": 25,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "ganso",
+   "foto": "ganso.jpg",
+   "jugador": "Ganso",
+   "linea": "Mediapunta · 2016–2019",
+   "dorsal": 19,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "luciano-vietto",
+   "foto": "vietto.jpg",
+   "jugador": "Luciano Vietto",
+   "linea": "Delantero centro · 2016/17",
+   "dorsal": 9,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "stevan-jovetic",
+   "foto": "jovetic.jpg",
+   "jugador": "Stevan Jovetić",
+   "linea": "Segundo delantero · 2016/17",
+   "dorsal": 16,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "simon-kjaer",
+   "foto": "kjaer.jpg",
+   "jugador": "Simon Kjaer",
+   "linea": "Central · 2017–2019",
+   "dorsal": 4,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "nolito",
+   "foto": "nolito.jpg",
+   "jugador": "Nolito",
+   "linea": "Extremo izquierdo · 2017–2020",
+   "dorsal": 8,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "luis-muriel",
+   "foto": "muriel.jpg",
+   "jugador": "Luis Muriel",
+   "linea": "Delantero centro · 2017–2019",
+   "dorsal": 20,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "guilherme-arana",
+   "foto": "arana.jpg",
+   "jugador": "Guilherme Arana",
+   "linea": "Lateral izquierdo · 2017–2019",
+   "dorsal": 8,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "roque-mesa",
+   "foto": "roquemesa.jpg",
+   "jugador": "Roque Mesa",
+   "linea": "Centrocampista · 2017–2019",
+   "dorsal": 7,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "guido-pizarro",
+   "foto": "pizarro.jpg",
+   "jugador": "Guido Pizarro",
+   "linea": "Mediocentro · 2017/18",
+   "dorsal": 14,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "miguel-layun",
+   "foto": "layun.jpg",
+   "jugador": "Miguel Layún",
+   "linea": "Lateral derecho · 2017/18",
+   "dorsal": 3,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "sandro-ramirez",
+   "foto": "sandro.jpg",
+   "jugador": "Sandro Ramírez",
+   "linea": "Delantero centro · 2017/18",
+   "dorsal": 23,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "munir-el-haddadi",
+   "foto": "munir.jpg",
+   "jugador": "Munir El Haddadi",
+   "linea": "Extremo derecho · 2018–2023",
+   "dorsal": 11,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "tomas-vaclik",
+   "foto": "vaclik.jpg",
+   "jugador": "Tomáš Vaclík",
+   "linea": "Portero · 2018–2021",
+   "dorsal": 1,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "bryan-gil",
+   "foto": "bryangil.jpg",
+   "jugador": "Bryan Gil",
+   "linea": "Extremo izquierdo · 2018–2021 y 2022/23",
+   "dorsal": 41,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "sergi-gomez",
+   "foto": "sergigomez.jpg",
+   "jugador": "Sergi Gómez",
+   "linea": "Central · 2018–2021",
+   "dorsal": 3,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "joris-gnagnon",
+   "foto": "gnagon.jpg",
+   "jugador": "Joris Gnagnon",
+   "linea": "Central · 2018/19 y 2020/21",
+   "dorsal": 24,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "andre-silva",
+   "foto": "andresilva.jpg",
+   "jugador": "André Silva",
+   "linea": "Delantero centro · 2018/19",
+   "dorsal": 12,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "quincy-promes",
+   "foto": "quincypromes.jpg",
+   "jugador": "Quincy Promes",
+   "linea": "Extremo izquierdo · 2018/19",
+   "dorsal": 21,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "fernando",
+   "foto": "fernando.jpg",
+   "jugador": "Fernando",
+   "linea": "Mediocentro · 2019–2024",
+   "dorsal": 25,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "jules-kounde",
+   "foto": "kounde.jpg",
+   "jugador": "Jules Koundé",
+   "linea": "Lateral derecho · 2019–2022",
+   "dorsal": 12,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "youssef-en-nesyri",
+   "foto": "en-nesyri.jpg",
+   "jugador": "Youssef En-Nesyri",
+   "linea": "Delantero centro · 2019–2024",
+   "dorsal": 15,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "lucas-ocampos",
+   "foto": "ocampos.jpg",
+   "jugador": "Lucas Ocampos",
+   "linea": "Extremo izquierdo · 2019–2024",
+   "dorsal": 5,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "diego-carlos",
+   "foto": "diegocarlos.jpg",
+   "jugador": "Diego Carlos",
+   "linea": "Central · 2019–2022",
+   "dorsal": 20,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "yassine-bounou",
+   "foto": "bono.jpg",
+   "jugador": "Yassine Bounou",
+   "linea": "Portero · 2019–2024",
+   "dorsal": 13,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "joan-jordan",
+   "foto": "jordan.jpg",
+   "jugador": "Joan Jordán",
+   "linea": "Centrocampista · 2019–2024 y 2025/26",
+   "dorsal": 8,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "suso",
+   "foto": "suso.jpg",
+   "jugador": "Suso",
+   "linea": "Extremo derecho · 2019–2025",
+   "dorsal": 7,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "luuk-de-jong",
+   "foto": "luukdejong.jpg",
+   "jugador": "Luuk de Jong",
+   "linea": "Delantero centro · 2019–2022",
+   "dorsal": 9,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "sergio-reguilon",
+   "foto": "reguilon.jpg",
+   "jugador": "Sergio Reguilón",
+   "linea": "Lateral izquierdo · 2019/20",
+   "dorsal": 23,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "nemanja-gudelj",
+   "foto": "gudelj.jpg",
+   "jugador": "Nemanja Gudelj",
+   "linea": "Mediocentro · 2019–2026",
+   "dorsal": 6,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "juanlu-sanchez",
+   "foto": "juanlusanchez.jpg",
+   "jugador": "Juanlu Sánchez",
+   "linea": "Lateral derecho · 2019–2022 y 2023–2026",
+   "dorsal": 32,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "oliver-torres",
+   "foto": "olivertorres.jpg",
+   "jugador": "Óliver Torres",
+   "linea": "Centrocampista · 2019–2024",
+   "dorsal": 21,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "chicharito",
+   "foto": "chicharito.jpg",
+   "jugador": "Chicharito",
+   "linea": "Delantero centro · 2019/20",
+   "dorsal": 14,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "munas-dabbur",
+   "foto": "dabbur.jpg",
+   "jugador": "Munas Dabbur",
+   "linea": "Delantero centro · 2019/20",
+   "dorsal": 9,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "marcos-acuna",
+   "foto": "acuña.jpg",
+   "jugador": "Marcos Acuña",
+   "linea": "Lateral izquierdo · 2020–2024",
+   "dorsal": 19,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "papu-gomez",
+   "foto": "papugomez.jpg",
+   "jugador": "Papu Gómez",
+   "linea": "Extremo izquierdo · 2020–2024",
+   "dorsal": 24,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "karim-rekik",
+   "foto": "rekik.kjpg.webp",
+   "jugador": "Karim Rekik",
+   "linea": "Central · 2020–2023",
+   "dorsal": 4,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "oussama-idrissi",
+   "foto": "idrssi.jpg",
+   "jugador": "Oussama Idrissi",
+   "linea": "Extremo izquierdo · 2020–2022",
+   "dorsal": 23,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "carlos-alvarez",
+   "foto": "carlitosalvarez.jpg",
+   "jugador": "Carlos Álvarez",
+   "linea": "Mediapunta · 2020/21 y 2022/23",
+   "dorsal": 41,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "oscar-rodriguez-2",
+   "foto": "oscarrodriguez.jpg",
+   "jugador": "Óscar Rodríguez",
+   "linea": "Mediapunta · 2020–2022",
+   "dorsal": 14,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "erik-lamela",
+   "foto": "eriklamela.jpg",
+   "jugador": "Erik Lamela",
+   "linea": "Extremo derecho · 2021–2024",
+   "dorsal": 17,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "gonzalo-montiel",
+   "foto": "gonzalomontiel.jpg",
+   "jugador": "Gonzalo Montiel",
+   "linea": "Lateral derecho · 2021–2024",
+   "dorsal": 2,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "rafa-mir",
+   "foto": "rafamir.jpg",
+   "jugador": "Rafa Mir",
+   "linea": "Delantero centro · 2021–2024",
+   "dorsal": 12,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "jesus-corona",
+   "foto": "tecatitocorona.jpg",
+   "jugador": "Jesús Corona",
+   "linea": "Extremo derecho · 2021–2024",
+   "dorsal": 9,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "kike-salas",
+   "foto": "kike salas.jpg",
+   "jugador": "Kike Salas",
+   "linea": "Central · 2021–2027",
+   "dorsal": 4,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "jose-angel-carmona",
+   "foto": "joseangelcarmona.jpg",
+   "jugador": "José Ángel Carmona",
+   "linea": "Lateral derecho · 2021–2023 y 2024–2027",
+   "dorsal": 2,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "anthony-martial",
+   "foto": "martial.jpg",
+   "jugador": "Anthony Martial",
+   "linea": "Delantero centro · 2021/22",
+   "dorsal": 22,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "alberto-flores",
+   "foto": "albertoflores.jpg",
+   "jugador": "Alberto Flores",
+   "linea": "Portero · 2021–2024",
+   "dorsal": 41,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "marko-dmitrovic",
+   "foto": "dmitrovic.jpg",
+   "jugador": "Marko Dmitrović",
+   "linea": "Portero · 2021–2024",
+   "dorsal": 1,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "ludwig-augustinsson",
+   "foto": "agustinsson.jpg",
+   "jugador": "Ludwig Augustinsson",
+   "linea": "Lateral izquierdo · 2021/22",
+   "dorsal": 3,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "thomas-delaney",
+   "foto": "delaney.jpg",
+   "jugador": "Thomas Delaney",
+   "linea": "Centrocampista · 2021–2023",
+   "dorsal": 18,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "loic-bade",
+   "foto": "loicbade.jpg",
+   "jugador": "Loïc Badé",
+   "linea": "Central · 2022–2025",
+   "dorsal": 22,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "marcao",
+   "foto": "marcao.jpg",
+   "jugador": "Marcão",
+   "linea": "Central · 2022–2027",
+   "dorsal": 23,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "adnan-januzaj",
+   "foto": "janujaz.jpg",
+   "jugador": "Adnan Januzaj",
+   "linea": "Extremo derecho · 2022–2024 y 2025/26",
+   "dorsal": 25,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "tanguy-nianzou",
+   "foto": "nianzou.jpg",
+   "jugador": "Tanguy Nianzou",
+   "linea": "Central · 2022–2026",
+   "dorsal": 14,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "alex-telles",
+   "foto": "alextelles.jpg",
+   "jugador": "Alex Telles",
+   "linea": "Lateral izquierdo · 2022/23",
+   "dorsal": 3,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "pape-gueye",
+   "foto": "papeguye.jpg",
+   "jugador": "Pape Gueye",
+   "linea": "Centrocampista · 2022/23",
+   "dorsal": 18,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "kasper-dolberg",
+   "foto": "kasperdolberg.jpg",
+   "jugador": "Kasper Dolberg",
+   "linea": "Delantero centro · 2022/23",
+   "dorsal": null,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "manu-bueno",
+   "foto": "manubueno.jpg",
+   "jugador": "Manu Bueno",
+   "linea": "Centrocampista · 2022–2027",
+   "dorsal": 28,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "isaac-romero",
+   "foto": "isaacromero.jpg",
+   "jugador": "Isaac Romero",
+   "linea": "Delantero centro · 2023–2027",
+   "dorsal": 7,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "lucien-agoume",
+   "foto": "lucienagoume.jpg",
+   "jugador": "Lucien Agoumé",
+   "linea": "Mediocentro · 2023–2027",
+   "dorsal": 18,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "djibril-sow",
+   "foto": "djbrilsow.jpg",
+   "jugador": "Djibril Sow",
+   "linea": "Centrocampista · 2023–2026",
+   "dorsal": 20,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "rjan-nyland",
+   "foto": "nyland.jpg",
+   "jugador": "Ørjan Nyland",
+   "linea": "Portero · 2023–2026",
+   "dorsal": 13,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "adria-pedrosa",
+   "foto": "pedrosa.jpg",
+   "jugador": "Adrià Pedrosa",
+   "linea": "Lateral izquierdo · 2023–2025",
+   "dorsal": 3,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "mariano-diaz",
+   "foto": "marianodiaz.jpg",
+   "jugador": "Mariano Díaz",
+   "linea": "Delantero centro · 2023/24",
+   "dorsal": 12,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "dodi-lukebakio",
+   "foto": "dodilukebakio.jpg",
+   "jugador": "Dodi Lukébakio",
+   "linea": "Extremo derecho · 2023–2025",
+   "dorsal": 11,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "stanis-idumbo",
+   "foto": "idumbo.jpg",
+   "jugador": "Stanis Idumbo",
+   "linea": "Mediapunta · 2023–2025",
+   "dorsal": 27,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "federico-gattoni",
+   "foto": "gattoni.jpg",
+   "jugador": "Federico Gattoni",
+   "linea": "Central · 2023/24 y 2025/26",
+   "dorsal": 2,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "oso",
+   "foto": "oso.jpg",
+   "jugador": "Oso",
+   "linea": "Lateral izquierdo · 2023/24 y 2025/26",
+   "dorsal": 36,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "hannibal-mejbri",
+   "foto": "hannibal Mejbri.jpg",
+   "jugador": "Hannibal Mejbri",
+   "linea": "Centrocampista · 2023/24",
+   "dorsal": null,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "chidera-ejuke",
+   "foto": "ejuke.jpg",
+   "jugador": "Chidera Ejuke",
+   "linea": "Extremo izquierdo · 2024–2027",
+   "dorsal": 21,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "peque-fernandez",
+   "foto": "peque.jpg",
+   "jugador": "Peque Fernández",
+   "linea": "Segundo delantero · 2024–2027",
+   "dorsal": 14,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "ruben-vargas",
+   "foto": "rubenvargas.jpg",
+   "jugador": "Rubén Vargas",
+   "linea": "Extremo izquierdo · 2024–2027",
+   "dorsal": 11,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "akor-adams",
+   "foto": "akoradams.jpg",
+   "jugador": "Akor Adams",
+   "linea": "Delantero centro · 2024–2026",
+   "dorsal": 15,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "albert-sambi-lokonga",
+   "foto": "sambilokonga.jpg",
+   "jugador": "Albert Sambi Lokonga",
+   "linea": "Centrocampista · 2024/25",
+   "dorsal": 12,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "valentin-barco",
+   "foto": "valentinbarco.jpg",
+   "jugador": "Valentín Barco",
+   "linea": "Lateral izquierdo · 2024/25",
+   "dorsal": null,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "kelechi-iheanacho",
+   "foto": "iheanacho.jpg",
+   "jugador": "Kelechi Iheanacho",
+   "linea": "Delantero centro · 2024/25",
+   "dorsal": null,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "andres-castrin",
+   "foto": "andres castrin.jpg",
+   "jugador": "Andrés Castrín",
+   "linea": "Central · 2025–2027",
+   "dorsal": 32,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "fabio-cardoso",
+   "foto": "fabio cardoso.jpg",
+   "jugador": "Fábio Cardoso",
+   "linea": "Central · 2025–2027",
+   "dorsal": 15,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "gabriel-suazo",
+   "foto": "suazo.jpg",
+   "jugador": "Gabriel Suazo",
+   "linea": "Lateral izquierdo · 2025–2027",
+   "dorsal": 12,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "odysseas-vlachodimos",
+   "foto": "odyvlachodimos.jpg",
+   "jugador": "Odysseas Vlachodimos",
+   "linea": "Portero · 2025–2027",
+   "dorsal": 1,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "alexis-sanchez",
+   "foto": "alexissanchez.jpg",
+   "jugador": "Alexis Sánchez",
+   "linea": "Segundo delantero · 2025/26",
+   "dorsal": 10,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "cesar-azpilicueta",
+   "foto": "azpilicueta.jpg",
+   "jugador": "César Azpilicueta",
+   "linea": "Lateral derecho · 2025/26",
+   "dorsal": 3,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "batista-mendy",
+   "foto": "batistamendy.jpg",
+   "jugador": "Batista Mendy",
+   "linea": "Mediocentro · 2025/26",
+   "dorsal": 19,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "neal-maupay",
+   "foto": "nealmaupay.jpg",
+   "jugador": "Neal Maupay",
+   "linea": "Delantero centro · 2025/26",
+   "dorsal": 17,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "miguel-sierra",
+   "foto": "miguelsierra.jpg",
+   "jugador": "Miguel Sierra",
+   "linea": "Extremo derecho · 2025–2027",
+   "dorsal": 29,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "alfon-gonzalez",
+   "foto": "alfon gonzalez.jpg",
+   "jugador": "Alfon González",
+   "linea": "Extremo izquierdo · 2026/27",
+   "dorsal": 7,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "arouna-sangante",
+   "foto": "sangante.jpg",
+   "jugador": "Arouna Sangante",
+   "linea": "Central · 2026/27",
+   "dorsal": 12,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "fran-gonzalez",
+   "foto": "frangonzalez.jpg",
+   "jugador": "Fran González",
+   "linea": "Portero · 2026/27",
+   "dorsal": 13,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "felix-correia",
+   "foto": "felixcorreia.jpg",
+   "jugador": "Félix Correia",
+   "linea": "Extremo izquierdo · 2026/27",
+   "dorsal": 20,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "giorgi-kochorashvili",
+   "foto": "kochorasvili.jpg",
+   "jugador": "Giorgi Kochorashvili",
+   "linea": "Centrocampista · 2026/27",
+   "dorsal": 8,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "jon-guridi",
+   "foto": "jonguridi.jpg",
+   "jugador": "Jon Guridi",
+   "linea": "Centrocampista · 2026/27",
+   "dorsal": 18,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "juan-iglesias",
+   "foto": "juaniglesias.jpg",
+   "jugador": "Juan Iglesias",
+   "linea": "Lateral derecho · 2026/27",
+   "dorsal": 2,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "julio-diaz",
+   "foto": "julio diaz.jpg",
+   "jugador": "Julio Díaz",
+   "linea": "Lateral izquierdo · 2026/27",
+   "dorsal": 3,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "lucas-stassin",
+   "foto": "stassin.jpg",
+   "jugador": "Lucas Stassin",
+   "linea": "Delantero centro · 2026/27",
+   "dorsal": 19,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "nico-guillen",
+   "foto": "nicoguillen.jpg",
+   "jugador": "Nico Guillén",
+   "linea": "Centrocampista · 2026/27",
+   "dorsal": 27,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "robbie-ure",
+   "foto": "robbie ure.jpg",
+   "jugador": "Robbie Ure",
+   "linea": "Delantero centro · 2026/27",
+   "dorsal": 9,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "youssouf-fofana",
+   "foto": "fofana.jpg",
+   "jugador": "Youssouf Fofana",
+   "linea": "Centrocampista · 2026/27",
+   "dorsal": 24,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "javier-saviola",
+   "foto": "saviola.jpg",
+   "jugador": "Javier Saviola",
+   "linea": "Segundo delantero · 2005/06",
+   "dorsal": 7,
+   "foco": [
+    0.5,
+    0.42
+   ]
+  },
+  {
+   "clave": "ivan-rakitic-joven",
+   "foto": "rakiticjoven.jpg",
+   "jugador": "Ivan Rakitić",
+   "linea": "Centrocampista · 2011–2014",
+   "dorsal": 11,
+   "foco": [
+    0.58,
+    0.5
+   ]
+  },
+  {
+   "clave": "jose-antonio-reyes-joven",
+   "foto": "reyesjoven.jpg",
+   "jugador": "José Antonio Reyes",
+   "linea": "Extremo · 2000–2004",
+   "dorsal": 11,
+   "foco": [
+    0.6,
+    0.45
+   ]
   }
  ]
 }
