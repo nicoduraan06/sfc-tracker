@@ -39,6 +39,8 @@ export type JugadorAlineacion = {
   nombre: string;
   posicion: string;
   titular: boolean;
+  // Puesto en la formación (1 portero ... 11) según Opta: fijo para cada formación
+  puesto: number | null;
 };
 
 export type Alineacion = {
@@ -291,6 +293,7 @@ export async function getDirecto(id: string, liga: string): Promise<Directo | nu
         nombre: p.athlete?.displayName ?? "",
         posicion: p.position?.abbreviation ?? "",
         titular: Boolean(p.starter),
+        puesto: numero(p.formationPlace),
       }));
       return {
         equipoId: ro.team?.id ?? "",
@@ -316,10 +319,43 @@ export async function getDirecto(id: string, liga: string): Promise<Directo | nu
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
+// Dónde va cada puesto de Opta (formationPlace) en las formaciones habituales:
+// filas de la defensa al ataque y, en cada fila, de izquierda a derecha.
+// Sacado de 400 partidos de ESPN de las cinco grandes ligas: el número de puesto
+// llega con la alineación oficial, aunque las posiciones (LB, CD-L...) tarden
+// en completarse.
+const PUESTOS: Record<string, number[][]> = {
+  "4-2-3-1": [[3, 6, 5, 2], [4, 8], [11, 10, 7], [9]],
+  "4-3-3": [[3, 6, 5, 2], [8, 4, 7], [11, 9, 10]],
+  "4-4-2": [[3, 6, 5, 2], [11, 8, 4, 7], [9, 10]],
+  "4-1-4-1": [[3, 6, 5, 2], [4], [11, 10, 8, 7], [9]],
+  "4-3-2-1": [[3, 6, 5, 2], [7, 4, 8], [11, 10], [9]],
+  "4-5-1": [[3, 6, 5, 2], [11, 8, 10, 4, 7], [9]],
+  "4-4-1-1": [[3, 6, 5, 2], [11, 8, 4, 7], [10], [9]],
+  "4-1-3-2": [[3, 6, 5, 2], [4], [11, 8, 7], [10, 9]],
+  "4-2-2-2": [[3, 6, 5, 2], [8, 4], [11, 7], [9, 10]],
+  "4-1-2-1-2": [[3, 6, 5, 2], [4], [11, 7], [8], [9, 10]],
+  "3-4-2-1": [[4, 5, 6], [3, 8, 7, 2], [11, 10], [9]],
+  "3-4-3": [[4, 5, 6], [3, 8, 7, 2], [11, 9, 10]],
+  "3-4-1-2": [[4, 5, 6], [3, 8, 7, 2], [9], [11, 10]],
+  "3-5-2": [[4, 5, 6], [3, 8, 11, 7, 2], [9, 10]],
+  "3-1-4-2": [[6, 4, 5], [8], [3, 11, 7, 2], [10, 9]],
+  "5-3-2": [[3, 4, 5, 6, 2], [11, 8, 7], [9, 10]],
+  "5-4-1": [[3, 4, 5, 6, 2], [11, 10, 8, 7], [9]],
+};
+
 // Coloca a los titulares en filas según la formación ("4-2-3-1"), de la
-// portería hacia arriba y de izquierda a derecha, a partir de la posición que da
-// ESPN (G, LB, CD-L, DM, AM-R, F...)
+// portería hacia arriba y de izquierda a derecha. Primero por el número de
+// puesto; si la formación no está en la tabla, por la posición que da ESPN
+// (G, LB, CD-L, DM, AM-R, F...)
 export function filasAlineacion(titulares: JugadorAlineacion[], formacion: string | null) {
+  const plantilla = formacion ? PUESTOS[formacion] : undefined;
+  const porPuesto = new Map(titulares.filter((j) => j.puesto).map((j) => [j.puesto!, j]));
+  if (plantilla && titulares.length === 11 && porPuesto.size === 11 && porPuesto.has(1)) {
+    const filas = [[porPuesto.get(1)!], ...plantilla.map((fila) => fila.map((n) => porPuesto.get(n)))];
+    if (filas.every((f) => f.every(Boolean))) return filas as JugadorAlineacion[][];
+  }
+
   const linea = (p: string) => {
     if (p === "G") return 0;
     if (/B$|CD|SW/.test(p)) return 1;
