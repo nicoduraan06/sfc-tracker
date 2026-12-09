@@ -58,6 +58,15 @@ DEL_SEVILLA = (
     r"\b(el|del|al|ante el|contra el|para el|con el|que el|y el) sevilla\b"
 )
 
+APELLIDOS_COMUNES = {
+    "gonzalez", "sanchez", "diaz", "romero", "fernandez", "garcia", "rodriguez", "martinez",
+    "lopez", "perez", "gomez", "martin", "jimenez", "ruiz", "hernandez", "moreno", "munoz",
+    "alvarez", "iglesias", "castro", "ortiz", "torres", "ramos", "navarro", "vargas", "flores",
+    "silva", "santos", "suarez", "dominguez", "vazquez", "ramirez", "serrano", "blanco", "molina",
+    "morales", "ortega", "delgado", "castillo", "rubio", "medina", "sanz", "garrido", "cruz",
+    "mendy", "adams", "bueno", "sierra",
+}
+
 # Fuentes que solo hablan del Sevilla: no hace falta comprobarlo
 FUENTES_SEVILLISTAS = {"javisfc", "javisfc.com", "vamos mi sevilla", "sevilla fc", "el sevillista"}
 
@@ -82,7 +91,11 @@ def _es_del_sevilla(titulo: str, resumen: str, claves: set[str]) -> bool:
 
 
 def _limpiar_html(texto: str) -> str:
-    sin_etiquetas = re.sub(r"<[^>]+>", " ", html.unescape(texto or ""))
+    # Fuera scripts y estilos con su contenido (El Sevillista mete el de Google
+    # Tag Manager al principio de cada entrada) y luego el resto de etiquetas
+    crudo = html.unescape(texto or "")
+    crudo = re.sub(r"<(script|style|noscript)\b.*?</\1\s*>", " ", crudo, flags=re.S | re.I)
+    sin_etiquetas = re.sub(r"<[^>]+>", " ", crudo)
     return " ".join(html.unescape(sin_etiquetas).split())
 
 
@@ -91,6 +104,9 @@ def _resumen(texto: str, maximo: int = 220) -> str | None:
     limpio = _limpiar_html(texto)
     limpio = re.sub(r"\s*(La entrada|The post|Leer m[aá]s|Seguir leyendo|Continuar leyendo).*$", "", limpio)
     limpio = re.sub(r"\s*(\[(…|\.\.\.)\]|…|\.\.\.)\s*$", "…", limpio)
+    # Restos de código que se cuelan sin etiqueta <script>
+    if re.search(r"function\s*\(|gtm\.start|dataLayer|window\.|\{\s*w\[", limpio[:200]):
+        return None
     if len(limpio) < 40:
         return None
     if len(limpio) <= maximo:
@@ -188,7 +204,8 @@ def _claves_plantilla() -> set[str]:
     """Apellidos de la plantilla, para reconocer noticias que hablan de nuestros jugadores."""
     filas = supabase.table("jugadores").select("nombre").eq("activo", True).execute().data
     claves = {_norm(f["nombre"]).split()[-1] for f in filas if f["nombre"].strip()}
-    return {c for c in claves if len(c) >= 4}
+    # Apellidos muy comunes (González, Sánchez...) meterían noticias de cualquiera
+    return {c for c in claves if len(c) >= 4 and c not in APELLIDOS_COMUNES}
 
 
 def sync_noticias() -> dict:

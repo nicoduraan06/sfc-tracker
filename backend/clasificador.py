@@ -103,6 +103,8 @@ PARTIDO = (
 OTROS_DEPORTES = (
     r"baloncesto|basket|\bacb\b|balonmano|\bbm\b|waterpolo|\bcw sevilla|futbol sala|voleibol|"
     r"\brugby\b|\bhockey\b|\btenis\b|\bpadel\b|\bgolf\b|\bremo\b|\byolas\b|atletismo|ciclismo|"
+    r"\bnba\b|\bwnba\b|euroliga|eurobasket|celtics|\blakers\b|\bwarriors\b|\bknicks\b|"
+    r"\bnfl\b|formula 1|\bf1\b|motogp|"
     r"cajasol|gardenstore|"
     r"real betis balompie - web oficial|lista de convocados del real betis"
 )
