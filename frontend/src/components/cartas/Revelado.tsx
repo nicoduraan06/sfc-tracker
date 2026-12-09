@@ -22,13 +22,15 @@ export default function Revelado({
   onOtra,
   onAlbum,
   puedeOtra,
+  directo = false,
 }: {
   tirada: Tirada | null;
   onOtra: () => void;
   onAlbum: () => void;
   puedeOtra: boolean;
+  directo?: boolean; // la bola ya se ha abierto en la escena 3D: sale directamente la carta
 }) {
-  const [fase, setFase] = useState<Fase>("bola");
+  const [fase, setFase] = useState<Fase>(directo ? "carta" : "bola");
   const bola = useAnimationControls();
   const [ancho, setAncho] = useState(260);
 
@@ -88,7 +90,7 @@ export default function Revelado({
       {/* Fondo: más oscuro cuanto más rara la carta */}
       <motion.div
         className="absolute inset-0 bg-black"
-        initial={{ opacity: 0.7 }}
+        initial={{ opacity: directo ? 0 : 0.7 }}
         animate={{ opacity: fase === "agitando" && gorda ? 0.97 : 0.93 }}
       />
       {fase === "carta" && (
@@ -160,7 +162,7 @@ export default function Revelado({
                   }}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src="/escudo-gachapon.png" alt="" className="w-[42%] drop-shadow-md" />
+                  <img src="/escudo-gachapon.webp" alt="" className="w-[42%] drop-shadow-md" />
                 </span>
               </motion.span>
             </motion.button>
