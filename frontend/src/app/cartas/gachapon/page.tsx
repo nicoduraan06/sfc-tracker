@@ -11,6 +11,7 @@ import { avisarCambioSaldo } from "@/lib/bilardines";
 import {
   PROBABILIDADES,
   RAREZAS,
+  avisarLigaDeCarta,
   getEstadoGachapon,
   tirar,
   type EstadoGachapon,
@@ -59,6 +60,7 @@ export default function GachaponPage() {
     try {
       const [t] = await Promise.all([tirar(modo === "gratis"), espera]);
       avisarCambioSaldo();
+      avisarLigaDeCarta(t.rareza);
       setTirada(t);
     } catch (e) {
       setError(e instanceof Error ? e.message : "La máquina se ha atascado. Inténtalo otra vez.");

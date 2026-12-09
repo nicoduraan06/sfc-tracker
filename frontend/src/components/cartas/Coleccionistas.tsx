@@ -3,7 +3,7 @@
 import { motion } from "motion/react";
 import Link from "next/link";
 import Avatar from "@/components/ui/Avatar";
-import { RAREZAS, aura, imagenCarta, type Coleccionista } from "@/lib/cartas";
+import { RAREZAS, aura, imagenCarta, type Coleccionista, type Joya } from "@/lib/cartas";
 
 const MEDALLAS = ["🥇", "🥈", "🥉"];
 
@@ -11,7 +11,25 @@ const MEDALLAS = ["🥇", "🥈", "🥉"];
  * Ranking de coleccionistas de una liga: barra con las cartas que tiene cada
  * uno, páginas completas y su carta más rara en miniatura.
  */
-export default function Coleccionistas({ lista, yo }: { lista: Coleccionista[]; yo?: string }) {
+// "hace 5 min", "hace 3 h", "hace 2 días"
+function hace(fecha: string) {
+  const min = Math.max(1, Math.round((Date.now() - new Date(fecha).getTime()) / 60_000));
+  if (min < 60) return `hace ${min} min`;
+  const h = Math.round(min / 60);
+  if (h < 24) return `hace ${h} h`;
+  const d = Math.round(h / 24);
+  return `hace ${d} ${d === 1 ? "día" : "días"}`;
+}
+
+export default function Coleccionistas({
+  lista,
+  joyas = [],
+  yo,
+}: {
+  lista: Coleccionista[];
+  joyas?: Joya[];
+  yo?: string;
+}) {
   if (lista.length === 0) return null;
   const nadie = lista.every((c) => c.cartas === 0);
 
@@ -91,6 +109,41 @@ export default function Coleccionistas({ lista, yo }: { lista: Coleccionista[]; 
             );
           })}
         </ol>
+      )}
+
+      {/* Últimas legendarias y míticas de la liga */}
+      {joyas.length > 0 && (
+        <div className="mt-5">
+          <p className="etiqueta px-1">Últimas joyas</p>
+          <ul className="mt-2 flex gap-3 overflow-x-auto pb-2">
+            {joyas.map((j, i) => {
+              const r = RAREZAS[j.carta.rareza];
+              return (
+                <motion.li
+                  key={`${j.usuario}-${j.fecha}`}
+                  initial={{ opacity: 0, scale: 0.8, rotateY: 90 }}
+                  animate={{ opacity: 1, scale: 1, rotateY: 0 }}
+                  transition={{ delay: 0.3 + i * 0.08, type: "spring", stiffness: 200, damping: 18 }}
+                  className="flex w-24 shrink-0 flex-col items-center gap-1.5 pt-2 text-center"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={imagenCarta(j.carta.id)}
+                    alt={j.carta.nombre}
+                    className="h-32 w-[85px] object-contain"
+                    style={aura(j.carta.rareza, 0.45)}
+                    loading="lazy"
+                  />
+                  <p className="text-[10px] font-black tracking-wider uppercase" style={{ color: r.color }}>
+                    {r.nombre}
+                  </p>
+                  <p className="-mt-1 w-full truncate text-xs font-bold">{j.nombre}</p>
+                  <p className="-mt-1 text-[10px] text-texto-4">{hace(j.fecha)}</p>
+                </motion.li>
+              );
+            })}
+          </ul>
+        </div>
       )}
     </section>
   );

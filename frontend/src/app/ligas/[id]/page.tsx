@@ -8,7 +8,7 @@ import Coleccionistas from "@/components/cartas/Coleccionistas";
 import RondaProgreso from "@/components/RondaProgreso";
 import Avatar from "@/components/ui/Avatar";
 import { Boton } from "@/components/ui/Boton";
-import { getColeccionLiga, type Coleccionista } from "@/lib/cartas";
+import { getColeccionLiga, getJoyasLiga, type Coleccionista, type Joya } from "@/lib/cartas";
 import { nombreCorto } from "@/lib/equipos";
 import {
   compartirLiga,
@@ -99,6 +99,7 @@ export default function LigaPage() {
   const [ronda, setRonda] = useState<Ronda | null>(null);
   const [partidos, setPartidos] = useState<PartidoJugado[]>([]);
   const [coleccion, setColeccion] = useState<Coleccionista[]>([]);
+  const [joyas, setJoyas] = useState<Joya[]>([]);
   const [aviso, setAviso] = useState<string | null>(null);
   const [confirmarSalida, setConfirmarSalida] = useState(false);
 
@@ -107,14 +108,16 @@ export default function LigaPage() {
     let cancelado = false;
 
     async function cargar() {
-      const [l, r, rd, co] = await Promise.all([
+      const [l, r, rd, co, jo] = await Promise.all([
         getLiga(id),
         getClasificacionLiga(id).catch(() => []),
         getRondaActual(),
         getColeccionLiga(id).catch(() => []),
+        getJoyasLiga(id).catch(() => []),
       ]);
       if (cancelado) return;
       setColeccion(co);
+      setJoyas(jo);
       setLiga(l);
       setRanking(r);
       setRonda(rd);
@@ -250,7 +253,7 @@ export default function LigaPage() {
       </p>
 
       {/* Ranking de coleccionistas de cartas */}
-      <Coleccionistas lista={coleccion} yo={usuario?.id} />
+      <Coleccionistas lista={coleccion} joyas={joyas} yo={usuario?.id} />
 
       {/* Invitación */}
       {liga && (

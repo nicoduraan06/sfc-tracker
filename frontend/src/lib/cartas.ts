@@ -156,3 +156,45 @@ export async function getColeccionLiga(ligaId: string): Promise<Coleccionista[]>
   }));
   return filas.map((f) => ({ ...f, posicion: 1 + filas.filter((o) => o.cartas > f.cartas).length }));
 }
+
+// Tras sacar una legendaria o mítica: avisa a los compañeros de liga (el
+// servidor comprueba la tirada). No se espera ni importa si falla.
+export async function avisarLigaDeCarta(rareza: Rareza) {
+  if (rareza !== "legendaria" && rareza !== "mítica") return;
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) return;
+  fetch("/api/aviso-carta", { method: "POST", headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
+}
+
+export type Joya = {
+  usuario: string;
+  nombre: string;
+  carta: { id: string; nombre: string; rareza: Rareza; tipo: CartaAlbum["tipo"] };
+  nueva: boolean;
+  fecha: string;
+};
+
+// Últimas legendarias y míticas que han sacado los de una liga
+export async function getJoyasLiga(ligaId: string): Promise<Joya[]> {
+  const { data, error } = await supabase.rpc("joyas_liga", { p_liga: ligaId });
+  if (error) throw error;
+  return (
+    (data ?? []) as {
+      usuario_id: string;
+      nombre: string;
+      carta_id: string;
+      carta_nombre: string;
+      rareza: Rareza;
+      tipo: CartaAlbum["tipo"];
+      nueva: boolean;
+      creado_en: string;
+    }[]
+  ).map((f) => ({
+    usuario: f.usuario_id,
+    nombre: f.nombre,
+    carta: { id: f.carta_id, nombre: f.carta_nombre, rareza: f.rareza, tipo: f.tipo },
+    nueva: f.nueva,
+    fecha: f.creado_en,
+  }));
+}
