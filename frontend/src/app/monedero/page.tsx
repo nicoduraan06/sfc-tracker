@@ -85,7 +85,7 @@ export default function MonederoPage() {
           style={{ backgroundImage: "repeating-linear-gradient(115deg, #fff 0 14px, transparent 14px 44px)" }}
         />
         <div className="relative flex flex-col items-center text-center">
-          <Moneda3D tamano={140} onToque={() => setHistoria(true)} />
+          <Moneda3D real tamano={140} onToque={() => setHistoria(true)} />
           <p className="mt-4 text-6xl font-black tabular-nums tracking-tight">
             {saldo === null ? "·" : <Contador valor={saldo} />}
           </p>

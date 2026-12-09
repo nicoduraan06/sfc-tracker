@@ -129,7 +129,7 @@ export default function PresentacionBilardin({
             animate={{ y: 0, scale: 1 }}
             transition={{ type: "spring", stiffness: 60, damping: 11, delay: 0.15 }}
           >
-            <Moneda3D tamano={230} />
+            <Moneda3D real tamano={230} />
           </motion.div>
 
           <div className="relative mt-8 flex w-full max-w-sm flex-1 flex-col">

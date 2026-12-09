@@ -1,7 +1,11 @@
 "use client";
 
 import { animate, motion, useMotionValue, useTransform } from "motion/react";
-import { useEffect, useRef } from "react";
+import dynamic from "next/dynamic";
+import { useEffect, useRef, useState } from "react";
+
+// Versión en Three.js: solo se descarga si se pide la moneda "real"
+const MonedaWebGL = dynamic(() => import("@/components/ui/MonedaWebGL"), { ssr: false });
 
 // Moneda de verdad en 3D: cara con Bilardo, canto dorado con grosor y cruz con
 // el nombre. Gira sola despacio y se puede hacer girar arrastrando el dedo.
@@ -11,11 +15,14 @@ export default function Moneda3D({
   tamano = 240,
   entrada = true,
   onToque,
+  real = false,
 }: {
   tamano?: number;
   entrada?: boolean;
   onToque?: () => void; // al tocarla sin arrastrar
+  real?: boolean; // en 3D de verdad; mientras carga se ve la versión ligera
 }) {
+  const [listo, setListo] = useState(false);
   const arrastrada = useRef(false);
   const giro = useMotionValue(entrada ? 900 : 0);
   const inclinacion = useMotionValue(0);
@@ -43,7 +50,7 @@ export default function Moneda3D({
 
   return (
     <motion.div
-      className="cursor-grab touch-none active:cursor-grabbing"
+      className="relative cursor-grab touch-none active:cursor-grabbing"
       style={{ width: tamano, height: tamano, perspective: tamano * 4 }}
       role={onToque ? "button" : undefined}
       aria-label={onToque ? "Ver la historia del Bilardín" : undefined}
@@ -64,7 +71,13 @@ export default function Moneda3D({
         animate(inclinacion, 0, { type: "spring", stiffness: 120, damping: 14 });
       }}
     >
-      <motion.div className="relative size-full" style={{ transformStyle: "preserve-3d", transform }}>
+      {real && (
+        <MonedaWebGL tamano={tamano} control={{ giro, inclinacion }} onListo={() => setListo(true)} />
+      )}
+      <motion.div
+        className="relative size-full"
+        style={{ transformStyle: "preserve-3d", transform, opacity: real && listo ? 0 : 1, transition: "opacity .4s" }}
+      >
         {/* Canto: láminas doradas apiladas */}
         {Array.from({ length: CAPAS }, (_, i) => (
           <div
