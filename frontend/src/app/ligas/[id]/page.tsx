@@ -4,9 +4,11 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import Coleccionistas from "@/components/cartas/Coleccionistas";
 import RondaProgreso from "@/components/RondaProgreso";
 import Avatar from "@/components/ui/Avatar";
 import { Boton } from "@/components/ui/Boton";
+import { getColeccionLiga, type Coleccionista } from "@/lib/cartas";
 import { nombreCorto } from "@/lib/equipos";
 import {
   compartirLiga,
@@ -96,6 +98,7 @@ export default function LigaPage() {
   const [ranking, setRanking] = useState<Miembro[]>([]);
   const [ronda, setRonda] = useState<Ronda | null>(null);
   const [partidos, setPartidos] = useState<PartidoJugado[]>([]);
+  const [coleccion, setColeccion] = useState<Coleccionista[]>([]);
   const [aviso, setAviso] = useState<string | null>(null);
   const [confirmarSalida, setConfirmarSalida] = useState(false);
 
@@ -104,12 +107,14 @@ export default function LigaPage() {
     let cancelado = false;
 
     async function cargar() {
-      const [l, r, rd] = await Promise.all([
+      const [l, r, rd, co] = await Promise.all([
         getLiga(id),
         getClasificacionLiga(id).catch(() => []),
         getRondaActual(),
+        getColeccionLiga(id).catch(() => []),
       ]);
       if (cancelado) return;
+      setColeccion(co);
       setLiga(l);
       setRanking(r);
       setRonda(rd);
@@ -243,6 +248,9 @@ export default function LigaPage() {
         tres primeros ganan Bilardines y todos vuelven a 0. Quien entra en la
         liga empieza con 0 puntos.
       </p>
+
+      {/* Ranking de coleccionistas de cartas */}
+      <Coleccionistas lista={coleccion} yo={usuario?.id} />
 
       {/* Invitación */}
       {liga && (

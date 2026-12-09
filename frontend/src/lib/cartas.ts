@@ -104,3 +104,42 @@ export async function tirar(gratis: boolean): Promise<Tirada> {
   const t = data as Omit<Tirada, "veces" | "conseguida_en" | "poseedores">;
   return { ...t, veces: 1, conseguida_en: new Date().toISOString(), poseedores: t.serie ?? 1 };
 }
+
+export type Coleccionista = {
+  id: string;
+  nombre: string;
+  cartas: number;
+  total: number;
+  paginas: number;
+  mejor: { id: string; nombre: string; rareza: Rareza; tipo: CartaAlbum["tipo"] } | null;
+  posicion: number;
+};
+
+// Ranking de coleccionistas de una liga (cartas distintas, páginas completas y su mejor carta)
+export async function getColeccionLiga(ligaId: string): Promise<Coleccionista[]> {
+  const { data, error } = await supabase.rpc("coleccion_liga", { p_liga: ligaId });
+  if (error) throw error;
+  const filas = (
+    (data ?? []) as {
+      usuario_id: string;
+      nombre: string;
+      cartas: number;
+      total: number;
+      paginas: number;
+      mejor_id: string | null;
+      mejor_nombre: string | null;
+      mejor_rareza: Rareza | null;
+      mejor_tipo: CartaAlbum["tipo"] | null;
+    }[]
+  ).map((f) => ({
+    id: f.usuario_id,
+    nombre: f.nombre,
+    cartas: Number(f.cartas),
+    total: Number(f.total),
+    paginas: Number(f.paginas),
+    mejor: f.mejor_id
+      ? { id: f.mejor_id, nombre: f.mejor_nombre ?? "", rareza: f.mejor_rareza!, tipo: f.mejor_tipo! }
+      : null,
+  }));
+  return filas.map((f) => ({ ...f, posicion: 1 + filas.filter((o) => o.cartas > f.cartas).length }));
+}
