@@ -253,8 +253,21 @@ function BarraInferior() {
   );
 }
 
+// Descarga la sala 3D del gachapón en segundo plano cuando el móvil está
+// libre, para que al entrar ya esté lista (salvo con ahorro de datos o 2G)
+function precargarGachapon() {
+  const red = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  if (red?.saveData || /2g/.test(red?.effectiveType ?? "")) return;
+  const cargar = () => void import("@/components/gachapon/Escena").catch(() => {});
+  if ("requestIdleCallback" in window) window.requestIdleCallback(cargar, { timeout: 6000 });
+  else setTimeout(cargar, 3000);
+}
+
 export default function Navegacion() {
   const pathname = usePathname();
+  useEffect(() => {
+    precargarGachapon();
+  }, []);
   // La sala del gachapón va a pantalla completa, sin barras
   if (pathname.startsWith("/gachapon")) return null;
 

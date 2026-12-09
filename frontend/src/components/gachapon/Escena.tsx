@@ -604,7 +604,7 @@ function Moneda({ activa, onDentro }: { activa: boolean; onDentro: () => void })
   const inicio = useRef<{ t: number; desde: THREE.Vector3 } | null>(null);
   const avisada = useRef(false);
   const { camera } = useThree();
-  const cara = useTexture("/bilardin.png", (t) => {
+  const cara = useTexture("/bilardin.webp", (t) => {
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 8;
   });
@@ -974,3 +974,9 @@ export default function Escena({
     </Canvas>
   );
 }
+
+// Las imágenes de la escena se piden en cuanto se descarga este código (así,
+// si se precarga desde la barra de navegación, al entrar en la sala ya están)
+useTexture.preload("/escudo-gachapon.webp");
+useTexture.preload("/escudo-oro.webp");
+useTexture.preload("/bilardin.webp");
