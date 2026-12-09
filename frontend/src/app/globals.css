@@ -183,3 +183,21 @@ body {
     transform: scale(1) rotate(90deg);
   }
 }
+
+/* Motas de polvo que suben despacio dentro del haz de luz del gachapón */
+@keyframes polvo {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  20% {
+    opacity: 0.8;
+  }
+  80% {
+    opacity: 0.5;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(12px, -90px);
+  }
+}

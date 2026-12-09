@@ -71,7 +71,7 @@ export async function POST(req: Request) {
       include_aliases: { external_id: destinatarios },
       headings: { en: titulo, es: titulo },
       contents: { en: texto, es: texto },
-      url: `${WEB}/cartas/gachapon`,
+      url: `${WEB}/gachapon`,
     }),
   });
   if (!r.ok) {

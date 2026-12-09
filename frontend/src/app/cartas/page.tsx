@@ -153,7 +153,7 @@ export default function CartasPage() {
 
       {/* Entrada al gachapón */}
       <Link
-        href="/cartas/gachapon"
+        href="/gachapon"
         className="group relative flex items-center gap-4 overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#ef1b2a] via-sevilla to-sevilla-oscuro p-5 text-white shadow-xl shadow-sevilla/30 transition-transform active:scale-[0.98]"
       >
         <div

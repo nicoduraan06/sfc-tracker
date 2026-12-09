@@ -45,7 +45,7 @@ export default function Coleccionistas({
       {nadie ? (
         <p className="mt-4 text-center text-sm text-texto-3">
           Nadie tiene cartas todavía.{" "}
-          <Link href="/cartas/gachapon" className="font-semibold text-acento">
+          <Link href="/gachapon" className="font-semibold text-acento">
             ¡Haz la primera tirada!
           </Link>
         </p>
