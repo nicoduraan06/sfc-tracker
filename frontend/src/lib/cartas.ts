@@ -1,0 +1,53 @@
+import { supabase } from "@/lib/supabase";
+
+export type Rareza = "común" | "rara" | "muy rara" | "épica" | "legendaria" | "mítica";
+
+// Una casilla del álbum. De las que no tienes solo llegan número, página y rareza
+export type CartaAlbum = {
+  id: string | null;
+  numero: number;
+  tipo: "simple" | "momento";
+  rareza: Rareza;
+  pagina: string;
+  nombre: string | null;
+  subtitulo: string | null;
+  veces: number;
+  serie: number | null;
+  conseguida_en: string | null;
+  poseedores: number;
+};
+
+export const PAGINAS = [
+  { id: "leyendas", titulo: "Leyendas", epoca: "Antes de 2000", color: "#b8860b" },
+  { id: "juande", titulo: "Era Juande", epoca: "2000 – 2011", color: "#d70f1d" },
+  { id: "emery", titulo: "Era Emery", epoca: "2012 – 2016", color: "#2563eb" },
+  { id: "colonia", titulo: "Colonia", epoca: "2017 – 2020", color: "#7c3aed" },
+  { id: "budapest", titulo: "Budapest", epoca: "2021 – 2025", color: "#0d9488" },
+  { id: "actual", titulo: "Actual", epoca: "Temporada 2026/27", color: "#ea580c" },
+  { id: "momentos", titulo: "Momentos", epoca: "Noches que son historia", color: "#ca8a04" },
+] as const;
+
+// Colores y efectos de cada rareza: borde, brillo y si lleva holograma
+export const RAREZAS: Record<
+  Rareza,
+  { nombre: string; color: string; brillo: string; holo: "no" | "suave" | "morado" | "oro" | "arcoiris" }
+> = {
+  común: { nombre: "Común", color: "#a3a3a3", brillo: "rgb(163 163 163 / 0.35)", holo: "no" },
+  rara: { nombre: "Rara", color: "#3b82f6", brillo: "rgb(59 130 246 / 0.55)", holo: "no" },
+  "muy rara": { nombre: "Muy rara", color: "#14b8a6", brillo: "rgb(20 184 166 / 0.6)", holo: "suave" },
+  épica: { nombre: "Épica", color: "#a855f7", brillo: "rgb(168 85 247 / 0.7)", holo: "morado" },
+  legendaria: { nombre: "Legendaria", color: "#f5b301", brillo: "rgb(245 179 1 / 0.75)", holo: "oro" },
+  mítica: { nombre: "Mítica", color: "#ff3d7f", brillo: "rgb(255 61 127 / 0.8)", holo: "arcoiris" },
+};
+
+const BASE = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/cartas`;
+export const imagenCarta = (id: string) => `${BASE}/${id}.webp`;
+export const dorsoCarta = (tipo: CartaAlbum["tipo"]) => `${BASE}/dorso-${tipo}.webp`;
+
+export const numeroCarta = (n: number) => `#${String(n).padStart(3, "0")}`;
+
+export async function getAlbum(): Promise<CartaAlbum[]> {
+  const { data, error } = await supabase.rpc("mi_album");
+  if (error) throw error;
+  return (data ?? []) as CartaAlbum[];
+}

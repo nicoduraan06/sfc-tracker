@@ -32,6 +32,13 @@ const ICONOS = {
       <path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v3M8 21h8M9 17h6v4H9z" />
     </>
   ),
+  cartas: (
+    <>
+      <rect x="8.5" y="3" width="11" height="15.5" rx="2" transform="rotate(10 14 10.75)" />
+      <rect x="4" y="5.5" width="11" height="15.5" rx="2" />
+      <path d="m9.5 10.5.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2-1.45-1.4 2-.3z" />
+    </>
+  ),
   noticias: (
     <>
       <rect x="3" y="4" width="18" height="16" rx="2.5" />
@@ -44,6 +51,7 @@ const ENLACES = [
   { href: "/", texto: "Inicio", icono: ICONOS.inicio },
   { href: "/plantilla", texto: "Plantilla", icono: ICONOS.plantilla },
   { href: "/porra", texto: "Porra", icono: ICONOS.porra },
+  { href: "/cartas", texto: "Cartas", icono: ICONOS.cartas },
   { href: "/noticias", texto: "Noticias", icono: ICONOS.noticias },
 ];
 

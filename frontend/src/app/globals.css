@@ -148,3 +148,13 @@ body {
     scroll-behavior: auto;
   }
 }
+
+/* Holograma de las cartas que se desplaza solo */
+@keyframes holo {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 300% 50%;
+  }
+}
