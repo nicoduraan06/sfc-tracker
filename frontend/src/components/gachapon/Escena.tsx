@@ -12,8 +12,12 @@ import {
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { RAREZAS, type Rareza } from "@/lib/cartas";
 
-export type FaseSala = "sala" | "acercando" | "girando" | "soltando" | "revelado";
+// sala: vista de lejos · moneda: entra el Bilardín · acercando: espera a que gires
+// girando: se mezclan las bolas · soltando: sale la bola · bola: espera a que la
+// toques · abriendo: se agita y se abre · revelado: la carta (fuera de la escena)
+export type FaseSala = "sala" | "moneda" | "acercando" | "girando" | "soltando" | "bola" | "abriendo" | "revelado";
 
 // ── Medidas de la máquina (en metros de la escena) ──────────────────────────
 const BASE_H = 0.18;
@@ -25,16 +29,19 @@ const GLOBO_Y = CUERPO_Y1 + 0.95;
 const BOLA_R = 0.165;
 const MANIVELA = { angulo: 0.6, y: 1.28 };
 const VENTANA_Y = 0.6;
+const MONEDERO_Y = 1.28;
 
 // Radio del cuerpo a una altura dada (para pegar cosas a su superficie)
 const radioEn = (y: number) =>
   CUERPO.abajo + (CUERPO.arriba - CUERPO.abajo) * ((y - CUERPO_Y0) / CUERPO.alto);
 const INCLINACION = Math.atan((CUERPO.abajo - CUERPO.arriba) / CUERPO.alto);
 
-// Cámara: lejos (la máquina pequeña bajo el foco) y cerca (manivela y ventanilla)
+// Encuadres de la cámara: punto al que mira, dirección desde la que mira y qué
+// tiene que caber (ancho y alto en metros). La distancia se calcula según la pantalla.
 const CAMARA = {
-  lejos: { pos: new THREE.Vector3(0, 2.5, 16.5), mira: new THREE.Vector3(0, 2.35, 0) },
-  cerca: { pos: new THREE.Vector3(0.7, 1.3, 4.3), mira: new THREE.Vector3(0.18, 0.95, 0) },
+  lejos: { mira: new THREE.Vector3(0, 2.35, 0), desde: new THREE.Vector3(0, 0.01, 1), ancho: 4.6, alto: 9 },
+  maquina: { mira: new THREE.Vector3(0, 2.25, 0), desde: new THREE.Vector3(0, 0.02, 1), ancho: 2.7, alto: 5.2 },
+  ranura: { mira: new THREE.Vector3(0, MONEDERO_Y, 0.5), desde: new THREE.Vector3(0.15, 0.1, 1), ancho: 1.5, alto: 1.7 },
 };
 
 // ── Materiales ──────────────────────────────────────────────────────────────
@@ -85,7 +92,7 @@ function texturaBola(color: string, escudo: HTMLImageElement) {
   g.fillRect(0, 0, 512, 256);
   // El escudo dos veces (delante y detrás), un poco ancho para compensar la esfera
   for (const x of [128, 384]) {
-    g.drawImage(escudo, x - 34, 128 - 38, 68, 76);
+    g.drawImage(escudo, x - 33, 128 - 40, 66, 80);
   }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
@@ -350,17 +357,46 @@ function Bolas({ agitando, escudo }: { agitando: boolean; escudo: HTMLImageEleme
           material={materiales[i % 2]}
           castShadow
         >
-          <sphereGeometry args={[BOLA_R, 32, 20]} />
+          <sphereGeometry args={[BOLA_R, 24, 16]} />
         </mesh>
       ))}
     </group>
   );
 }
 
-// La bola premiada: sale por la ventanilla, cae al suelo, bota y rueda hacia ti
-function BolaPremiada({ activa, escudo }: { activa: boolean; escudo: HTMLImageElement }) {
-  const ref = useRef<THREE.Mesh>(null);
-  const inicio = useRef<number | null>(null);
+// Cuántas veces se agita la bola antes de abrirse (más suspense cuanto más rara)
+const SACUDIDAS: Record<Rareza, number> = { común: 1, rara: 1, "muy rara": 2, épica: 2, legendaria: 3, mítica: 3 };
+const DUR_SACUDIDA = 0.85;
+const DUR_APERTURA = 1.1;
+
+// La bola premiada: sale por la ventanilla, rueda por el suelo, sube hasta
+// ponerse delante de ti y, al tocarla, se agita y se abre en dos mitades con un
+// estallido del color de la rareza.
+function BolaPremiada({
+  fase,
+  rareza,
+  escudo,
+  onAbrir,
+  onAbierta,
+}: {
+  fase: FaseSala;
+  rareza: Rareza | null;
+  escudo: HTMLImageElement;
+  onAbrir: () => void;
+  onAbierta: () => void;
+}) {
+  const grupo = useRef<THREE.Group>(null);
+  const entera = useRef<THREE.Mesh>(null);
+  const arriba = useRef<THREE.Group>(null);
+  const abajo = useRef<THREE.Group>(null);
+  const luz = useRef<THREE.PointLight>(null);
+  const chispas = useRef<THREE.Points>(null);
+  const inicioFase = useRef<{ fase: FaseSala; t: number } | null>(null);
+  const suelo = useRef(new THREE.Vector3());
+  const avisada = useRef(false);
+  const { camera } = useThree();
+
+  const color = new THREE.Color(rareza ? RAREZAS[rareza].color : "#ffffff");
   const material = useMemo(
     () =>
       new THREE.MeshPhysicalMaterial({
@@ -368,66 +404,287 @@ function BolaPremiada({ activa, escudo }: { activa: boolean; escudo: HTMLImageEl
         clearcoat: 1,
         clearcoatRoughness: 0.04,
         map: texturaBola("#b80f1c", escudo),
+        emissive: new THREE.Color("#000000"),
+        side: THREE.DoubleSide,
+        transparent: true,
       }),
     [escudo],
   );
+  const interior = useMemo(
+    () => new THREE.MeshStandardMaterial({ color: "#f4efe6", roughness: 0.5, side: THREE.BackSide, transparent: true }),
+    [],
+  );
+  // Chispas del estallido: direcciones al azar (siempre las mismas)
+  const N = 70;
+  const direcciones = useMemo(() => direccionesChispas(N), []);
+  const posChispas = useMemo(() => new Float32Array(N * 3), []);
+  // Se animan cada fotograma: se guardan en una ref para poder cambiarlos
+  const mats = useRef({ material, interior });
+  useEffect(() => {
+    mats.current = { material, interior };
+  }, [material, interior]);
+
   const zVentana = radioEn(VENTANA_Y);
+  const R = 0.14;
 
   useFrame(({ clock }) => {
-    const m = ref.current;
-    if (!m) return;
-    if (!activa) {
-      inicio.current = null;
-      m.visible = false;
+    const g = grupo.current;
+    if (!g) return;
+    const { material: mat, interior: inte } = mats.current;
+    const visible = fase === "soltando" || fase === "bola" || fase === "abriendo";
+    g.visible = visible;
+    if (!visible) {
+      inicioFase.current = null;
+      avisada.current = false;
       return;
     }
-    if (inicio.current === null) inicio.current = clock.elapsedTime;
-    const t = clock.elapsedTime - inicio.current;
-    m.visible = true;
-    const r = 0.14;
-    let y: number;
-    let z: number;
-    if (t < 0.3) {
-      // Asoma por la ventanilla
-      const k = t / 0.3;
-      y = VENTANA_Y - 0.05;
-      z = zVentana - 0.1 + k * 0.3;
-    } else if (t < 0.65) {
-      // Cae al suelo
-      const k = (t - 0.3) / 0.35;
-      y = VENTANA_Y - 0.05 + (r - (VENTANA_Y - 0.05)) * k * k;
-      z = zVentana + 0.2 + k * 0.35;
-    } else if (t < 1) {
-      // Bote
-      const k = (t - 0.65) / 0.35;
-      y = r + Math.sin(k * Math.PI) * 0.22;
-      z = zVentana + 0.55 + k * 0.3;
-    } else {
-      // Rueda hacia la cámara y se para
-      const k = Math.min(1, (t - 1) / 0.6);
-      y = r + Math.sin(Math.min(1, k * 2) * Math.PI) * 0.04;
-      z = zVentana + 0.85 + (1 - (1 - k) * (1 - k)) * 0.5;
+    if (inicioFase.current?.fase !== fase) inicioFase.current = { fase, t: clock.elapsedTime };
+    const t = clock.elapsedTime - inicioFase.current.t;
+
+    // Delante de la cámara (donde la bola espera a que la toques)
+    const dir = new THREE.Vector3();
+    camera.getWorldDirection(dir);
+    const delante = camera.position.clone().add(dir.multiplyScalar(2.6)).add(new THREE.Vector3(0, -0.05, 0));
+
+    entera.current!.visible = fase !== "abriendo" || t < SACUDIDAS[rareza ?? "común"] * DUR_SACUDIDA;
+    arriba.current!.visible = abajo.current!.visible = !entera.current!.visible;
+
+    if (fase === "soltando") {
+      let y: number;
+      let z: number;
+      if (t < 0.3) {
+        y = VENTANA_Y - 0.05;
+        z = zVentana - 0.1 + (t / 0.3) * 0.3;
+      } else if (t < 0.65) {
+        const k = (t - 0.3) / 0.35;
+        y = VENTANA_Y - 0.05 + (R - (VENTANA_Y - 0.05)) * k * k;
+        z = zVentana + 0.2 + k * 0.35;
+      } else if (t < 1) {
+        const k = (t - 0.65) / 0.35;
+        y = R + Math.sin(k * Math.PI) * 0.22;
+        z = zVentana + 0.55 + k * 0.3;
+      } else {
+        const k = Math.min(1, (t - 1) / 0.6);
+        y = R + Math.sin(Math.min(1, k * 2) * Math.PI) * 0.04;
+        z = zVentana + 0.85 + (1 - (1 - k) * (1 - k)) * 0.5;
+      }
+      g.position.set(0.02, y, z);
+      g.rotation.set(z / R, 0, 0);
+      g.scale.setScalar(1);
+      suelo.current.copy(g.position);
+      mat.emissive.set("#000000");
+    } else if (fase === "bola") {
+      // Sube desde el suelo hasta ponerse delante, girando para enseñar el escudo
+      const k = Math.min(1, t / 1);
+      const e = 1 - Math.pow(1 - k, 3);
+      g.position.lerpVectors(suelo.current, delante, e);
+      g.position.y += Math.sin(e * Math.PI) * 0.5 + (k === 1 ? Math.sin(t * 2) * 0.03 : 0);
+      g.rotation.set((1 - e) * 4, (1 - e) * Math.PI * 2 + (k === 1 ? Math.sin(t * 1.3) * 0.15 : 0), 0);
+      g.scale.setScalar(1 + e * 0.9);
+    } else if (fase === "abriendo") {
+      const r = rareza ?? "común";
+      const n = SACUDIDAS[r];
+      const finSacudidas = n * DUR_SACUDIDA;
+      g.position.copy(delante);
+      g.scale.setScalar(1.9);
+      const gorda = r === "épica" || r === "legendaria" || r === "mítica";
+      if (t < finSacudidas) {
+        // Sacudidas, cada vez más fuertes; las raras empiezan a brillar
+        const i = Math.floor(t / DUR_SACUDIDA);
+        const k = (t % DUR_SACUDIDA) / DUR_SACUDIDA;
+        const fuerza = k < 0.6 ? Math.sin((k / 0.6) * Math.PI * 4) * (0.25 + i * 0.12) : 0;
+        g.rotation.set(0, 0, fuerza);
+        g.position.x += fuerza * 0.12;
+        if (k < 0.05) navigator.vibrate?.(gorda ? 50 : 20);
+        const brillo = gorda ? (t / finSacudidas) * 0.9 : 0;
+        mat.emissive.copy(color).multiplyScalar(brillo);
+        if (luz.current) {
+          luz.current.color.copy(color);
+          luz.current.intensity = (gorda ? 6 : 2) * (t / finSacudidas);
+        }
+      } else {
+        // Se abre: las mitades salen volando y estallan las chispas
+        const k = Math.min(1, (t - finSacudidas) / DUR_APERTURA);
+        const e = 1 - Math.pow(1 - k, 3);
+        g.rotation.set(0, 0, 0);
+        arriba.current!.position.set(-0.25 * e, 0.6 * e, 0.1 * e);
+        arriba.current!.rotation.set(-0.6 * e, 0, 0.9 * e);
+        abajo.current!.position.set(0.25 * e, -0.55 * e, 0.1 * e);
+        abajo.current!.rotation.set(0.5 * e, 0, -0.7 * e);
+        mat.opacity = inte.opacity = 1 - Math.max(0, (k - 0.5) / 0.5);
+        if (luz.current) luz.current.intensity = (gorda ? 14 : 5) * (1 - k);
+        const p = posChispas;
+        direcciones.forEach((d, j) => {
+          p[j * 3] = d.x * e * 0.9;
+          p[j * 3 + 1] = d.y * e * 0.9 - k * k * 0.2;
+          p[j * 3 + 2] = d.z * e * 0.5;
+        });
+        if (chispas.current) {
+          chispas.current.geometry.attributes.position.needsUpdate = true;
+          (chispas.current.material as THREE.PointsMaterial).opacity = 1 - k;
+          (chispas.current.material as THREE.PointsMaterial).color.copy(color);
+        }
+        if (k > 0.35 && !avisada.current) {
+          avisada.current = true;
+          navigator.vibrate?.(gorda ? [80, 40, 120] : 40);
+          onAbierta();
+        }
+      }
     }
-    m.position.set(0.02, y, z);
-    m.rotation.x = z / r;
+    if (fase !== "abriendo") {
+      mat.opacity = inte.opacity = 1;
+      if (luz.current) luz.current.intensity = 0;
+      arriba.current!.position.set(0, 0, 0);
+      abajo.current!.position.set(0, 0, 0);
+      arriba.current!.rotation.set(0, 0, 0);
+      abajo.current!.rotation.set(0, 0, 0);
+      posChispas.fill(0);
+    }
   });
 
   return (
-    <mesh ref={ref} visible={false} material={material} castShadow>
-      <sphereGeometry args={[0.14, 32, 20]} />
-    </mesh>
+    <group ref={grupo} visible={false}>
+      <mesh
+        ref={entera}
+        material={material}
+        castShadow
+        onClick={(e) => {
+          if (fase !== "bola") return;
+          e.stopPropagation();
+          onAbrir();
+        }}
+        onPointerOver={() => fase === "bola" && (document.body.style.cursor = "pointer")}
+        onPointerOut={() => (document.body.style.cursor = "")}
+      >
+        <sphereGeometry args={[R, 40, 24]} />
+      </mesh>
+      {/* Las dos mitades (se ven al abrirse) */}
+      <group ref={arriba} visible={false}>
+        <mesh material={material}>
+          <sphereGeometry args={[R, 40, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
+        </mesh>
+        <mesh material={interior}>
+          <sphereGeometry args={[R * 0.97, 40, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
+        </mesh>
+      </group>
+      <group ref={abajo} visible={false}>
+        <mesh material={material}>
+          <sphereGeometry args={[R, 40, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2]} />
+        </mesh>
+        <mesh material={interior}>
+          <sphereGeometry args={[R * 0.97, 40, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2]} />
+        </mesh>
+      </group>
+      <pointLight ref={luz} intensity={0} distance={4} />
+      <points ref={chispas} frustumCulled={false}>
+        <bufferGeometry>
+          <bufferAttribute attach="attributes-position" args={[posChispas, 3]} />
+        </bufferGeometry>
+        <pointsMaterial size={0.035} transparent opacity={0} blending={THREE.AdditiveBlending} depthWrite={false} />
+      </points>
+    </group>
   );
 }
 
-function Maquina({
-  fase,
-  onGirar,
-}: {
-  fase: FaseSala;
+// Direcciones al azar (siempre las mismas) para las chispas del estallido
+function direccionesChispas(n: number) {
+  let semilla = 11;
+  const azar = () => {
+    semilla = (semilla * 16807) % 2147483647;
+    return semilla / 2147483647;
+  };
+  return Array.from({ length: n }, () =>
+    new THREE.Vector3(azar() * 2 - 1, azar() * 2 - 1, azar() * 2 - 1).normalize().multiplyScalar(0.6 + azar() * 1.4),
+  );
+}
+
+// El Bilardín: aparece delante, vuela hasta la ranura y entra de canto
+function Moneda({ activa, onDentro }: { activa: boolean; onDentro: () => void }) {
+  const ref = useRef<THREE.Group>(null);
+  const inicio = useRef<{ t: number; desde: THREE.Vector3 } | null>(null);
+  const avisada = useRef(false);
+  const { camera } = useThree();
+  const cara = useTexture("/bilardin.png", (t) => {
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 8;
+  });
+  const materiales = useMemo(() => {
+    const canto = new THREE.MeshStandardMaterial({ color: "#c9952f", metalness: 1, roughness: 0.25 });
+    const frente = new THREE.MeshStandardMaterial({ map: cara, metalness: 0.6, roughness: 0.3, transparent: true });
+    return [canto, frente, frente];
+  }, [cara]);
+  const RM = 0.085;
+  const ranura = new THREE.Vector3(0, MONEDERO_Y, radioEn(MONEDERO_Y) + 0.07);
+
+  useFrame(({ clock }) => {
+    const g = ref.current;
+    if (!g) return;
+    if (!activa) {
+      g.visible = false;
+      inicio.current = null;
+      avisada.current = false;
+      return;
+    }
+    if (!inicio.current) {
+      const dir = new THREE.Vector3();
+      camera.getWorldDirection(dir);
+      inicio.current = {
+        t: clock.elapsedTime,
+        desde: camera.position.clone().add(dir.multiplyScalar(1.2)).add(new THREE.Vector3(0.1, -0.35, 0)),
+      };
+    }
+    const t = clock.elapsedTime - inicio.current.t;
+    g.visible = t < 1.75;
+    const delante = ranura.clone().add(new THREE.Vector3(0, 0, 0.35));
+    if (t < 1.05) {
+      // Vuela girando sobre sí misma hasta quedar delante de la ranura
+      const k = Math.min(1, t / 1.05);
+      const e = 1 - Math.pow(1 - k, 3);
+      g.position.lerpVectors(inicio.current.desde, delante, e);
+      g.position.y += Math.sin(k * Math.PI) * 0.25;
+      g.rotation.set(Math.PI / 2 + (1 - e) * Math.PI * 6, 0, 0);
+    } else if (t < 1.35) {
+      // Se pone de canto
+      const k = (t - 1.05) / 0.3;
+      g.position.copy(delante);
+      g.rotation.set(Math.PI / 2, 0, k * (Math.PI / 2));
+    } else {
+      // Entra por la ranura
+      const k = Math.min(1, (t - 1.35) / 0.35);
+      g.position.lerpVectors(delante, ranura.clone().add(new THREE.Vector3(0, 0, -0.12)), k * k);
+      g.rotation.set(Math.PI / 2, 0, Math.PI / 2);
+    }
+    if (t > 1.8 && !avisada.current) {
+      avisada.current = true;
+      navigator.vibrate?.([15, 40, 25]);
+      onDentro();
+    }
+  });
+
+  return (
+    <group ref={ref} visible={false}>
+      <mesh material={materiales} castShadow>
+        <cylinderGeometry args={[RM, RM, 0.014, 48]} />
+      </mesh>
+    </group>
+  );
+}
+
+type Avisos = {
   onGirar: () => void;
-}) {
+  onMonedaDentro: () => void;
+  onAbrir: () => void;
+  onAbierta: () => void;
+};
+
+function Maquina({ fase, rareza, ...avisos }: { fase: FaseSala; rareza: Rareza | null } & Avisos) {
   const m = useMateriales();
-  const escudoTex = useTexture("/escudo-gachapon.png", (t) => {
+  const escudoTex = useTexture("/escudo-gachapon.webp", (t) => {
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 8;
+  });
+  // Escudo de remate, todo dorado y con relieve
+  const escudoOro = useTexture("/escudo-oro.webp", (t) => {
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 8;
   });
@@ -485,15 +742,15 @@ function Maquina({
       </EnCuerpo>
 
       {/* Placa dorada del monedero */}
-      <EnCuerpo y={1.28} angulo={0} separacion={0.02}>
+      <EnCuerpo y={MONEDERO_Y} angulo={0} separacion={0.02}>
         <mesh material={m.oro}>
-          <boxGeometry args={[0.34, 0.3, 0.04]} />
+          <boxGeometry args={[0.36, 0.36, 0.04]} />
         </mesh>
         <mesh position-z={0.022} material={m.negro}>
-          <boxGeometry args={[0.025, 0.13, 0.01]} />
+          <boxGeometry args={[0.03, 0.2, 0.01]} />
         </mesh>
         <mesh position-z={0.021} rotation-x={Math.PI / 2} material={m.oro}>
-          <torusGeometry args={[0.07, 0.008, 8, 32]} />
+          <torusGeometry args={[0.11, 0.009, 8, 40]} />
         </mesh>
       </EnCuerpo>
 
@@ -514,7 +771,7 @@ function Maquina({
         ))}
       </EnCuerpo>
 
-      <Manivela activa={fase === "acercando"} onGirar={onGirar} vuelta={0} />
+      <Manivela activa={fase === "acercando"} onGirar={avisos.onGirar} vuelta={0} />
 
       {/* Cuello entre el cuerpo y el globo */}
       <mesh position-y={CUERPO_Y1 + 0.07} material={m.rojo}>
@@ -550,11 +807,31 @@ function Maquina({
           <mesh position-z={-0.02} material={m.oro}>
             <boxGeometry args={[0.06, 0.42, 0.04]} />
           </mesh>
-          <Escudo textura={escudoTex} ancho={0.62} />
+          <mesh>
+            <planeGeometry args={[0.62, 0.62 * 1.21]} />
+            <meshStandardMaterial
+              map={escudoOro}
+              bumpMap={escudoOro}
+              bumpScale={2.5}
+              transparent
+              alphaTest={0.4}
+              metalness={0.85}
+              roughness={0.28}
+              envMapIntensity={1.8}
+              side={THREE.DoubleSide}
+            />
+          </mesh>
         </group>
       </group>
 
-      <BolaPremiada activa={fase === "soltando" || fase === "revelado"} escudo={escudoImg} />
+      <Moneda activa={fase === "moneda"} onDentro={avisos.onMonedaDentro} />
+      <BolaPremiada
+        fase={fase}
+        rareza={rareza}
+        escudo={escudoImg}
+        onAbrir={avisos.onAbrir}
+        onAbierta={avisos.onAbierta}
+      />
     </group>
   );
 }
@@ -603,42 +880,45 @@ function Humo() {
   );
 }
 
-// Mueve la cámara con suavidad entre la vista lejana y la cercana. La distancia
-// se calcula para que quepa lo importante a lo ancho, también en móviles estrechos
-// (ancho visible deseado: 4,6 m de lejos; 2,1 m de cerca)
-function Camara({ cerca }: { cerca: boolean }) {
+// Mueve la cámara con suavidad entre encuadres. La distancia se calcula para que
+// quepa el ancho y el alto pedidos en cualquier pantalla (móvil o escritorio)
+function Camara({ fase }: { fase: FaseSala }) {
   const mira = useRef(CAMARA.lejos.mira.clone());
   const { camera, size } = useThree();
   useFrame((_, dt) => {
-    const destino = cerca ? CAMARA.cerca : CAMARA.lejos;
+    const d = fase === "sala" ? CAMARA.lejos : fase === "moneda" ? CAMARA.ranura : CAMARA.maquina;
     const cam = camera as THREE.PerspectiveCamera;
-    const tanH = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * (size.width / size.height);
-    const base = destino.pos.distanceTo(destino.mira);
-    const ancho = cerca ? 2.1 : 4.6;
-    const dist = Math.max(base, ancho / 2 / tanH);
-    const pos = destino.pos.clone().sub(destino.mira).normalize().multiplyScalar(dist).add(destino.mira);
-    const k = Math.min(1, dt * 1.6);
+    const tanV = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
+    const tanH = tanV * (size.width / size.height);
+    const dist = Math.max(d.ancho / 2 / tanH, d.alto / 2 / tanV);
+    const pos = d.desde.clone().normalize().multiplyScalar(dist).add(d.mira);
+    const k = Math.min(1, dt * 1.8);
     camera.position.lerp(pos, k);
-    mira.current.lerp(destino.mira, k);
+    mira.current.lerp(d.mira, k);
     camera.lookAt(mira.current);
   });
   return null;
 }
 
-export default function Escena({ fase, onGirar }: { fase: FaseSala; onGirar: () => void }) {
-  const cerca = fase !== "sala";
+export default function Escena({
+  fase,
+  rareza,
+  onListo,
+  ...avisos
+}: { fase: FaseSala; rareza: Rareza | null; onListo?: () => void } & Avisos) {
   return (
     <Canvas
       shadows
-      dpr={[1, 1.75]}
-      camera={{ fov: 30, position: CAMARA.lejos.pos.toArray(), near: 0.1, far: 60 }}
-      gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.25 }}
+      dpr={[1, 1.5]}
+      camera={{ fov: 30, position: [0, 2.4, 20], near: 0.1, far: 60 }}
+      gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.25, powerPreference: "high-performance" }}
+      onCreated={() => onListo?.()}
     >
       <color attach="background" args={["#020203"]} />
       <fog attach="fog" args={["#020203", 10, 30]} />
 
       {/* Reflejos para el cristal y el oro (generados aquí, sin descargar nada) */}
-      <Environment resolution={256} frames={1}>
+      <Environment resolution={128} frames={1}>
         <Lightformer form="rect" intensity={10} color="#fff1d6" position={[0, 6, 1]} rotation-x={Math.PI / 2} scale={[3, 3, 1]} />
         <Lightformer form="rect" intensity={4} color="#ffd9a0" position={[-4, 2, 2]} rotation-y={Math.PI / 2} scale={[1.2, 5, 1]} />
         <Lightformer form="rect" intensity={4} color="#ffd9a0" position={[4, 2, 2]} rotation-y={-Math.PI / 2} scale={[1.2, 5, 1]} />
@@ -658,7 +938,7 @@ export default function Escena({ fase, onGirar }: { fase: FaseSala; onGirar: () 
         intensity={520}
         color="#ffdca3"
         castShadow
-        shadow-mapSize={[1024, 1024]}
+        shadow-mapSize={[512, 512]}
         opacity={0.55}
       />
       {/* Luz de relleno suave por delante y un contraluz rojo */}
@@ -668,7 +948,7 @@ export default function Escena({ fase, onGirar }: { fase: FaseSala; onGirar: () 
       <Sparkles count={90} scale={[2.4, 8, 2.4]} position={[0, 4.6, 0]} size={2.2} speed={0.22} opacity={0.75} color="#ffe9c4" />
 
       <Suspense fallback={null}>
-        <Maquina fase={fase} onGirar={onGirar} />
+        <Maquina fase={fase} rareza={rareza} {...avisos} />
       </Suspense>
       <Humo />
 
@@ -677,7 +957,7 @@ export default function Escena({ fase, onGirar }: { fase: FaseSala; onGirar: () 
         <planeGeometry args={[60, 60]} />
         <MeshReflectorMaterial
           blur={[240, 60]}
-          resolution={512}
+          resolution={256}
           mixBlur={0.9}
           mixStrength={9}
           roughness={0.55}
@@ -690,7 +970,7 @@ export default function Escena({ fase, onGirar }: { fase: FaseSala; onGirar: () 
         />
       </mesh>
 
-      <Camara cerca={cerca} />
+      <Camara fase={fase} />
     </Canvas>
   );
 }

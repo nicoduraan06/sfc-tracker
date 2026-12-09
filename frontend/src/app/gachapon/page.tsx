@@ -22,8 +22,7 @@ import {
 import { useUsuario } from "@/lib/useUsuario";
 
 type Modo = "gratis" | "pago";
-// sala: vista general · acercando: la cámara va hacia la manivela y espera a que la gires
-// girando: las bolas se mezclan (y el servidor decide la carta) · soltando: cae la bola
+// Las fases están explicadas en FaseSala (components/gachapon/Escena)
 type Fase = FaseSala;
 
 // La escena 3D solo se carga en el navegador (Three.js no funciona en el servidor)
@@ -38,6 +37,7 @@ export default function SalaGachapon() {
   const [tirada, setTirada] = useState<Tirada | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState(false);
+  const [listo, setListo] = useState(false); // la escena 3D ya está pintada
 
   const cargar = useCallback(() => {
     getEstadoGachapon()
@@ -62,7 +62,7 @@ export default function SalaGachapon() {
     if (!modo) return;
     setError(null);
     navigator.vibrate?.(15);
-    setFase("acercando");
+    setFase("moneda"); // primero entra el Bilardín; luego ya se puede girar
   }
 
   async function girar() {
@@ -73,11 +73,11 @@ export default function SalaGachapon() {
       const [t] = await Promise.all([tirar(modo === "gratis"), espera]);
       avisarCambioSaldo();
       avisarLigaDeCarta(t.rareza);
+      setTirada(t);
       setFase("soltando");
       navigator.vibrate?.([20, 60, 30]);
-      await new Promise((r) => setTimeout(r, 1500));
-      setTirada(t);
-      setFase("revelado");
+      await new Promise((r) => setTimeout(r, 1700));
+      setFase("bola");
     } catch (e) {
       setError(
         e instanceof Error
@@ -101,7 +101,31 @@ export default function SalaGachapon() {
     <div className="fixed inset-0 z-[60] overflow-hidden bg-[#040405] text-white select-none">
       {/* ── La sala en 3D: la máquina bajo el rayo de luz ── */}
       <div className="absolute inset-0">
-        <Escena fase={fase} onGirar={girar} />
+        <motion.div
+          className="size-full"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: listo ? 1 : 0 }}
+          transition={{ duration: 1.2 }}
+        >
+          <Escena
+            fase={fase}
+            rareza={tirada?.rareza ?? null}
+            onListo={() => setListo(true)}
+            onGirar={girar}
+            onMonedaDentro={() => setFase((f) => (f === "moneda" ? "acercando" : f))}
+            onAbrir={() => setFase((f) => (f === "bola" ? "abriendo" : f))}
+            onAbierta={() => setFase((f) => (f === "abriendo" ? "revelado" : f))}
+          />
+        </motion.div>
+        {!listo && (
+          <div className="absolute inset-0 flex items-center justify-center">
+            <motion.span
+              className="size-3 rounded-full bg-amber-200"
+              animate={{ opacity: [0.2, 1, 0.2], scale: [0.8, 1.2, 0.8] }}
+              transition={{ duration: 1.2, repeat: Infinity }}
+            />
+          </div>
+        )}
       </div>
 
       {/* Viñeta suave en los bordes */}
@@ -180,6 +204,28 @@ export default function SalaGachapon() {
               Arrastra en círculo o tócala
             </p>
           </motion.div>
+        )}
+        {fase === "moneda" && (
+          <motion.p
+            key="moneda"
+            className="pointer-events-none absolute inset-x-0 bottom-[14%] text-center text-lg font-black tracking-wide"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0.2 } }}
+          >
+            Metiendo el Bilardín…
+          </motion.p>
+        )}
+        {fase === "bola" && (
+          <motion.p
+            key="bola"
+            className="pointer-events-none absolute inset-x-0 bottom-[12%] text-center text-lg font-black tracking-wide"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: [0.5, 1, 0.5], transition: { duration: 1.6, repeat: Infinity, delay: 1 } }}
+            exit={{ opacity: 0, transition: { duration: 0.2 } }}
+          >
+            Toca la bola para abrirla
+          </motion.p>
         )}
         {fase === "girando" && (
           <motion.p
@@ -358,6 +404,7 @@ export default function SalaGachapon() {
       <AnimatePresence>
         {tirada && fase === "revelado" && (
           <Revelado
+            directo
             tirada={tirada}
             onOtra={otra}
             onAlbum={() => router.push("/cartas")}
