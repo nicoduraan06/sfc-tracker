@@ -82,7 +82,7 @@ export default function Moneda3D({
           style={{ transform: `translateZ(${grosor / 2 + 0.5}px)`, backfaceVisibility: "hidden" }}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/bilardin.png" alt="Bilardín" className="size-full select-none" draggable={false} />
+          <img src="/bilardin.webp" alt="Bilardín" className="size-full select-none" draggable={false} />
           <motion.div
             aria-hidden
             className="absolute inset-0"

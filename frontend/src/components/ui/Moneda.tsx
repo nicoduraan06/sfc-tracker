@@ -4,7 +4,7 @@ import Image from "next/image";
 export default function Moneda({ tamano = 20, className = "" }: { tamano?: number; className?: string }) {
   return (
     <Image
-      src="/bilardin.png"
+      src="/bilardin.webp"
       alt="Bilardines"
       width={tamano}
       height={tamano}
