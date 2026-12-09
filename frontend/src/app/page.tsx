@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Bajas from "@/components/Bajas";
 import TarjetaPartido from "@/components/calendario/TarjetaPartido";
 import ProximoPartido from "@/components/ProximoPartido";
@@ -46,6 +47,25 @@ export default async function Home() {
             No hay partidos próximos.
           </div>
         )}
+        {/* La plantilla ya no está en la barra de abajo: se entra desde aquí */}
+        <Link
+          href="/plantilla"
+          className="tarjeta group flex items-center gap-4 p-4 transition-transform active:scale-[0.98]"
+        >
+          <span className="flex size-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#ef1b2a] to-sevilla-oscuro text-white shadow-lg shadow-sevilla/30">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="size-6" aria-hidden>
+              <circle cx="9" cy="8" r="3.5" />
+              <path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5" />
+              <circle cx="17" cy="9" r="2.5" />
+              <path d="M17 14.5c2.2 0 3.9 1.4 4.5 4" />
+            </svg>
+          </span>
+          <span className="flex-1">
+            <span className="block font-bold">Plantilla</span>
+            <span className="block text-sm text-texto-3">Jugadores, dorsales y fichas</span>
+          </span>
+          <span className="text-xl text-texto-3 transition-transform group-hover:translate-x-1">→</span>
+        </Link>
       </div>
 
       {siguientes.length > 0 && (

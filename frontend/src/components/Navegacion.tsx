@@ -56,7 +56,6 @@ const ICONOS = {
 
 const ENLACES = [
   { href: "/", texto: "Inicio", icono: ICONOS.inicio },
-  { href: "/plantilla", texto: "Plantilla", icono: ICONOS.plantilla },
   { href: "/porra", texto: "Porra", icono: ICONOS.porra },
   { href: "/cartas", texto: "Cartas", icono: ICONOS.cartas },
   { href: "/noticias", texto: "Noticias", icono: ICONOS.noticias },
@@ -197,12 +196,17 @@ function BarraInferior() {
     >
       <ul className="cristal flex w-full max-w-md items-center justify-between rounded-full p-1.5 shadow-2xl shadow-black/20">
         {ENLACES.flatMap((e, i) => {
-          // Las ligas y las invitaciones forman parte de la sección de la porra
-          const ruta = /^\/(ligas|unirse)/.test(pathname) ? "/porra" : pathname;
+          // Las ligas y las invitaciones forman parte de la sección de la porra; la
+          // plantilla se abre desde el inicio
+          const ruta = /^\/(ligas|unirse)/.test(pathname)
+            ? "/porra"
+            : pathname.startsWith("/plantilla")
+              ? "/"
+              : pathname;
           const activo =
             e.href === "/" ? ruta === "/" : ruta.startsWith(e.href);
           const centro =
-            i === 3
+            i === 2
               ? [
                   <BotonGachapon
                     key="gachapon"
