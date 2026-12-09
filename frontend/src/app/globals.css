@@ -158,3 +158,28 @@ body {
     background-position: 300% 50%;
   }
 }
+
+/* Aura de las cartas míticas: va cambiando de color */
+@keyframes aura-mitica {
+  0%, 100% {
+    filter: drop-shadow(0 0 var(--aura) #ff3d7f) drop-shadow(0 0 calc(var(--aura) / 3) #ff3d7f);
+  }
+  33% {
+    filter: drop-shadow(0 0 var(--aura) #3dd6ff) drop-shadow(0 0 calc(var(--aura) / 3) #3dd6ff);
+  }
+  66% {
+    filter: drop-shadow(0 0 var(--aura) #ffd93d) drop-shadow(0 0 calc(var(--aura) / 3) #ffd93d);
+  }
+}
+
+/* Destellos alrededor de las cartas legendarias y míticas */
+@keyframes destello {
+  0%, 100% {
+    opacity: 0;
+    transform: scale(0.3) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1) rotate(90deg);
+  }
+}

@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
-import { RAREZAS, imagenCarta, numeroCarta, type CartaAlbum } from "@/lib/cartas";
+import { HOLO, HOLO_OPACIDAD, RAREZAS, aura, imagenCarta, numeroCarta, type CartaAlbum } from "@/lib/cartas";
 
 // Una casilla del álbum: la carta si la tienes o un hueco misterioso del color de su rareza
 export default function Casilla({
@@ -30,7 +30,7 @@ export default function Casilla({
       {tengo ? (
         <span
           className="block size-full transition-transform duration-300 group-hover:[transform:rotateX(6deg)_rotateY(-8deg)_translateZ(10px)]"
-          style={{ filter: `drop-shadow(0 6px 14px ${rareza.brillo})` }}
+          style={aura(carta.rareza, 0.55)}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -43,14 +43,15 @@ export default function Casilla({
           {rareza.holo !== "no" && (
             <span
               aria-hidden
-              className="absolute inset-0 mix-blend-color-dodge"
+              className="absolute inset-0 mix-blend-overlay"
               style={{
                 WebkitMaskImage: `url(${imagenCarta(carta.id!)})`,
                 maskImage: `url(${imagenCarta(carta.id!)})`,
                 WebkitMaskSize: "100% 100%",
                 maskSize: "100% 100%",
-                backgroundImage: `linear-gradient(115deg, transparent 30%, ${rareza.color}66 45%, rgba(255,255,255,.55) 50%, ${rareza.color}66 55%, transparent 70%)`,
+                backgroundImage: HOLO[rareza.holo as keyof typeof HOLO],
                 backgroundSize: "300% 300%",
+                opacity: HOLO_OPACIDAD[rareza.holo],
                 animation: "holo 4s linear infinite",
               }}
             />

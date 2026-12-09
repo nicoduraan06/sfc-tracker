@@ -3,7 +3,10 @@
 import { animate, motion, useMotionTemplate, useMotionValue, useSpring, useTransform } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import {
+  HOLO,
+  HOLO_OPACIDAD,
   RAREZAS,
+  aura,
   dorsoCarta,
   imagenCarta,
   numeroCarta,
@@ -12,17 +15,13 @@ import {
 
 const formatoFecha = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "long", year: "numeric" });
 
-// Holograma de cada rareza: degradado que se desplaza al inclinar la carta
-const HOLO = {
-  suave: "linear-gradient(115deg, transparent 20%, rgba(94,234,212,.35) 40%, rgba(255,255,255,.5) 50%, rgba(94,234,212,.35) 60%, transparent 80%)",
-  morado:
-    "linear-gradient(115deg, transparent 15%, rgba(192,132,252,.55) 35%, rgba(244,114,182,.45) 45%, rgba(255,255,255,.6) 50%, rgba(129,140,248,.5) 58%, transparent 85%)",
-  oro: "linear-gradient(115deg, transparent 15%, rgba(253,224,71,.55) 35%, rgba(255,255,255,.75) 50%, rgba(234,179,8,.55) 62%, transparent 85%)",
-  arcoiris:
-    "linear-gradient(115deg, rgba(255,0,0,.4), rgba(255,154,0,.4) 14%, rgba(208,222,33,.4) 28%, rgba(79,220,74,.4) 42%, rgba(63,218,216,.4) 56%, rgba(47,201,226,.4) 70%, rgba(28,127,238,.4) 84%, rgba(95,21,242,.4))",
-} as const;
+const CAPAS = 6;
 
-const CAPAS = 6; // láminas que dan grosor al canto
+// Destellos alrededor de la carta: [x %, y %, tamaño respecto al ancho, retraso s]
+const DESTELLOS = [
+  [-6, 8, 0.07, 0], [98, 18, 0.06, 0.8], [-8, 62, 0.05, 1.5], [100, 70, 0.08, 0.4],
+  [30, -5, 0.05, 1.1], [75, 98, 0.06, 1.9], [12, 97, 0.05, 0.6], [92, -4, 0.05, 2.1],
+] as const; // láminas que dan grosor al canto
 
 /**
  * Carta en 3D: se inclina siguiendo el dedo (o el ratón), brilla según la
@@ -58,7 +57,7 @@ export default function Carta3D({
   // Brillo que sigue al dedo y holograma que se desplaza
   const brilloX = useTransform(px, (v) => `${v * 100}%`);
   const brilloY = useTransform(py, (v) => `${v * 100}%`);
-  const reflejo = useMotionTemplate`radial-gradient(circle at ${brilloX} ${brilloY}, rgba(255,255,255,.55), transparent 55%)`;
+  const reflejo = useMotionTemplate`radial-gradient(circle at ${brilloX} ${brilloY}, rgba(255,255,255,.4), transparent 45%)`;
   const holoPos = useTransform([px, py], ([x, y]: number[]) => `${x * 100}% ${y * 100}%`);
 
   // Vaivén suave cuando nadie la toca
@@ -132,6 +131,24 @@ export default function Carta3D({
         className="absolute inset-[6%] blur-2xl"
         style={{ background: rareza.brillo, animation: "latido 3s ease-in-out infinite" }}
       />
+      {(carta.rareza === "legendaria" || carta.rareza === "mítica") &&
+        DESTELLOS.map(([x, y, t, d], i) => (
+          <span
+            key={i}
+            aria-hidden
+            className="pointer-events-none absolute z-10 text-white"
+            style={{
+              left: `${x}%`,
+              top: `${y}%`,
+              fontSize: ancho * t,
+              color: carta.rareza === "mítica" ? ["#ff3d7f", "#3dd6ff", "#ffd93d"][i % 3] : "#fde68a",
+              textShadow: "0 0 6px currentColor",
+              animation: `destello 2.4s ease-in-out ${d}s infinite`,
+            }}
+          >
+            ✦
+          </span>
+        ))}
       <motion.div
         className="relative size-full"
         style={{ transformStyle: "preserve-3d", rotateX: rotX, rotateY: rotYTotal }}
@@ -153,7 +170,11 @@ export default function Carta3D({
         {/* Cara */}
         <div
           className="absolute inset-0"
-          style={{ transform: `translateZ(${grosor / 2 + 0.5}px)`, backfaceVisibility: "hidden" }}
+          style={{
+            transform: `translateZ(${grosor / 2 + 0.5}px)`,
+            backfaceVisibility: "hidden",
+            ...aura(carta.rareza, ancho / 280),
+          }}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -165,13 +186,13 @@ export default function Carta3D({
           {holo && (
             <motion.div
               aria-hidden
-              className="pointer-events-none absolute inset-0 mix-blend-color-dodge"
+              className="pointer-events-none absolute inset-0 mix-blend-overlay"
               style={{
                 ...formaCara,
                 backgroundImage: holo,
                 backgroundSize: "250% 250%",
                 backgroundPosition: holoPos,
-                opacity: rareza.holo === "suave" ? 0.45 : rareza.holo === "arcoiris" ? 0.5 : 0.65,
+                opacity: HOLO_OPACIDAD[rareza.holo],
               }}
             />
           )}

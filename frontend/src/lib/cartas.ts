@@ -1,3 +1,4 @@
+import type React from "react";
 import { supabase } from "@/lib/supabase";
 
 export type Rareza = "común" | "rara" | "muy rara" | "épica" | "legendaria" | "mítica";
@@ -39,6 +40,29 @@ export const RAREZAS: Record<
   legendaria: { nombre: "Legendaria", color: "#f5b301", brillo: "rgb(245 179 1 / 0.75)", holo: "oro" },
   mítica: { nombre: "Mítica", color: "#ff3d7f", brillo: "rgb(255 61 127 / 0.8)", holo: "arcoiris" },
 };
+
+// Holograma de cada rareza: bandas finas de brillo que cruzan la carta (con
+// fusión "overlay", así realzan la foto y el texto sin taparlos)
+export const HOLO = {
+  suave:
+    "linear-gradient(115deg, transparent 38%, rgba(153,246,228,.9) 46%, rgba(255,255,255,.95) 50%, rgba(153,246,228,.9) 54%, transparent 62%)",
+  morado:
+    "linear-gradient(115deg, transparent 30%, rgba(216,180,254,.9) 42%, rgba(255,255,255,.95) 48%, rgba(244,114,182,.85) 53%, rgba(165,180,252,.85) 58%, transparent 68%)",
+  oro: "linear-gradient(115deg, transparent 30%, rgba(253,230,138,.95) 42%, rgba(255,255,255,1) 49%, rgba(250,204,21,.9) 56%, transparent 68%)",
+  arcoiris:
+    "repeating-linear-gradient(115deg, rgba(255,0,0,.8) 0%, rgba(255,154,0,.8) 4%, rgba(208,222,33,.8) 8%, rgba(79,220,74,.8) 12%, rgba(63,218,216,.8) 16%, rgba(28,127,238,.8) 20%, rgba(95,21,242,.8) 24%, rgba(255,0,0,.8) 28%)",
+} as const;
+
+export const HOLO_OPACIDAD = { no: 0, suave: 0.55, morado: 0.65, oro: 0.7, arcoiris: 0.35 } as const;
+
+// Aura alrededor del borde de la carta (sigue su forma). La mítica cambia de color sola
+export function aura(rareza: Rareza, escala = 1): React.CSSProperties {
+  const r = RAREZAS[rareza];
+  const px = { común: 0, rara: 5, "muy rara": 7, épica: 9, legendaria: 11, mítica: 12 }[rareza] * escala;
+  if (rareza === "mítica") return { animation: `aura-mitica 3s linear infinite`, ["--aura" as string]: `${px}px` };
+  if (!px) return { filter: `drop-shadow(0 ${4 * escala}px ${8 * escala}px rgb(0 0 0 / .35))` };
+  return { filter: `drop-shadow(0 0 ${px}px ${r.color}) drop-shadow(0 0 ${px / 3}px ${r.color})` };
+}
 
 const BASE = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/cartas`;
 export const imagenCarta = (id: string) => `${BASE}/${id}.webp`;
