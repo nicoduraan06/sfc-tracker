@@ -34,7 +34,14 @@ const ICONOS = {
   ),
   cartas: (
     <>
-      <rect x="8.5" y="3" width="11" height="15.5" rx="2" transform="rotate(10 14 10.75)" />
+      <rect
+        x="8.5"
+        y="3"
+        width="11"
+        height="15.5"
+        rx="2"
+        transform="rotate(10 14 10.75)"
+      />
       <rect x="4" y="5.5" width="11" height="15.5" rx="2" />
       <path d="m9.5 10.5.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2-1.45-1.4 2-.3z" />
     </>
@@ -123,12 +130,60 @@ function Sesion() {
         href="/perfil"
         aria-label="Tu perfil"
         className={`rounded-full transition-transform active:scale-90 ${
-          pathname === "/perfil" ? "ring-2 ring-sevilla ring-offset-2 ring-offset-fondo" : ""
+          pathname === "/perfil"
+            ? "ring-2 ring-sevilla ring-offset-2 ring-offset-fondo"
+            : ""
         }`}
       >
         <Avatar nombre={nombre} tamano={36} />
       </Link>
     </div>
+  );
+}
+
+// Botón central dorado que lleva a la sala del gachapón
+function BotonGachapon({ activo }: { activo: boolean }) {
+  return (
+    <li className="relative flex w-16 shrink-0 justify-center self-stretch">
+      <Link
+        href="/gachapon"
+        aria-label="Gachapón"
+        aria-current={activo ? "page" : undefined}
+        className="absolute inset-x-0 -top-8 bottom-0 flex flex-col items-center justify-between pb-2 active:scale-90"
+      >
+        <motion.span
+          className="relative flex size-[58px] items-center justify-center rounded-full bg-gradient-to-b from-amber-200 via-amber-400 to-amber-700 shadow-xl shadow-amber-500/40 ring-4 ring-fondo"
+          animate={{
+            boxShadow: [
+              "0 0 0 0 rgb(251 191 36 / 0.0)",
+              "0 0 22px 4px rgb(251 191 36 / 0.45)",
+              "0 0 0 0 rgb(251 191 36 / 0.0)",
+            ],
+          }}
+          transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }}
+        >
+          <span
+            aria-hidden
+            className="absolute inset-1 rounded-full bg-gradient-to-b from-white/50 to-transparent opacity-60"
+          />
+          {/* Bola de gachapón */}
+          <span
+            aria-hidden
+            className="relative size-8 rounded-full"
+            style={{
+              background:
+                "radial-gradient(circle at 32% 28%, rgba(255,255,255,.95) 0 9%, transparent 26%), linear-gradient(180deg, #d70f1d 0 46%, #1a1a1a 46% 54%, #f5f5f5 54%)",
+              boxShadow: "0 2px 5px rgba(0,0,0,.35)",
+            }}
+          />
+        </motion.span>
+        <span
+          className={`text-[10px] font-semibold ${activo ? "text-amber-400" : "text-texto-3"}`}
+        >
+          Gachapón
+        </span>
+      </Link>
+    </li>
   );
 }
 
@@ -141,11 +196,22 @@ function BarraInferior() {
       className="fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[max(env(safe-area-inset-bottom),12px)]"
     >
       <ul className="cristal flex w-full max-w-md items-center justify-between rounded-full p-1.5 shadow-2xl shadow-black/20">
-        {ENLACES.map((e) => {
+        {ENLACES.flatMap((e, i) => {
           // Las ligas y las invitaciones forman parte de la sección de la porra
           const ruta = /^\/(ligas|unirse)/.test(pathname) ? "/porra" : pathname;
-          const activo = e.href === "/" ? ruta === "/" : ruta.startsWith(e.href);
-          return (
+          const activo =
+            e.href === "/" ? ruta === "/" : ruta.startsWith(e.href);
+          const centro =
+            i === 3
+              ? [
+                  <BotonGachapon
+                    key="gachapon"
+                    activo={pathname.startsWith("/gachapon")}
+                  />,
+                ]
+              : [];
+          return [
+            ...centro,
             <li key={e.href} className="flex-1">
               <Link
                 href={e.href}
@@ -175,8 +241,8 @@ function BarraInferior() {
                 </svg>
                 <span className="relative">{e.texto}</span>
               </Link>
-            </li>
-          );
+            </li>,
+          ];
         })}
       </ul>
     </nav>
@@ -184,6 +250,10 @@ function BarraInferior() {
 }
 
 export default function Navegacion() {
+  const pathname = usePathname();
+  // La sala del gachapón va a pantalla completa, sin barras
+  if (pathname.startsWith("/gachapon")) return null;
+
   return (
     <>
       <header className="sticky top-0 z-40 pt-[env(safe-area-inset-top)]">
