@@ -9,7 +9,8 @@ Páginas (por la etapa del jugador en el Sevilla):
   leyendas  antes de 2000
   juande    2000-2011 (la época de las dos UEFA)
   emery     2012-2016 (las tres Europa League seguidas)
-  colonia   2017-2025 (Colonia 2020 y Budapest 2023)
+  colonia   2017-2020 (Old Trafford y Colonia)
+  budapest  2021-2025 (Budapest 2023)
   actual    en la plantilla de la temporada 2026/27
   momentos  las cartas de momento
 """
@@ -19,7 +20,7 @@ from pathlib import Path
 
 AQUI = Path(__file__).parent
 SALIDA = AQUI.parent / "backend" / "sql" / "010_catalogo_cartas.sql"
-PAGINAS = ["leyendas", "juande", "emery", "colonia", "actual", "momentos"]
+PAGINAS = ["leyendas", "juande", "emery", "colonia", "budapest", "actual", "momentos"]
 
 # Cartas cuya etapa no se deduce bien de la línea (varias etapas en el club)
 FORZADAS = {"jose-antonio-reyes": "emery", "jose-antonio-reyes-joven": "juande"}
@@ -46,7 +47,9 @@ def pagina(c: dict) -> str:
         return "juande"
     if medio < 2017:
         return "emery"
-    return "colonia"
+    if inicio <= 2020 and medio < 2021:
+        return "colonia"
+    return "budapest"
 
 
 def sql(texto) -> str:
