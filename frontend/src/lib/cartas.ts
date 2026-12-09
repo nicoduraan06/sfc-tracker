@@ -65,8 +65,10 @@ export function aura(rareza: Rareza, escala = 1): React.CSSProperties {
 }
 
 const BASE = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/cartas`;
-export const imagenCarta = (id: string) => `${BASE}/${id}.webp`;
-export const dorsoCarta = (tipo: CartaAlbum["tipo"]) => `${BASE}/dorso-${tipo}.webp`;
+// Sube VERSION cada vez que se vuelvan a subir las imágenes, para que nadie vea las de la caché
+const VERSION = 2;
+export const imagenCarta = (id: string) => `${BASE}/${id}.webp?v=${VERSION}`;
+export const dorsoCarta = (tipo: CartaAlbum["tipo"]) => `${BASE}/dorso-${tipo}.webp?v=${VERSION}`;
 
 export const numeroCarta = (n: number) => `#${String(n).padStart(3, "0")}`;
 
