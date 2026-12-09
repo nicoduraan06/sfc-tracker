@@ -3,9 +3,10 @@
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Maquina from "@/components/cartas/Maquina";
+import dynamic from "next/dynamic";
+import { useCallback, useEffect, useState } from "react";
 import Revelado from "@/components/cartas/Revelado";
+import type { FaseSala } from "@/components/gachapon/Escena";
 import Hoja from "@/components/ui/Hoja";
 import Moneda from "@/components/ui/Moneda";
 import { avisarCambioSaldo } from "@/lib/bilardines";
@@ -23,21 +24,10 @@ import { useUsuario } from "@/lib/useUsuario";
 type Modo = "gratis" | "pago";
 // sala: vista general · acercando: la cámara va hacia la manivela y espera a que la gires
 // girando: las bolas se mezclan (y el servidor decide la carta) · soltando: cae la bola
-type Fase = "sala" | "acercando" | "girando" | "soltando" | "revelado";
+type Fase = FaseSala;
 
-// Punto de la máquina al que se acerca la cámara (entre la manivela y la boca), en
-// proporción al ancho de la máquina
-const FOCO = { x: 0.5, y: 1.2 };
-const ZOOM = 1.45;
-
-// Motas de polvo que flotan dentro del haz de luz: [x %, y %, tamaño, duración, retraso]
-const POLVO = Array.from({ length: 26 }, (_, i) => [
-  38 + ((i * 37) % 24),
-  10 + ((i * 53) % 75),
-  1 + (i % 3),
-  9 + (i % 5) * 2,
-  -(i % 7) * 1.6,
-]);
+// La escena 3D solo se carga en el navegador (Three.js no funciona en el servidor)
+const Escena = dynamic(() => import("@/components/gachapon/Escena"), { ssr: false });
 
 export default function SalaGachapon() {
   const usuario = useUsuario();
@@ -48,9 +38,6 @@ export default function SalaGachapon() {
   const [tirada, setTirada] = useState<Tirada | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState(false);
-  const [ancho, setAncho] = useState(260);
-  const [camara, setCamara] = useState({ x: 0, y: 0 });
-  const caja = useRef<HTMLDivElement>(null);
 
   const cargar = useCallback(() => {
     getEstadoGachapon()
@@ -69,36 +56,12 @@ export default function SalaGachapon() {
     if (usuario) cargar();
   }, [usuario, cargar]);
 
-  // Tamaño de la máquina según la pantalla (alto disponible entre el título y el panel)
-  useEffect(() => {
-    const medir = () =>
-      setAncho(
-        Math.min(
-          320,
-          window.innerWidth * 0.74,
-          ((window.innerHeight - 330) / 1.45) * 1,
-        ),
-      );
-    medir();
-    window.addEventListener("resize", medir);
-    return () => window.removeEventListener("resize", medir);
-  }, []);
-
-  // La cámara sigue cerca mientras se abre la bola; solo se aleja al volver a la sala
   const cerca = fase !== "sala";
 
   function empezar() {
     if (!modo) return;
     setError(null);
     navigator.vibrate?.(15);
-    // Cuánto hay que mover la escena para que el foco quede en el centro de la pantalla
-    const r = caja.current?.getBoundingClientRect();
-    if (r) {
-      setCamara({
-        x: window.innerWidth / 2 - (r.left + FOCO.x * ancho),
-        y: window.innerHeight * 0.46 - (r.top + FOCO.y * ancho),
-      });
-    }
     setFase("acercando");
   }
 
@@ -133,126 +96,19 @@ export default function SalaGachapon() {
   }
 
   const puedePagar = !!estado && estado.saldo >= estado.precio;
-  const polvo = useMemo(() => POLVO, []);
 
   return (
     <div className="fixed inset-0 z-[60] overflow-hidden bg-[#040405] text-white select-none">
-      {/* ── La sala: pared, arcos, suelo (se acerca un poco con la cámara) ── */}
-      <motion.div
-        aria-hidden
-        className="absolute inset-0"
-        animate={{ scale: cerca ? 1.25 : 1, y: cerca ? -40 : 0 }}
-        transition={{ duration: 1.1, ease: [0.65, 0, 0.35, 1] }}
-      >
-        {/* Pared con un leve tono rojo */}
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              "radial-gradient(ellipse 70% 55% at 50% 38%, #1a0709 0%, #0b0405 45%, #040405 80%)",
-          }}
-        />
-        {/* Arcos al fondo, apenas iluminados por el rebote del foco */}
-        {[-1, 1].map((lado) =>
-          [0, 1].map((k) => (
-            <div
-              key={`${lado}${k}`}
-              className="absolute top-[14%] h-[52%] rounded-t-full"
-              style={{
-                width: `${16 - k * 3}%`,
-                left: lado < 0 ? `${6 + k * 16}%` : undefined,
-                right: lado > 0 ? `${6 + k * 16}%` : undefined,
-                background: "linear-gradient(180deg, #0f0708 0%, #070304 100%)",
-                boxShadow: `inset ${-lado * 2}px 2px 0 rgba(255,220,170,${0.05 + k * 0.04})`,
-                opacity: 0.9,
-              }}
-            />
-          )),
-        )}
-        {/* Suelo */}
-        <div
-          className="absolute inset-x-0 bottom-0 h-[38%]"
-          style={{
-            background:
-              "linear-gradient(180deg, #070405 0%, #0c0809 40%, #040405 100%)",
-            boxShadow: "inset 0 1px 0 rgba(255,220,170,.06)",
-          }}
-        />
-        {/* Charco de luz en el suelo */}
-        <div
-          className="absolute left-1/2 h-[16%] w-[90%] max-w-[560px] -translate-x-1/2 rounded-[50%]"
-          style={{
-            top: "66%",
-            background:
-              "radial-gradient(ellipse at center, rgba(255,226,170,.28) 0%, rgba(255,200,120,.08) 45%, transparent 70%)",
-            filter: "blur(4px)",
-          }}
-        />
-      </motion.div>
+      {/* ── La sala en 3D: la máquina bajo el rayo de luz ── */}
+      <div className="absolute inset-0">
+        <Escena fase={fase} onGirar={girar} />
+      </div>
 
-      {/* ── Foco: lámpara arriba y haz de luz que cae solo sobre la máquina ── */}
-      <motion.div
-        aria-hidden
-        className="pointer-events-none absolute inset-0"
-        animate={{
-          opacity: fase === "revelado" ? 0.3 : 1,
-          scale: cerca ? 1.3 : 1,
-        }}
-        transition={{ duration: 1.1, ease: [0.65, 0, 0.35, 1] }}
-        style={{ transformOrigin: "50% 60%" }}
-      >
-        <motion.div
-          className="absolute inset-x-0 top-0 h-[78%]"
-          style={{
-            clipPath: "polygon(45% 0, 55% 0, 82% 100%, 18% 100%)",
-            background:
-              "linear-gradient(180deg, rgba(255,236,200,.42) 0%, rgba(255,228,180,.16) 45%, rgba(255,220,160,.05) 100%)",
-            filter: "blur(10px)",
-            mixBlendMode: "screen",
-          }}
-          animate={{ opacity: [0.92, 1, 0.95, 1, 0.92] }}
-          transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-        />
-        {/* Núcleo más brillante del haz */}
-        <div
-          className="absolute inset-x-0 top-0 h-[70%]"
-          style={{
-            clipPath: "polygon(48% 0, 52% 0, 66% 100%, 34% 100%)",
-            background:
-              "linear-gradient(180deg, rgba(255,245,225,.35), transparent)",
-            filter: "blur(14px)",
-            mixBlendMode: "screen",
-          }}
-        />
-        {/* Lámpara */}
-        <div className="absolute top-0 left-1/2 h-7 w-20 -translate-x-1/2 rounded-b-[40%] bg-gradient-to-b from-[#2a2a2e] to-[#121214] shadow-[0_8px_30px_rgba(255,230,180,.5)]">
-          <div className="absolute -bottom-1 left-1/2 h-2 w-14 -translate-x-1/2 rounded-full bg-[#fff4dc] blur-[2px]" />
-        </div>
-        {/* Polvo flotando en la luz */}
-        {polvo.map(([x, y, t, d, r], i) => (
-          <span
-            key={i}
-            className="absolute rounded-full bg-[#fff1d6]"
-            style={{
-              left: `${x}%`,
-              top: `${y}%`,
-              width: t,
-              height: t,
-              opacity: 0,
-              animation: `polvo ${d}s linear ${r}s infinite`,
-            }}
-          />
-        ))}
-      </motion.div>
-
-      {/* Viñeta: todo lo que no toca el foco se hunde en negro */}
+      {/* Viñeta suave en los bordes */}
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            "radial-gradient(ellipse 65% 60% at 50% 48%, transparent 40%, rgba(0,0,0,.85) 100%)",
-        }}
+        style={{ background: "radial-gradient(ellipse 80% 70% at 50% 45%, transparent 55%, rgba(0,0,0,.7) 100%)" }}
       />
 
       {/* ── Arriba: salir, título y saldo ── */}
@@ -302,31 +158,6 @@ export default function SalaGachapon() {
       >
         Gachapón
       </motion.h1>
-
-      {/* ── La máquina, con la cámara que se acerca ── */}
-      <div className="absolute inset-x-0 top-[max(calc(env(safe-area-inset-top)+118px),128px)] flex justify-center">
-        <motion.div
-          ref={caja}
-          style={{
-            originX: `${FOCO.x * ancho}px`,
-            originY: `${FOCO.y * ancho}px`,
-          }}
-          animate={
-            cerca
-              ? { scale: ZOOM, x: camara.x, y: camara.y }
-              : { scale: 1, x: 0, y: 0 }
-          }
-          transition={{ duration: 1.1, ease: [0.65, 0, 0.35, 1] }}
-        >
-          <Maquina
-            ancho={ancho}
-            activa={fase === "acercando"}
-            agitando={fase === "girando"}
-            soltando={fase === "soltando"}
-            onGirar={girar}
-          />
-        </motion.div>
-      </div>
 
       {/* Indicación para girar la manivela */}
       <AnimatePresence>

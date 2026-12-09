@@ -3,7 +3,6 @@
 import { AnimatePresence, motion, useAnimationControls } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import Carta3D from "@/components/cartas/Carta3D";
-import { Bola } from "@/components/cartas/Maquina";
 import Moneda from "@/components/ui/Moneda";
 import { RAREZAS, dorsoCarta, numeroCarta, tituloPagina, type Rareza, type Tirada } from "@/lib/cartas";
 
@@ -151,7 +150,18 @@ export default function Revelado({
                 className="block rounded-full"
                 style={{ boxShadow: brilloBola, transition: "box-shadow .4s" }}
               >
-                <Bola color="#d70f1d" tamano={150} />
+                {/* La misma bola que sale de la máquina: roja y con el escudo */}
+                <span
+                  className="relative flex size-[150px] items-center justify-center rounded-full"
+                  style={{
+                    background:
+                      "radial-gradient(circle at 32% 26%, rgba(255,255,255,.9) 0 7%, rgba(255,255,255,.25) 16%, transparent 32%), radial-gradient(circle at 50% 55%, #d0141f 0%, #9e0b15 60%, #4a0408 100%)",
+                    boxShadow: "inset -10px -14px 28px rgba(0,0,0,.45), 0 12px 30px rgba(0,0,0,.5)",
+                  }}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/escudo-gachapon.png" alt="" className="w-[42%] drop-shadow-md" />
+                </span>
               </motion.span>
             </motion.button>
           )}
@@ -162,13 +172,13 @@ export default function Revelado({
           <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
             <motion.span
               className="absolute -top-[75px] -left-[75px] block h-[75px] w-[150px] rounded-t-full"
-              style={{ background: "radial-gradient(circle at 32% 60%, rgba(255,255,255,.7) 0 6%, transparent 30%), #d70f1d" }}
+              style={{ background: "radial-gradient(circle at 32% 60%, rgba(255,255,255,.7) 0 6%, transparent 30%), linear-gradient(180deg, #e0202b, #b10f1b)" }}
               initial={{ y: 0, rotate: 0 }}
               animate={{ y: -320, x: -60, rotate: -70, opacity: 0 }}
               transition={{ duration: 0.8, ease: "easeOut" }}
             />
             <motion.span
-              className="absolute top-0 -left-[75px] block h-[75px] w-[150px] rounded-b-full bg-neutral-100"
+              className="absolute top-0 -left-[75px] block h-[75px] w-[150px] rounded-b-full bg-gradient-to-b from-[#b10f1b] to-[#5a050b]"
               initial={{ y: 0, rotate: 0 }}
               animate={{ y: 320, x: 60, rotate: 50, opacity: 0 }}
               transition={{ duration: 0.8, ease: "easeIn" }}
