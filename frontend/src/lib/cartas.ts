@@ -19,14 +19,21 @@ export type CartaAlbum = {
 };
 
 export const PAGINAS = [
-  { id: "leyendas", titulo: "Leyendas", epoca: "Antes de 2000", color: "#b8860b" },
-  { id: "juande", titulo: "Era Juande", epoca: "2000 – 2011", color: "#d70f1d" },
-  { id: "emery", titulo: "Era Emery", epoca: "2012 – 2016", color: "#2563eb" },
-  { id: "colonia", titulo: "Colonia", epoca: "2017 – 2020", color: "#7c3aed" },
-  { id: "budapest", titulo: "Budapest", epoca: "2021 – 2025", color: "#0d9488" },
-  { id: "actual", titulo: "Actual", epoca: "Temporada 2026/27", color: "#ea580c" },
-  { id: "momentos", titulo: "Momentos", epoca: "Noches que son historia", color: "#ca8a04" },
+  { id: "leyendas", titulo: "Leyendas", epoca: "Antes de 2000", color: "#b8860b", premio: 300 },
+  { id: "juande", titulo: "Era Juande", epoca: "2000 – 2011", color: "#d70f1d", premio: 250 },
+  { id: "emery", titulo: "Era Emery", epoca: "2012 – 2016", color: "#2563eb", premio: 250 },
+  { id: "colonia", titulo: "Colonia", epoca: "2017 – 2020", color: "#7c3aed", premio: 250 },
+  { id: "budapest", titulo: "Budapest", epoca: "2021 – 2025", color: "#0d9488", premio: 350 },
+  { id: "actual", titulo: "Actual", epoca: "Temporada 2026/27", color: "#ea580c", premio: 200 },
+  { id: "momentos", titulo: "Momentos", epoca: "Noches que son historia", color: "#ca8a04", premio: 1000 },
 ] as const;
+
+// Bilardines por completar el álbum entero (además de los de cada página).
+// Tienen que coincidir con premio_pagina() de backend/sql/012_premio_paginas.sql
+export const PREMIO_ALBUM = 2500;
+
+export const tituloPagina = (id: string) =>
+  id === "album" ? "Álbum completo" : (PAGINAS.find((p) => p.id === id)?.titulo ?? id);
 
 // Colores y efectos de cada rareza: borde, brillo y si lleva holograma
 export const RAREZAS: Record<
@@ -81,7 +88,13 @@ export async function getAlbum(): Promise<CartaAlbum[]> {
 export type EstadoGachapon = { saldo: number; precio: number; gratis: boolean; seguro: number };
 
 // Lo que devuelve una tirada: la carta (ya con sus datos) y si es nueva o repetida
-export type Tirada = CartaAlbum & { id: string; nueva: boolean; devuelto: number; saldo: number };
+export type Tirada = CartaAlbum & {
+  id: string;
+  nueva: boolean;
+  devuelto: number;
+  saldo: number;
+  premios?: { pagina: string; premio: number }[]; // páginas completadas con esta carta
+};
 
 export const PROBABILIDADES: [Rareza, number][] = [
   ["común", 50],

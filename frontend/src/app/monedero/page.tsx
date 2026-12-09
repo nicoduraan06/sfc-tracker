@@ -22,7 +22,7 @@ const TAMANOS: [number, number][] = [
   [15, 15],
 ];
 
-const ICONO_TIPO: Record<string, string> = { ronda: "🏆", exacta: "🎯", tirada: "🎰", repetida: "♻️" };
+const ICONO_TIPO: Record<string, string> = { ronda: "🏆", exacta: "🎯", tirada: "🎰", repetida: "♻️", pagina: "📖" };
 
 function rango(posicion: number, [a, b]: [number, number]) {
   const x = premioRonda(posicion, a);

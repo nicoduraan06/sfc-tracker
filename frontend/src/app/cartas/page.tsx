@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import Casilla from "@/components/cartas/Casilla";
+import Moneda from "@/components/ui/Moneda";
 import { Bola } from "@/components/cartas/Maquina";
 import VistaCarta from "@/components/cartas/VistaCarta";
 import { PAGINAS, RAREZAS, getAlbum, type CartaAlbum, type Rareza } from "@/lib/cartas";
@@ -115,6 +116,7 @@ export default function CartasPage() {
   );
   const hechasPagina = porPagina[pagina]?.filter((c) => c.id).length ?? 0;
   const totalPagina = porPagina[pagina]?.length ?? 0;
+  const completa = totalPagina > 0 && hechasPagina === totalPagina;
 
   return (
     <div className="flex flex-col gap-5 pb-4">
@@ -259,6 +261,21 @@ export default function CartasPage() {
                 </div>
               </div>
             </header>
+
+            {/* Premio por completar la página */}
+            <div
+              className={`mb-4 flex items-center gap-2 rounded-2xl px-3 py-2 text-xs font-bold ${
+                completa ? "bg-exito/15 text-exito" : "bg-superficie-2 text-texto-2"
+              }`}
+            >
+              <span className="text-base">{completa ? "✅" : "🎁"}</span>
+              <span className="flex-1">
+                {completa ? "Página completa · premio cobrado" : "Complétala y gana"}
+              </span>
+              <span className="flex items-center gap-1 tabular-nums">
+                +{meta.premio} <Moneda tamano={16} />
+              </span>
+            </div>
 
             <div className="mb-4 flex gap-1 rounded-full bg-superficie-2 p-1 text-xs font-bold">
               {(

@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import Carta3D from "@/components/cartas/Carta3D";
 import { Bola } from "@/components/cartas/Maquina";
 import Moneda from "@/components/ui/Moneda";
-import { RAREZAS, dorsoCarta, numeroCarta, type Rareza, type Tirada } from "@/lib/cartas";
+import { RAREZAS, dorsoCarta, numeroCarta, tituloPagina, type Rareza, type Tirada } from "@/lib/cartas";
 
 type Fase = "bola" | "agitando" | "abriendo" | "carta";
 
@@ -254,6 +254,31 @@ export default function Revelado({
                 Repetida · +{tirada.devuelto} <Moneda tamano={18} />
               </p>
             )}
+            {/* Página (o álbum) completada con esta carta */}
+            {tirada.premios?.map((p, i) => (
+              <motion.div
+                key={p.pagina}
+                initial={{ opacity: 0, scale: 0.6, rotate: -4 }}
+                animate={{ opacity: 1, scale: [0.6, 1.12, 1], rotate: 0 }}
+                transition={{ delay: (gorda ? 2.2 : 1.7) + i * 0.5, duration: 0.6 }}
+                className="relative mt-3 overflow-hidden rounded-2xl bg-gradient-to-r from-amber-300 via-amber-400 to-amber-600 px-4 py-3 text-amber-950 shadow-lg shadow-amber-500/40"
+              >
+                <motion.span
+                  aria-hidden
+                  className="absolute inset-y-0 w-1/3 -skew-x-12 bg-white/50"
+                  initial={{ x: "-150%" }}
+                  animate={{ x: "400%" }}
+                  transition={{ delay: (gorda ? 2.5 : 2) + i * 0.5, duration: 1.1, repeat: Infinity, repeatDelay: 1.5 }}
+                />
+                <p className="relative text-xs font-black tracking-widest uppercase">
+                  {p.pagina === "album" ? "🏆 ¡Álbum completo!" : "📖 ¡Página completa!"}
+                </p>
+                <p className="relative flex items-center justify-center gap-1.5 text-lg font-black">
+                  {p.pagina === "album" ? "Tienes todas las cartas" : tituloPagina(p.pagina)} · +{p.premio}{" "}
+                  <Moneda tamano={20} />
+                </p>
+              </motion.div>
+            ))}
             <div className="mt-5 flex gap-3">
               <button
                 type="button"
