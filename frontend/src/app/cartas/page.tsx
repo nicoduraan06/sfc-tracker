@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import Casilla from "@/components/cartas/Casilla";
+import { Bola } from "@/components/cartas/Maquina";
 import VistaCarta from "@/components/cartas/VistaCarta";
 import { PAGINAS, RAREZAS, getAlbum, type CartaAlbum, type Rareza } from "@/lib/cartas";
 import { useUsuario } from "@/lib/useUsuario";
@@ -148,14 +149,33 @@ export default function CartasPage() {
         </div>
       </section>
 
-      {/* Gachapón: llega en el siguiente paso */}
-      <div className="tarjeta flex items-center gap-3 p-4">
-        <span className="text-3xl">🎰</span>
-        <div className="flex-1">
-          <p className="font-bold">Gachapón</p>
-          <p className="text-sm text-texto-3">La máquina de cartas está en camino.</p>
+      {/* Entrada al gachapón */}
+      <Link
+        href="/cartas/gachapon"
+        className="group relative flex items-center gap-4 overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#ef1b2a] via-sevilla to-sevilla-oscuro p-5 text-white shadow-xl shadow-sevilla/30 transition-transform active:scale-[0.98]"
+      >
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 opacity-[0.08]"
+          style={{ backgroundImage: "repeating-linear-gradient(115deg, #fff 0 14px, transparent 14px 44px)" }}
+        />
+        <div className="relative flex -space-x-3">
+          {["#f5b301", "#a855f7", "#3b82f6"].map((c, i) => (
+            <motion.span
+              key={c}
+              animate={{ y: [0, -6, 0] }}
+              transition={{ duration: 1.6, repeat: Infinity, delay: i * 0.2, ease: "easeInOut" }}
+            >
+              <Bola color={c} tamano={38} />
+            </motion.span>
+          ))}
         </div>
-      </div>
+        <div className="relative flex-1">
+          <p className="text-xl font-black italic">Gachapón</p>
+          <p className="text-sm text-white/80">Gira la manilla y consigue cartas</p>
+        </div>
+        <span className="relative text-2xl transition-transform group-hover:translate-x-1">→</span>
+      </Link>
 
       {/* Índice de páginas */}
       <div className="carrusel -mx-4 flex gap-2 overflow-x-auto px-4 pb-1">

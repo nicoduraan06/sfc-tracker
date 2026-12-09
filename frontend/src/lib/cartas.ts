@@ -75,3 +75,30 @@ export async function getAlbum(): Promise<CartaAlbum[]> {
   if (error) throw error;
   return (data ?? []) as CartaAlbum[];
 }
+
+export type EstadoGachapon = { saldo: number; precio: number; gratis: boolean; seguro: number };
+
+// Lo que devuelve una tirada: la carta (ya con sus datos) y si es nueva o repetida
+export type Tirada = CartaAlbum & { id: string; nueva: boolean; devuelto: number; saldo: number };
+
+export const PROBABILIDADES: [Rareza, number][] = [
+  ["común", 50],
+  ["rara", 27],
+  ["muy rara", 13],
+  ["épica", 7],
+  ["legendaria", 2.5],
+  ["mítica", 0.5],
+];
+
+export async function getEstadoGachapon(): Promise<EstadoGachapon> {
+  const { data, error } = await supabase.rpc("estado_gachapon");
+  if (error) throw error;
+  return data as EstadoGachapon;
+}
+
+export async function tirar(gratis: boolean): Promise<Tirada> {
+  const { data, error } = await supabase.rpc("tirar", { p_gratis: gratis });
+  if (error) throw new Error(error.message);
+  const t = data as Omit<Tirada, "veces" | "conseguida_en" | "poseedores">;
+  return { ...t, veces: 1, conseguida_en: new Date().toISOString(), poseedores: t.serie ?? 1 };
+}
