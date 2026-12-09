@@ -141,7 +141,7 @@ export default function Revelado({
               onClick={abrir}
               aria-label="Abrir la bola"
               className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full"
-              initial={{ y: -500, scale: 0.4 }}
+              initial={{ y: 220, scale: 0.35 }}
               animate={{ y: 0, scale: 1 }}
               exit={{ opacity: 0 }}
               transition={{ type: "spring", stiffness: 160, damping: 11 }}

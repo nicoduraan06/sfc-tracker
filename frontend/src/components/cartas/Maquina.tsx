@@ -1,18 +1,43 @@
 "use client";
 
-import { animate, motion, useAnimationControls, useMotionValue, useSpring, useTransform } from "motion/react";
+import {
+  animate,
+  motion,
+  useAnimationControls,
+  useMotionValue,
+  useSpring,
+  useTransform,
+} from "motion/react";
 import { useEffect, useRef } from "react";
 
 // Bolas dentro de la cúpula: [x %, y %, color de la mitad de arriba]
 const BOLAS: [number, number, string][] = [
-  [22, 62, "#d70f1d"], [40, 70, "#3b82f6"], [60, 68, "#d70f1d"], [77, 60, "#a855f7"],
-  [30, 46, "#f5b301"], [50, 52, "#d70f1d"], [69, 44, "#14b8a6"], [16, 44, "#a3a3a3"],
-  [84, 42, "#d70f1d"], [40, 33, "#a3a3a3"], [59, 30, "#3b82f6"], [26, 27, "#d70f1d"],
-  [75, 26, "#ff3d7f"], [49, 16, "#d70f1d"],
+  [22, 62, "#d70f1d"],
+  [40, 70, "#3b82f6"],
+  [60, 68, "#d70f1d"],
+  [77, 60, "#a855f7"],
+  [30, 46, "#f5b301"],
+  [50, 52, "#d70f1d"],
+  [69, 44, "#14b8a6"],
+  [16, 44, "#a3a3a3"],
+  [84, 42, "#d70f1d"],
+  [40, 33, "#a3a3a3"],
+  [59, 30, "#3b82f6"],
+  [26, 27, "#d70f1d"],
+  [75, 26, "#ff3d7f"],
+  [49, 16, "#d70f1d"],
 ];
 
 // Una bola de gachapón: mitad de color y mitad blanca, con brillo de esfera
-export function Bola({ color, tamano, style }: { color: string; tamano: number; style?: React.CSSProperties }) {
+export function Bola({
+  color,
+  tamano,
+  style,
+}: {
+  color: string;
+  tamano: number;
+  style?: React.CSSProperties;
+}) {
   return (
     <span
       className="block rounded-full"
@@ -39,11 +64,13 @@ export default function Maquina({
   agitando,
   onGirar,
   ancho = 300,
+  soltando = false,
 }: {
   activa: boolean;
   agitando: boolean;
   onGirar: () => void;
   ancho?: number;
+  soltando?: boolean; // la bola premiada sale por la boca y cae al suelo
 }) {
   const escala = ancho / 300;
   const manilla = useRef<HTMLDivElement>(null);
@@ -63,7 +90,12 @@ export default function Maquina({
   useEffect(() => {
     if (agitando) {
       bolas.start((i: number) => ({
-        x: [0, (i % 2 ? 1 : -1) * 14 * escala, (i % 3 ? -1 : 1) * 10 * escala, 0],
+        x: [
+          0,
+          (i % 2 ? 1 : -1) * 14 * escala,
+          (i % 3 ? -1 : 1) * 10 * escala,
+          0,
+        ],
         y: [0, -26 * escala, 8 * escala, 0],
         rotate: [0, 180, 300, 360],
         transition: { duration: 0.45, repeat: Infinity, delay: (i % 5) * 0.04 },
@@ -73,7 +105,14 @@ export default function Maquina({
         x: 0,
         y: [0, -2 * escala, 0],
         rotate: 0,
-        transition: { y: { duration: 2.5 + (i % 4) * 0.4, repeat: Infinity, ease: "easeInOut" }, default: { duration: 0.5 } },
+        transition: {
+          y: {
+            duration: 2.5 + (i % 4) * 0.4,
+            repeat: Infinity,
+            ease: "easeInOut",
+          },
+          default: { duration: 0.5 },
+        },
       }));
     }
   }, [agitando, bolas, escala]);
@@ -86,13 +125,23 @@ export default function Maquina({
     if (lanzada.current) return;
     lanzada.current = true;
     navigator.vibrate?.(30);
-    animate(giro, Math.ceil(giro.get() / 360) * 360 + 360, { duration: 0.6, ease: "easeOut" });
+    animate(giro, Math.ceil(giro.get() / 360) * 360 + 360, {
+      duration: 0.6,
+      ease: "easeOut",
+    });
     onGirar();
   }
 
   function angulo(e: React.PointerEvent) {
     const r = manilla.current!.getBoundingClientRect();
-    return (Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180) / Math.PI;
+    return (
+      (Math.atan2(
+        e.clientY - (r.top + r.height / 2),
+        e.clientX - (r.left + r.width / 2),
+      ) *
+        180) /
+      Math.PI
+    );
   }
 
   return (
@@ -109,7 +158,10 @@ export default function Maquina({
         incY.set(0);
       }}
     >
-      <motion.div className="relative size-full" style={{ rotateX: rotX, rotateY: rotY, transformStyle: "preserve-3d" }}>
+      <motion.div
+        className="relative size-full"
+        style={{ rotateX: rotX, rotateY: rotY, transformStyle: "preserve-3d" }}
+      >
         {/* Sombra en el suelo */}
         <div
           aria-hidden
@@ -134,7 +186,12 @@ export default function Maquina({
               custom={i}
               animate={bolas}
               className="absolute"
-              style={{ left: `${x}%`, top: `${y}%`, marginLeft: -21 * escala, marginTop: -21 * escala }}
+              style={{
+                left: `${x}%`,
+                top: `${y}%`,
+                marginLeft: -21 * escala,
+                marginTop: -21 * escala,
+              }}
             >
               <Bola color={color} tamano={42 * escala} />
             </motion.span>
@@ -158,7 +215,8 @@ export default function Maquina({
             top: ancho * 0.8,
             width: ancho * 0.7,
             height: ancho * 0.09,
-            background: "linear-gradient(180deg, #f5f5f7, #9ca3af 55%, #6b7280)",
+            background:
+              "linear-gradient(180deg, #f5f5f7, #9ca3af 55%, #6b7280)",
             boxShadow: "0 4px 10px rgba(0,0,0,.35)",
             transform: `translateZ(${24 * escala}px)`,
           }}
@@ -172,7 +230,8 @@ export default function Maquina({
             width: ancho * 0.8,
             height: ancho * 0.56,
             borderRadius: `${18 * escala}px ${18 * escala}px ${26 * escala}px ${26 * escala}px`,
-            background: "linear-gradient(160deg, #ef1b2a 0%, #c20d1a 45%, #7a0811 100%)",
+            background:
+              "linear-gradient(160deg, #ef1b2a 0%, #c20d1a 45%, #7a0811 100%)",
             boxShadow: `inset 0 ${3 * escala}px 0 rgba(255,255,255,.35), inset 0 -${8 * escala}px ${16 * escala}px rgba(0,0,0,.35), 0 ${14 * escala}px ${24 * escala}px rgba(0,0,0,.35)`,
             transform: `translateZ(${16 * escala}px)`,
           }}
@@ -180,15 +239,23 @@ export default function Maquina({
           <div
             aria-hidden
             className="absolute inset-0 opacity-15"
-            style={{ backgroundImage: "repeating-linear-gradient(115deg, #fff 0 10px, transparent 10px 30px)" }}
+            style={{
+              backgroundImage:
+                "repeating-linear-gradient(115deg, #fff 0 10px, transparent 10px 30px)",
+            }}
           />
           {/* Rótulo */}
           <div
             className="absolute left-[8%] top-[10%] rounded-lg bg-white px-2 py-1 text-center shadow-md"
             style={{ fontSize: 11 * escala }}
           >
-            <p className="leading-none font-black tracking-tight text-sevilla italic">PÍSALO</p>
-            <p className="leading-none font-bold tracking-widest text-neutral-500" style={{ fontSize: 7 * escala }}>
+            <p className="leading-none font-black tracking-tight text-sevilla italic">
+              PÍSALO
+            </p>
+            <p
+              className="leading-none font-bold tracking-widest text-neutral-500"
+              style={{ fontSize: 7 * escala }}
+            >
               CARTAS
             </p>
           </div>
@@ -203,6 +270,61 @@ export default function Maquina({
           />
         </div>
 
+        {/* Bola premiada: asoma por la boca, cae al suelo, bota y rueda hacia ti */}
+        {soltando && (
+          <span
+            className="absolute"
+            style={{
+              left: ancho * 0.2,
+              top: ancho * 1.185,
+              transform: `translateZ(${40 * escala}px)`,
+              zIndex: 5,
+            }}
+          >
+            <motion.span
+              className="block"
+              initial={{
+                x: 0,
+                y: -ancho * 0.03,
+                scale: 0.4,
+                opacity: 0,
+                rotate: 0,
+              }}
+              animate={{
+                opacity: 1,
+                x: [
+                  0,
+                  0,
+                  ancho * 0.06,
+                  ancho * 0.12,
+                  ancho * 0.18,
+                  ancho * 0.21,
+                ],
+                y: [
+                  -ancho * 0.03,
+                  0,
+                  ancho * 0.2,
+                  ancho * 0.13,
+                  ancho * 0.2,
+                  ancho * 0.2,
+                ],
+                scale: [0.4, 1, 1.05, 1.08, 1.12, 1.15],
+                rotate: [0, 0, 120, 220, 320, 380],
+              }}
+              transition={{
+                default: {
+                  duration: 1.3,
+                  times: [0, 0.2, 0.45, 0.62, 0.8, 1],
+                  ease: "easeOut",
+                },
+                opacity: { duration: 0.15 },
+              }}
+            >
+              <Bola color="#d70f1d" tamano={ancho * 0.17} />
+            </motion.span>
+          </span>
+        )}
+
         {/* Manilla */}
         <div
           ref={manilla}
@@ -210,17 +332,20 @@ export default function Maquina({
           aria-label="Girar la manilla"
           aria-disabled={!activa}
           tabIndex={activa ? 0 : -1}
-          className={`absolute touch-none rounded-full ${activa ? "cursor-grab active:cursor-grabbing" : "opacity-70"}`}
+          className={`absolute touch-none rounded-full ${activa ? "cursor-grab active:cursor-grabbing" : ""}`}
           style={{
             top: ancho * 0.97,
             right: ancho * 0.18,
             width: ancho * 0.3,
             height: ancho * 0.3,
-            background: "radial-gradient(circle at 35% 30%, #ffffff, #d1d5db 45%, #6b7280 100%)",
+            background:
+              "radial-gradient(circle at 35% 30%, #ffffff, #d1d5db 45%, #6b7280 100%)",
             boxShadow: `0 ${6 * escala}px ${14 * escala}px rgba(0,0,0,.45), inset 0 0 0 ${3 * escala}px rgba(255,255,255,.6)`,
             transform: `translateZ(${34 * escala}px)`,
           }}
-          onKeyDown={(e) => activa && (e.key === "Enter" || e.key === " ") && completar()}
+          onKeyDown={(e) =>
+            activa && (e.key === "Enter" || e.key === " ") && completar()
+          }
           onPointerDown={(e) => {
             if (!activa) return;
             e.currentTarget.setPointerCapture(e.pointerId);
@@ -253,12 +378,17 @@ export default function Maquina({
                 width: "86%",
                 height: "22%",
                 background: "linear-gradient(180deg, #d70f1d, #7a0811)",
-                boxShadow: "0 2px 4px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.4)",
+                boxShadow:
+                  "0 2px 4px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.4)",
               }}
             />
             <div
               className="absolute top-1/2 right-[4%] -translate-y-1/2 rounded-full bg-white"
-              style={{ width: "22%", height: "22%", boxShadow: "0 2px 4px rgba(0,0,0,.4)" }}
+              style={{
+                width: "22%",
+                height: "22%",
+                boxShadow: "0 2px 4px rgba(0,0,0,.4)",
+              }}
             />
           </motion.div>
           {activa && (
