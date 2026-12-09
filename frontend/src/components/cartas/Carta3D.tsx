@@ -1,7 +1,9 @@
 "use client";
 
 import { animate, motion, useMotionTemplate, useMotionValue, useSpring, useTransform } from "motion/react";
+import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
+import type { Control } from "@/components/cartas/CartaWebGL";
 import {
   HOLO,
   HOLO_OPACIDAD,
@@ -12,6 +14,9 @@ import {
   numeroCarta,
   type CartaAlbum,
 } from "@/lib/cartas";
+
+// La versión en Three.js solo se descarga cuando se pide una carta "real"
+const CartaWebGL = dynamic(() => import("@/components/cartas/CartaWebGL"), { ssr: false });
 
 const formatoFecha = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "long", year: "numeric" });
 
@@ -32,11 +37,13 @@ export default function Carta3D({
   ancho = 280,
   girable = true,
   flotar = true,
+  real = false,
 }: {
   carta: CartaAlbum & { id: string };
   ancho?: number;
   girable?: boolean;
   flotar?: boolean;
+  real?: boolean; // en 3D de verdad (vistas grandes); mientras carga se ve la versión ligera
 }) {
   const alto = ancho * 1.5;
   const rareza = RAREZAS[carta.rareza];
@@ -44,6 +51,9 @@ export default function Carta3D({
   const arrastre = useRef(false);
   const inicio = useRef({ x: 0, y: 0 });
   const [girada, setGirada] = useState(false);
+  const [listo, setListo] = useState(false); // la versión 3D real ya está pintada
+  const control = useRef<Control>({ objetivo: { x: 0, y: 0 }, girada: false, tocando: false });
+  const en3D = real && listo;
 
   // Posición del dedo sobre la carta, de 0 a 1 (0,5 = centro)
   const px = useMotionValue(0.5);
@@ -73,6 +83,7 @@ export default function Carta3D({
 
   useEffect(() => {
     vuelta.set(girada ? 180 : 0);
+    control.current.girada = girada;
   }, [girada, vuelta]);
 
   function mover(e: React.PointerEvent) {
@@ -80,11 +91,17 @@ export default function Carta3D({
     if (!r) return;
     px.stop();
     py.stop();
-    px.set(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)));
-    py.set(Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)));
+    const x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+    const y = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+    px.set(x);
+    py.set(y);
+    control.current.objetivo = { x: (x - 0.5) * 2, y: (y - 0.5) * 2 };
+    control.current.tocando = true;
   }
 
   function soltar() {
+    control.current.objetivo = { x: 0, y: 0 };
+    control.current.tocando = false;
     animate(px, 0.5, { type: "spring", stiffness: 120, damping: 12 });
     animate(py, 0.5, { type: "spring", stiffness: 120, damping: 12 });
   }
@@ -131,7 +148,10 @@ export default function Carta3D({
         className="absolute inset-[6%] blur-2xl"
         style={{ background: rareza.brillo, animation: "latido 3s ease-in-out infinite" }}
       />
-      {(carta.rareza === "legendaria" || carta.rareza === "mítica") &&
+      {real && (
+        <CartaWebGL carta={carta} ancho={ancho} control={control} flotar={flotar} onListo={() => setListo(true)} />
+      )}
+      {!en3D && (carta.rareza === "legendaria" || carta.rareza === "mítica") &&
         DESTELLOS.map(([x, y, t, d], i) => (
           <span
             key={i}
@@ -151,7 +171,13 @@ export default function Carta3D({
         ))}
       <motion.div
         className="relative size-full"
-        style={{ transformStyle: "preserve-3d", rotateX: rotX, rotateY: rotYTotal }}
+        style={{
+          transformStyle: "preserve-3d",
+          rotateX: rotX,
+          rotateY: rotYTotal,
+          opacity: en3D ? 0 : 1,
+          transition: "opacity .4s",
+        }}
       >
         {/* Canto */}
         {Array.from({ length: CAPAS }, (_, i) => (

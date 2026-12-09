@@ -47,7 +47,7 @@ export default function VistaCarta({ carta, onCerrar }: { carta: CartaAlbum | nu
             transition={{ type: "spring", stiffness: 120, damping: 16 }}
             style={{ perspective: 1200 }}
           >
-            <Carta3D carta={carta as CartaAlbum & { id: string }} ancho={ancho} />
+            <Carta3D carta={carta as CartaAlbum & { id: string }} ancho={ancho} real />
           </motion.div>
 
           <motion.div

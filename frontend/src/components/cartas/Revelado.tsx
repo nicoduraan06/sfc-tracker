@@ -217,7 +217,7 @@ export default function Revelado({
             }}
           >
             <div className="absolute inset-0" style={{ backfaceVisibility: "hidden" }}>
-              <Carta3D carta={tirada} ancho={ancho} />
+              <Carta3D carta={tirada} ancho={ancho} real />
             </div>
             <div
               className="absolute inset-0"
