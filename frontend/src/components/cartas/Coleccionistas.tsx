@@ -101,7 +101,7 @@ export default function Coleccionistas({
                     src={imagenCarta(c.mejor.id)}
                     alt={c.mejor.nombre}
                     className="h-14 w-[37px] shrink-0 object-contain"
-                    style={aura(c.mejor.rareza, 0.35)}
+                    style={aura(c.mejor.rareza, 0.35, true)}
                     loading="lazy"
                   />
                 )}
@@ -131,7 +131,7 @@ export default function Coleccionistas({
                     src={imagenCarta(j.carta.id)}
                     alt={j.carta.nombre}
                     className="h-32 w-[85px] object-contain"
-                    style={aura(j.carta.rareza, 0.45)}
+                    style={aura(j.carta.rareza, 0.45, true)}
                     loading="lazy"
                   />
                   <p className="text-[10px] font-black tracking-wider uppercase" style={{ color: r.color }}>

@@ -63,9 +63,15 @@ export const HOLO = {
 export const HOLO_OPACIDAD = { no: 0, suave: 0.55, morado: 0.65, oro: 0.7, arcoiris: 0.35 } as const;
 
 // Aura alrededor del borde de la carta (sigue su forma). La mítica cambia de color sola
-export function aura(rareza: Rareza, escala = 1): React.CSSProperties {
+// ligera: para listas y cuadrículas (un solo resplandor y sin animar, que con
+// muchas cartas a la vez el móvil no da abasto repintando)
+export function aura(rareza: Rareza, escala = 1, ligera = false): React.CSSProperties {
   const r = RAREZAS[rareza];
   const px = { común: 0, rara: 5, "muy rara": 7, épica: 9, legendaria: 11, mítica: 12 }[rareza] * escala;
+  if (ligera) {
+    if (!px) return { filter: `drop-shadow(0 ${3 * escala}px ${6 * escala}px rgb(0 0 0 / .35))` };
+    return { filter: `drop-shadow(0 0 ${px}px ${rareza === "mítica" ? "#ff3d7f" : r.color})` };
+  }
   if (rareza === "mítica") return { animation: `aura-mitica 3s linear infinite`, ["--aura" as string]: `${px}px` };
   if (!px) return { filter: `drop-shadow(0 ${4 * escala}px ${8 * escala}px rgb(0 0 0 / .35))` };
   return { filter: `drop-shadow(0 0 ${px}px ${r.color}) drop-shadow(0 0 ${px / 3}px ${r.color})` };

@@ -195,7 +195,8 @@ export default function CartasPage() {
             animate="quieta"
             exit="sale"
             transition={{ type: "spring", stiffness: 140, damping: 20 }}
-            style={{ transformOrigin: direccion > 0 ? "left center" : "right center" }}
+            // will-change: la hoja se pinta una vez y luego solo se gira (sin repintar cada carta)
+            style={{ transformOrigin: direccion > 0 ? "left center" : "right center", willChange: "transform, opacity" }}
             drag="x"
             dragConstraints={{ left: 0, right: 0 }}
             dragElastic={0.25}

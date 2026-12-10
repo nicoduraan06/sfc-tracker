@@ -21,22 +21,25 @@ export default function Casilla({
       type="button"
       onClick={() => onAbrir(carta)}
       aria-label={tengo ? `${carta.nombre}, ${rareza.nombre}` : `Carta ${numeroCarta(carta.numero)}, ${rareza.nombre}, sin conseguir`}
-      className="group relative aspect-[2/3] w-full [perspective:600px]"
-      initial={{ opacity: 0, rotateY: -80, y: 20 }}
-      animate={{ opacity: 1, rotateY: 0, y: 0 }}
-      transition={{ delay: Math.min(indice, 18) * 0.035, type: "spring", stiffness: 160, damping: 18 }}
+      className="group relative aspect-[2/3] w-full"
+      // Entrada ligera (solo opacidad y un poco de desplazamiento): la página ya
+      // pasa en 3D y girar también cada carta a la vez daba tirones
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: Math.min(indice, 12) * 0.025, duration: 0.3, ease: "easeOut" }}
       whileTap={{ scale: 0.94 }}
     >
       {tengo ? (
         <span
-          className="block size-full transition-transform duration-300 group-hover:[transform:rotateX(6deg)_rotateY(-8deg)_translateZ(10px)]"
-          style={aura(carta.rareza, 0.55)}
+          className="block size-full transition-transform duration-300 group-hover:-translate-y-1"
+          style={aura(carta.rareza, 0.55, true)}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={imagenCarta(carta.id!)}
             alt=""
             loading="lazy"
+            decoding="async"
             className="size-full object-fill"
             draggable={false}
           />
@@ -50,9 +53,10 @@ export default function Casilla({
                 WebkitMaskSize: "100% 100%",
                 maskSize: "100% 100%",
                 backgroundImage: HOLO[rareza.holo as keyof typeof HOLO],
+                // Quieto en la cuadrícula; se mueve en la vista grande
                 backgroundSize: "300% 300%",
+                backgroundPosition: "40% 50%",
                 opacity: HOLO_OPACIDAD[rareza.holo],
-                animation: "holo 4s linear infinite",
               }}
             />
           )}
