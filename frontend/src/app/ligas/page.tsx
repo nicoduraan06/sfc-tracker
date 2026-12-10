@@ -188,7 +188,7 @@ export default function LigasPage() {
             </ul>
           )}
 
-          <div className="grid grid-cols-2 gap-3">
+          <div data-tutorial="ligas" className="grid grid-cols-2 gap-3">
             <Boton onClick={() => setHoja("crear")}>＋ Crear liga</Boton>
             <Boton variante="secundario" onClick={() => setHoja("unirse")}>
               Unirme con código

@@ -151,7 +151,7 @@ export default function CartasPage() {
       </section>
 
       {/* Índice de páginas */}
-      <div className="carrusel -mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+      <div data-tutorial="album" className="carrusel -mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
         {PAGINAS.map((p, i) => {
           const hechasP = porPagina[i]?.filter((c) => c.id).length ?? 0;
           const totalP = porPagina[i]?.length ?? 0;

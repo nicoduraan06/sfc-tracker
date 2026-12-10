@@ -161,7 +161,10 @@ export default function SalaGachapon() {
         </button>
         <div className="flex items-center gap-2">
           {estado && (
-            <span className="flex items-center gap-1.5 rounded-full bg-white/10 py-1 pr-3 pl-1 text-sm font-bold tabular-nums ring-1 ring-white/15 backdrop-blur">
+            <span
+              data-tutorial="monedas"
+              className="flex items-center gap-1.5 rounded-full bg-white/10 py-1 pr-3 pl-1 text-sm font-bold tabular-nums ring-1 ring-white/15 backdrop-blur"
+            >
               <Moneda tamano={24} /> {estado.saldo}
             </span>
           )}
@@ -296,7 +299,7 @@ export default function SalaGachapon() {
               )}
             </AnimatePresence>
 
-            <div className="flex w-full max-w-sm gap-2">
+            <div data-tutorial="gachapon" className="flex w-full max-w-sm gap-2">
               {mejoradas > 0 && (
                 <Opcion
                   activa={modo === "mejorada"}

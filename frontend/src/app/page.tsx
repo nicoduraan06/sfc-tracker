@@ -40,7 +40,9 @@ export default async function Home() {
       <div className="flex flex-col gap-4">
         <Saludo />
         {partido ? (
-          <ProximoPartido partido={partido} />
+          <div data-tutorial="partido">
+            <ProximoPartido partido={partido} />
+          </div>
         ) : (
           <div className="tarjeta p-6 text-center text-texto-3">
             No hay partidos próximos.

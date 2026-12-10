@@ -129,7 +129,7 @@ export default function PorraPage() {
           <MiLiga usuarioId={usuarioId} version={version} />
 
           <Seccion titulo={datos?.mia ? "Tu porra" : "Haz tu porra"}>
-            <div className="flex flex-col gap-4">
+            <div data-tutorial="porra" className="flex flex-col gap-4">
               {error && <p className="text-acento">No se pudo cargar el partido.</p>}
               {(datos === null || ahora === null) && !error && (
                 <div className="tarjeta h-80 animate-pulse" />

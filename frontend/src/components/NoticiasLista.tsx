@@ -169,7 +169,7 @@ export default function NoticiasLista({ noticias }: { noticias: Noticia[] }) {
           </button>
         </div>
 
-        <div className="carrusel -mx-4 mt-3 gap-2 px-4" role="tablist" aria-label="Categorías">
+        <div data-tutorial="noticias" className="carrusel -mx-4 mt-3 gap-2 px-4" role="tablist" aria-label="Categorías">
           {chips.map((c) => {
             const activo = tipo === c.clave;
             const n = cuenta[c.clave] ?? 0;

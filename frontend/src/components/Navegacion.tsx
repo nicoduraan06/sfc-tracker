@@ -127,6 +127,7 @@ function Sesion() {
       />
       <Link
         href="/monedero"
+        data-tutorial="monedas"
         aria-label={`Tienes ${saldo ?? 0} Bilardines`}
         className={`flex h-9 items-center gap-1.5 rounded-full bg-superficie-2 pr-3 pl-1 text-sm font-bold tabular-nums transition-transform active:scale-95 ${
           pathname === "/monedero" ? "ring-2 ring-amber-400" : ""
@@ -147,6 +148,7 @@ function Sesion() {
       </Link>
       <Link
         href="/perfil"
+        data-tutorial="perfil"
         aria-label="Tu perfil"
         className={`rounded-full transition-transform active:scale-90 ${
           pathname === "/perfil"
@@ -206,7 +208,7 @@ function BarraInferior() {
       aria-label="Secciones"
       className="fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[max(env(safe-area-inset-bottom),12px)]"
     >
-      <ul className="cristal flex w-full max-w-md items-center justify-between rounded-full p-1.5 shadow-2xl shadow-black/20">
+      <ul data-tutorial="barra" className="cristal flex w-full max-w-md items-center justify-between rounded-full p-1.5 shadow-2xl shadow-black/20">
         {ENLACES.flatMap((e, i) => {
           // Las ligas y las invitaciones forman parte de la sección de la porra
           // (la plantilla tiene su propio botón arriba)
