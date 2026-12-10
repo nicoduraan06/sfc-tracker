@@ -27,8 +27,8 @@ const PASOS = [
           (más cuantos más jugadores). Y cada porra exacta suma +10.
         </li>
         <li>
-          🎰 <b>Se gasta en el gachapón.</b> Cada tirada cuesta 50 y te da una camiseta histórica del
-          Sevilla para tu colección.
+          🎰 <b>Se gasta en el gachapón.</b> Cada tirada cuesta 50 y te da una carta de un jugador del
+          Sevilla para tu álbum.
         </li>
         <li>
           🪙 <b>Siempre a mano.</b> Tu saldo está arriba a la derecha; tócalo para ver el historial.
