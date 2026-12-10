@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 import Revelado from "@/components/cartas/Revelado";
-import type { FaseSala } from "@/components/gachapon/Escena";
+import type { ColorBola, FaseSala } from "@/components/gachapon/Escena";
 import Hoja from "@/components/ui/Hoja";
 import Moneda from "@/components/ui/Moneda";
 import { avisarCambioSaldo } from "@/lib/bilardines";
@@ -38,6 +38,8 @@ export default function SalaGachapon() {
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState(false);
   const [listo, setListo] = useState(false); // la escena 3D ya está pintada
+  // Sale una bola roja o blanca al azar, como las que hay dentro de la máquina
+  const [colorBola, setColorBola] = useState<ColorBola>("roja");
 
   const cargar = useCallback(() => {
     getEstadoGachapon()
@@ -68,7 +70,8 @@ export default function SalaGachapon() {
   async function girar() {
     if (!modo || fase !== "acercando") return;
     setFase("girando");
-    const espera = new Promise((r) => setTimeout(r, 1700));
+    setColorBola(Math.random() < 0.5 ? "roja" : "blanca");
+    const espera = new Promise((r) => setTimeout(r, 1200));
     try {
       const [t] = await Promise.all([tirar(modo === "gratis"), espera]);
       avisarCambioSaldo();
@@ -76,7 +79,7 @@ export default function SalaGachapon() {
       setTirada(t);
       setFase("soltando");
       navigator.vibrate?.([20, 60, 30]);
-      await new Promise((r) => setTimeout(r, 1700));
+      await new Promise((r) => setTimeout(r, 1300));
       setFase("bola");
     } catch (e) {
       setError(
@@ -110,6 +113,7 @@ export default function SalaGachapon() {
           <Escena
             fase={fase}
             rareza={tirada?.rareza ?? null}
+            colorBola={colorBola}
             onListo={() => setListo(true)}
             onGirar={girar}
             onMonedaDentro={() => setFase((f) => (f === "moneda" ? "acercando" : f))}
