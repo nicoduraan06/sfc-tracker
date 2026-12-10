@@ -53,7 +53,15 @@ export default function Carta3D({
   const [girada, setGirada] = useState(false);
   const [listo, setListo] = useState(false); // la versión 3D real ya está pintada
   const control = useRef<Control>({ objetivo: { x: 0, y: 0 }, girada: false, tocando: false });
-  const en3D = real && listo;
+  // La versión 3D se crea cuando la carta ya ha terminado de entrar: un lienzo
+  // WebGL dentro de algo que se está volteando se pinta mal en el iPhone
+  const [montar3D, setMontar3D] = useState(false);
+  useEffect(() => {
+    if (!real) return;
+    const t = setTimeout(() => setMontar3D(true), 850);
+    return () => clearTimeout(t);
+  }, [real]);
+  const en3D = real && montar3D && listo;
 
   // Posición del dedo sobre la carta, de 0 a 1 (0,5 = centro)
   const px = useMotionValue(0.5);
@@ -148,8 +156,13 @@ export default function Carta3D({
         className="absolute inset-[6%] blur-2xl"
         style={{ background: rareza.brillo, animation: "latido 3s ease-in-out infinite" }}
       />
-      {real && (
-        <CartaWebGL carta={carta} ancho={ancho} control={control} flotar={flotar} onListo={() => setListo(true)} />
+      {real && montar3D && (
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{ opacity: listo ? 1 : 0, transition: "opacity .35s" }}
+        >
+          <CartaWebGL carta={carta} ancho={ancho} control={control} flotar={flotar} onListo={() => setListo(true)} />
+        </div>
       )}
       {!en3D && (carta.rareza === "legendaria" || carta.rareza === "mítica") &&
         DESTELLOS.map(([x, y, t, d], i) => (
