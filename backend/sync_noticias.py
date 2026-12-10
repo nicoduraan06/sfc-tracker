@@ -15,7 +15,7 @@ from email.utils import parsedate_to_datetime
 
 import httpx
 
-from clasificador import clasificar, es_otro_deporte
+from clasificador import clasificar, es_fiable, es_otro_deporte
 from main import supabase
 
 # Por orden de prioridad: si dos medios cuentan lo mismo, nos quedamos con el primero.
@@ -200,6 +200,11 @@ def completar_imagen(noticia: dict) -> str | None:
     return noticia.get("imagen") or _imagen_de_pagina(noticia["url"])
 
 
+def _tipo(tipo: str, medio: str) -> str:
+    """Un traspaso solo es oficial si lo cuenta un medio fiable; si no, rumor."""
+    return "rumor" if tipo == "fichaje" and not es_fiable(medio) else tipo
+
+
 def _claves_plantilla() -> set[str]:
     """Apellidos de la plantilla, para reconocer noticias que hablan de nuestros jugadores."""
     filas = supabase.table("jugadores").select("nombre").eq("activo", True).execute().data
@@ -275,7 +280,7 @@ def sync_noticias() -> dict:
                     "titulo": titulo,
                     "resumen": it["resumen"],
                     "imagen": it["imagen"],
-                    "tipo": clasificar(titulo, it["resumen"] or "", claves),
+                    "tipo": _tipo(clasificar(titulo, it["resumen"] or "", claves), medio),
                     "fecha": fecha.astimezone(timezone.utc).isoformat(),
                     "fuente": medio,
                     "url": it["url"],

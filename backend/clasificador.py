@@ -21,6 +21,15 @@ Todo se compara sin tildes y en minúsculas.
 import re
 import unicodedata
 
+# Medios de los que nos fiamos para dar algo como OFICIAL (y avisar al móvil).
+# Lo que digan los blogs sevillistas como "oficial" se queda en rumor.
+MEDIOS_FIABLES = {"marca", "mundo deportivo", "estadio deportivo", "sevilla fc"}
+
+
+def es_fiable(medio: str | None) -> bool:
+    return norm(medio or "") in MEDIOS_FIABLES
+
+
 CANTERA = (
     r"sevilla atletico|sevilla c\b|cantera|canteran|filial|juvenil|cadete|infantil|"
     r"alevin|benjamin|youth league|division de honor|femenino|jugadoras|sevilla fc femenino|"
@@ -185,8 +194,10 @@ def clasificar(titulo: str, resumen: str = "", claves: set[str] | None = None) -
 
     # Si el titular no aclara nada, se mira también el resumen
     if resumen:
-        if _hay(CONFIRMADO, contexto) and not _hay(DUDA, contexto) and _mueve_al_sevilla(contexto, claves):
-            return "fichaje"
+        # Un "oficial" solo en el resumen no basta: suele ser contexto antiguo
+        # ("fue vendido al Benfica en 2025..."), así que no cuenta como traspaso
+        if _hay(CONFIRMADO, contexto):
+            return "general"
         if _hay(MERCADO, contexto):
             return "rumor"
         if _hay(PARTIDO, contexto):
