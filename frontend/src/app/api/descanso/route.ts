@@ -1,0 +1,98 @@
+// El Descanso: estado y rondas de minijuegos. Solo se puede empezar una ronda
+// si ESPN dice que el partido está en el descanso; los puntos y los pagos los
+// controla la base de datos (020_descanso.sql), con su tope por partido.
+
+import { createClient } from "@supabase/supabase-js";
+import { elegirJuegos, type EstadoDescanso } from "@/lib/descanso";
+import { buscarPartidoEspn, getDirecto } from "@/lib/directo";
+
+export const dynamic = "force-dynamic";
+
+function db() {
+  return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {
+    auth: { persistSession: false },
+  });
+}
+type Sb = ReturnType<typeof db>;
+
+async function usuario(sb: Sb, req: Request) {
+  const token = req.headers.get("authorization")?.replace(/^Bearer /, "");
+  if (!token) return null;
+  const { data } = await sb.auth.getUser(token);
+  return data.user?.id ?? null;
+}
+
+// El partido de ahora (empezado hace menos de 3 h) y si está en el descanso
+async function partidoActual(sb: Sb) {
+  const ahora = Date.now();
+  const { data } = await sb
+    .from("partidos")
+    .select("id, fecha, rival, es_local")
+    .gte("fecha", new Date(ahora - 3 * 3600_000).toISOString())
+    .lte("fecha", new Date(ahora + 15 * 60_000).toISOString())
+    .order("fecha", { ascending: false })
+    .limit(1);
+  const p = data?.[0];
+  if (!p) return null;
+  const evento = await buscarPartidoEspn(p.fecha).catch(() => null);
+  const d = evento ? await getDirecto(evento.id, evento.liga).catch(() => null) : null;
+  return {
+    abierto: d?.estado === "descanso",
+    partido: {
+      id: p.id as string,
+      fecha: p.fecha as string,
+      local: d?.local.nombre ?? (p.es_local ? "Sevilla FC" : p.rival),
+      visitante: d?.visitante.nombre ?? (p.es_local ? p.rival : "Sevilla FC"),
+      golesLocal: d?.local.goles ?? null,
+      golesVisitante: d?.visitante.goles ?? null,
+    },
+  };
+}
+
+export async function GET(req: Request) {
+  const sb = db();
+  const [yo, actual] = await Promise.all([usuario(sb, req), partidoActual(sb)]);
+  let estado: EstadoDescanso["yo"] = null;
+  if (yo && actual) {
+    const { data } = await sb.rpc("estado_descanso", { p_usuario: yo, p_partido: actual.partido.id });
+    estado = data;
+  }
+  const r: EstadoDescanso = { abierto: actual?.abierto ?? false, partido: actual?.partido ?? null, yo: estado };
+  return Response.json(r);
+}
+
+export async function POST(req: Request) {
+  const sb = db();
+  const yo = await usuario(sb, req);
+  if (!yo) return Response.json({ error: "Tienes que iniciar sesión" }, { status: 401 });
+  const cuerpo = await req.json().catch(() => ({}));
+
+  if (cuerpo.accion === "empezar") {
+    const actual = await partidoActual(sb);
+    if (!actual?.abierto) return Response.json({ error: "El Descanso solo se juega en el descanso" }, { status: 409 });
+    const juegos = elegirJuegos();
+    const { data, error } = await sb.rpc("empezar_ronda_descanso", {
+      p_usuario: yo,
+      p_partido: actual.partido.id,
+      p_juegos: juegos,
+    });
+    if (error) return Response.json({ error: error.message }, { status: 409 });
+    return Response.json({ ronda: data, juegos });
+  }
+
+  if (cuerpo.accion === "terminar") {
+    const puntos = Math.round(Number(cuerpo.puntos));
+    if (typeof cuerpo.ronda !== "string" || !Number.isFinite(puntos)) {
+      return Response.json({ error: "Datos de la ronda incorrectos" }, { status: 400 });
+    }
+    const { data, error } = await sb.rpc("terminar_ronda_descanso", {
+      p_usuario: yo,
+      p_ronda: cuerpo.ronda,
+      p_puntos: puntos,
+    });
+    if (error) return Response.json({ error: error.message }, { status: 409 });
+    return Response.json(data);
+  }
+
+  return Response.json({ error: "Acción desconocida" }, { status: 400 });
+}

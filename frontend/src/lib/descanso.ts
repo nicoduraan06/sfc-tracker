@@ -1,0 +1,73 @@
+// El Descanso: minijuegos en el descanso de cada partido. Rondas de varios
+// minijuegos al azar; cuenta la mejor ronda y se paga en Bilardines (tope 7
+// por partido con las rondas). El servidor (/api/descanso) comprueba en ESPN
+// que de verdad es el descanso antes de dejar empezar una ronda.
+
+import { supabase } from "@/lib/supabase";
+
+export const JUEGOS = {
+  penalti: {
+    nombre: "Penalti",
+    emoji: "⚽",
+    instrucciones: "Desliza desde el balón hacia la portería. Cuanto más largo, más alto.",
+  },
+} as const;
+
+export type Juego = keyof typeof JUEGOS;
+
+// Los que ya están hechos (se van sumando)
+export const JUEGOS_LISTOS: Juego[] = ["penalti"];
+export const POR_RONDA = 3;
+export const PUNTOS_POR_JUEGO = 100;
+export const TOPE_RONDAS = 7;
+
+export function elegirJuegos(): Juego[] {
+  const monton = [...JUEGOS_LISTOS].sort(() => Math.random() - 0.5);
+  return monton.slice(0, Math.min(POR_RONDA, monton.length));
+}
+
+// Lo mismo que calcula la base de datos (premio_ronda_descanso)
+export const premioRonda = (puntos: number, maximo: number) =>
+  Math.min(TOPE_RONDAS, 1 + Math.floor((6 * Math.max(0, puntos)) / Math.max(1, maximo)));
+
+export type PartidoDescanso = {
+  id: string;
+  local: string;
+  visitante: string;
+  golesLocal: number | null;
+  golesVisitante: number | null;
+  fecha: string;
+};
+
+export type EstadoDescanso = {
+  // abierto = es el descanso ahora mismo
+  abierto: boolean;
+  partido: PartidoDescanso | null;
+  yo: { rondas: number; mejor: number | null; maximo: number | null; ganado: number; tope: number } | null;
+};
+
+export type ResultadoRonda = { puntos: number; maximo: number; premio: number; pagado: number };
+
+async function llamar<T>(metodo: "GET" | "POST", cuerpo?: object): Promise<T> {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  const r = await fetch("/api/descanso", {
+    method: metodo,
+    headers: {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(cuerpo ? { "Content-Type": "application/json" } : {}),
+    },
+    body: cuerpo ? JSON.stringify(cuerpo) : undefined,
+    cache: "no-store",
+  });
+  const j = await r.json().catch(() => null);
+  if (!r.ok) throw new Error(j?.error ?? "No se ha podido conectar");
+  return j as T;
+}
+
+export const getDescanso = () => llamar<EstadoDescanso>("GET");
+
+export const empezarRonda = () => llamar<{ ronda: string; juegos: Juego[] }>("POST", { accion: "empezar" });
+
+export const terminarRonda = (ronda: string, puntos: number) =>
+  llamar<ResultadoRonda>("POST", { accion: "terminar", ronda, puntos });
