@@ -1,7 +1,7 @@
 "use client";
 
 import { Environment, Lightformer, Sparkles, useTexture } from "@react-three/drei";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { RAREZAS, dorsoCarta, imagenCarta, numeroCarta, type CartaAlbum, type Rareza } from "@/lib/cartas";
@@ -203,7 +203,7 @@ export default function CartaWebGL({
         <directionalLight position={[1, 2, 3]} intensity={1.2} />
         <Suspense fallback={null}>
           <Carta carta={carta} control={control} flotar={flotar} />
-          <Listo onListo={onListo} />
+          <Listo onListo={onListo} ancho={ancho * MARGEN} />
         </Suspense>
         {brilla && (
           <Sparkles
@@ -219,10 +219,28 @@ export default function CartaWebGL({
   );
 }
 
-// Avisa cuando las imágenes ya están cargadas (está dentro del Suspense)
-function Listo({ onListo }: { onListo?: () => void }) {
+// Avisa cuando la carta ya se ha pintado bien: imágenes cargadas (está dentro
+// del Suspense), subidas a la GPU y el lienzo con su tamaño final. En el iPhone
+// los primeros fotogramas salen con la textura aún gris o con el lienzo a otro
+// tamaño (la carta pequeña en una esquina), así que se esperan unos cuantos.
+function Listo({ onListo, ancho }: { onListo?: () => void; ancho: number }) {
+  const { gl, scene } = useThree();
+  const buenos = useRef(0);
+  const avisado = useRef(false);
   useEffect(() => {
-    onListo?.();
-  }, [onListo]);
+    scene.traverse((o) => {
+      const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+      for (const t of [m?.map, m?.emissiveMap, m?.bumpMap]) if (t) gl.initTexture(t);
+    });
+  }, [gl, scene]);
+  useFrame(({ size }) => {
+    if (avisado.current) return;
+    // Solo cuentan los fotogramas con el lienzo ya a su tamaño de verdad
+    buenos.current = Math.abs(size.width - ancho) < 2 ? buenos.current + 1 : 0;
+    if (buenos.current >= 4) {
+      avisado.current = true;
+      onListo?.();
+    }
+  });
   return null;
 }
