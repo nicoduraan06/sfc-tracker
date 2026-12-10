@@ -4,6 +4,7 @@
 // están en la plantilla (canteranos del filial) salen con su nombre tal cual.
 // Solo se usa en el servidor.
 
+import { buscarConvocatoria } from "@/lib/convocatoria";
 import { supabase } from "@/lib/supabase";
 
 export type NoticiaConvocatoria = { titulo: string; url: string; fuente: string | null; fecha: string };
@@ -38,6 +39,13 @@ export async function getConvocatoria(
   fechaPartido: string,
 ): Promise<{ noticia: NoticiaConvocatoria; lista: Convocado[] } | null> {
   const noticias = await getNoticiasConvocatoria(fechaPartido);
+  if (noticias.length === 0) {
+    // Recién publicada (el aviso llega antes de que se guarde): directa de los medios
+    const recien = await buscarConvocatoria(new Date(fechaPartido).getTime() - 30 * 3600_000);
+    if (recien) {
+      noticias.push({ titulo: recien.titulo, url: recien.url, fuente: null, fecha: new Date(recien.fecha).toISOString() });
+    }
+  }
   if (noticias.length === 0) return null;
   for (const n of noticias.slice(0, 4)) {
     const lista = await getListaConvocatoria(n.url);

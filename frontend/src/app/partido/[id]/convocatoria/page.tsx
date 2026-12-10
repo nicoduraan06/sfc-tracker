@@ -6,7 +6,7 @@ import { GRUPOS } from "@/lib/jugadores";
 import { getConvocatoria, type Convocado } from "@/lib/listaConvocatoria";
 import { supabase } from "@/lib/supabase";
 
-export const revalidate = 600;
+export const revalidate = 120;
 
 export const metadata = { title: "Convocatoria · PÍSALO" };
 
