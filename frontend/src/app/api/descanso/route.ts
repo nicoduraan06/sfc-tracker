@@ -3,8 +3,24 @@
 // controla la base de datos (020_descanso.sql), con su tope por partido.
 
 import { createClient } from "@supabase/supabase-js";
-import { elegirJuegos, type EstadoDescanso } from "@/lib/descanso";
-import { buscarPartidoEspn, getDirecto } from "@/lib/directo";
+import { elegirJuegos, type EstadoDescanso, type Once } from "@/lib/descanso";
+import { buscarPartidoEspn, filasAlineacion, getDirecto, type Directo } from "@/lib/directo";
+
+const SEVILLA_ESPN = "243";
+
+// "Rubén Vargas" -> "Vargas"
+const apellido = (n: string) => n.split(" ").slice(-1)[0];
+
+function onceDe(d: Directo | null): Once | null {
+  const a = d?.alineaciones.find((x) => x.equipoId === SEVILLA_ESPN);
+  if (!a || a.titulares.length < 11) return null;
+  return {
+    formacion: a.formacion,
+    filas: filasAlineacion(a.titulares, a.formacion).map((f) =>
+      f.map((j) => ({ nombre: apellido(j.nombre), dorsal: j.dorsal })),
+    ),
+  };
+}
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +54,7 @@ async function partidoActual(sb: Sb) {
   const d = evento ? await getDirecto(evento.id, evento.liga).catch(() => null) : null;
   return {
     abierto: d?.estado === "descanso",
+    once: onceDe(d),
     partido: {
       id: p.id as string,
       fecha: p.fecha as string,
@@ -57,7 +74,12 @@ export async function GET(req: Request) {
     const { data } = await sb.rpc("estado_descanso", { p_usuario: yo, p_partido: actual.partido.id });
     estado = data;
   }
-  const r: EstadoDescanso = { abierto: actual?.abierto ?? false, partido: actual?.partido ?? null, yo: estado };
+  const r: EstadoDescanso = {
+    abierto: actual?.abierto ?? false,
+    partido: actual?.partido ?? null,
+    once: actual?.once ?? null,
+    yo: estado,
+  };
   return Response.json(r);
 }
 
@@ -70,7 +92,7 @@ export async function POST(req: Request) {
   if (cuerpo.accion === "empezar") {
     const actual = await partidoActual(sb);
     if (!actual?.abierto) return Response.json({ error: "El Descanso solo se juega en el descanso" }, { status: 409 });
-    const juegos = elegirJuegos();
+    const juegos = elegirJuegos(Boolean(actual.once));
     const { data, error } = await sb.rpc("empezar_ronda_descanso", {
       p_usuario: yo,
       p_partido: actual.partido.id,
