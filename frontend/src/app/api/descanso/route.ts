@@ -4,6 +4,7 @@
 
 import { createClient } from "@supabase/supabase-js";
 import { elegirJuegos, type EstadoDescanso, type Once } from "@/lib/descanso";
+import { generarTrivia } from "@/lib/triviaDescanso";
 import { buscarPartidoEspn, filasAlineacion, getDirecto, type Directo } from "@/lib/directo";
 
 const SEVILLA_ESPN = "243";
@@ -54,6 +55,7 @@ async function partidoActual(sb: Sb) {
   const d = evento ? await getDirecto(evento.id, evento.liga).catch(() => null) : null;
   return {
     abierto: d?.estado === "descanso",
+    directo: d,
     once: onceDe(d),
     partido: {
       id: p.id as string,
@@ -111,6 +113,40 @@ export async function POST(req: Request) {
       p_usuario: yo,
       p_ronda: cuerpo.ronda,
       p_puntos: puntos,
+    });
+    if (error) return Response.json({ error: error.message }, { status: 409 });
+    return Response.json(data);
+  }
+
+  // Trivia de la 1ª parte: las preguntas se hacen aquí con los datos del
+  // partido; las respuestas buenas se quedan en la base de datos
+  if (cuerpo.accion === "trivia") {
+    const actual = await partidoActual(sb);
+    if (!actual?.abierto || !actual.directo) {
+      return Response.json({ error: "La trivia solo se juega en el descanso" }, { status: 409 });
+    }
+    const { preguntas, correctas } = generarTrivia(actual.directo);
+    const { data, error } = await sb.rpc("empezar_trivia_descanso", {
+      p_usuario: yo,
+      p_partido: actual.partido.id,
+      p_preguntas: preguntas,
+      p_correctas: correctas,
+    });
+    if (error) return Response.json({ error: error.message }, { status: 409 });
+    return Response.json({ partido: actual.partido.id, preguntas: data });
+  }
+
+  if (cuerpo.accion === "responder") {
+    const respuestas = Array.isArray(cuerpo.respuestas)
+      ? cuerpo.respuestas.slice(0, 5).map((r: unknown) => (Number.isInteger(r) ? r : -1))
+      : null;
+    if (typeof cuerpo.partido !== "string" || !respuestas) {
+      return Response.json({ error: "Respuestas incorrectas" }, { status: 400 });
+    }
+    const { data, error } = await sb.rpc("responder_trivia_descanso", {
+      p_usuario: yo,
+      p_partido: cuerpo.partido,
+      p_respuestas: respuestas,
     });
     if (error) return Response.json({ error: error.message }, { status: 409 });
     return Response.json(data);

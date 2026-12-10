@@ -74,7 +74,14 @@ export type EstadoDescanso = {
   abierto: boolean;
   partido: PartidoDescanso | null;
   once: Once | null;
-  yo: { rondas: number; mejor: number | null; maximo: number | null; ganado: number; tope: number } | null;
+  yo: {
+    rondas: number;
+    mejor: number | null;
+    maximo: number | null;
+    ganado: number;
+    tope: number;
+    trivia: { hecha: boolean; aciertos: number | null } | null;
+  } | null;
 };
 
 export type ResultadoRonda = { puntos: number; maximo: number; premio: number; pagado: number };
@@ -99,6 +106,15 @@ async function llamar<T>(metodo: "GET" | "POST", cuerpo?: object): Promise<T> {
 export const getDescanso = () => llamar<EstadoDescanso>("GET");
 
 export const empezarRonda = () => llamar<{ ronda: string; juegos: Juego[] }>("POST", { accion: "empezar" });
+
+export type PreguntaTrivia = { texto: string; opciones: string[] };
+export type ResultadoTrivia = { aciertos: number; correctas: number[]; pagado: number };
+
+export const empezarTrivia = () =>
+  llamar<{ partido: string; preguntas: PreguntaTrivia[] }>("POST", { accion: "trivia" });
+
+export const responderTrivia = (partido: string, respuestas: number[]) =>
+  llamar<ResultadoTrivia>("POST", { accion: "responder", partido, respuestas });
 
 export const terminarRonda = (ronda: string, puntos: number) =>
   llamar<ResultadoRonda>("POST", { accion: "terminar", ronda, puntos });
