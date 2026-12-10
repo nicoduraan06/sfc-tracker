@@ -26,19 +26,25 @@ export const JUEGOS = {
     emoji: "🎯",
     instrucciones: "Toca cuando la aguja esté en la raya verde: el balón irá a esa altura. ¡Dale al larguero!",
   },
+  alineacion: {
+    nombre: "Recuerda el once",
+    emoji: "🧠",
+    instrucciones: "Memoriza el once del Sevilla de hoy. Después, vuelve a colocar a cada jugador en su sitio.",
+  },
 } as const;
 
 export type Juego = keyof typeof JUEGOS;
 
 // Los que ya están hechos (se van sumando)
-export const JUEGOS_LISTOS: Juego[] = ["penalti", "portero", "toques", "larguero"];
+export const JUEGOS_LISTOS: Juego[] = ["penalti", "portero", "toques", "larguero", "alineacion"];
 export const POR_RONDA = 3;
 export const PUNTOS_POR_JUEGO = 100;
 export const TOPE_RONDAS = 7;
 
-export function elegirJuegos(): Juego[] {
+// La alineación solo entra si se sabe el once del Sevilla de ese partido
+export function elegirJuegos(conOnce: boolean): Juego[] {
   // Barajado justo (Fisher-Yates)
-  const monton = [...JUEGOS_LISTOS];
+  const monton = JUEGOS_LISTOS.filter((j) => conOnce || j !== "alineacion");
   for (let i = monton.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [monton[i], monton[j]] = [monton[j], monton[i]];
@@ -59,10 +65,15 @@ export type PartidoDescanso = {
   fecha: string;
 };
 
+// Once del Sevilla en filas, de la portería a la delantera (de izquierda a
+// derecha), con el apellido y el dorsal de cada uno
+export type Once = { formacion: string | null; filas: { nombre: string; dorsal: string | null }[][] };
+
 export type EstadoDescanso = {
   // abierto = es el descanso ahora mismo
   abierto: boolean;
   partido: PartidoDescanso | null;
+  once: Once | null;
   yo: { rondas: number; mejor: number | null; maximo: number | null; ganado: number; tope: number } | null;
 };
 

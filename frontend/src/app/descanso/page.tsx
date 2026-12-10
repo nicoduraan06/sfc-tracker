@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import Alineacion from "@/components/descanso/Alineacion";
 import Larguero from "@/components/descanso/Larguero";
 import Penalti from "@/components/descanso/Penalti";
 import Portero from "@/components/descanso/Portero";
@@ -37,6 +38,28 @@ const ESTADO_PRUEBA: EstadoDescanso = {
     golesLocal: 1,
     golesVisitante: 0,
     fecha: new Date().toISOString(),
+  },
+  once: {
+    formacion: "4-2-3-1",
+    filas: [
+      [{ nombre: "Vlachodimos", dorsal: "1" }],
+      [
+        { nombre: "Suazo", dorsal: "12" },
+        { nombre: "Marcão", dorsal: "23" },
+        { nombre: "Azpilicueta", dorsal: "3" },
+        { nombre: "Carmona", dorsal: "32" },
+      ],
+      [
+        { nombre: "Agoumé", dorsal: "18" },
+        { nombre: "Gudelj", dorsal: "6" },
+      ],
+      [
+        { nombre: "Ejuke", dorsal: "21" },
+        { nombre: "Sow", dorsal: "20" },
+        { nombre: "Vargas", dorsal: "11" },
+      ],
+      [{ nombre: "Isaac Romero", dorsal: "7" }],
+    ],
   },
   yo: { rondas: 0, mejor: null, maximo: null, ganado: 0, tope: 7 },
 };
@@ -86,7 +109,7 @@ export default function DescansoPage() {
     setError(null);
     try {
       const { ronda, juegos } = PRUEBA
-        ? { ronda: `prueba-${++rondaPrueba.current}`, juegos: elegirJuegos() }
+        ? { ronda: `prueba-${++rondaPrueba.current}`, juegos: elegirJuegos(true) }
         : await empezarRonda();
       setFase({ tipo: "presentando", ronda, juegos, indice: 0, puntos: [] });
     } catch (e) {
@@ -193,6 +216,9 @@ export default function DescansoPage() {
               {fase.juegos[fase.indice] === "portero" && <Portero onTerminar={terminarJuego} />}
               {fase.juegos[fase.indice] === "toques" && <Toques onTerminar={terminarJuego} />}
               {fase.juegos[fase.indice] === "larguero" && <Larguero onTerminar={terminarJuego} />}
+              {fase.juegos[fase.indice] === "alineacion" && estado?.once && (
+                <Alineacion once={estado.once} onTerminar={terminarJuego} />
+              )}
             </motion.div>
           )}
         </AnimatePresence>
