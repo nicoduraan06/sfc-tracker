@@ -17,7 +17,7 @@ import {
 import { useUsuario } from "@/lib/useUsuario";
 
 // Misiones de "Pretemporada": 4 cosas para empezar a usar la app, cada una con
-// su premio. Es una ventanita flotante en una esquina, en todas las páginas;
+// su premio. Es una pizarrita flotante en una esquina, en todas las páginas;
 // al tocarla se abre la lista. Desaparece cuando están todas cobradas.
 
 async function avisosActivos(): Promise<boolean> {
@@ -111,13 +111,13 @@ export default function Pretemporada() {
         onClick={() => setAbierta((a) => !a)}
         aria-expanded={abierta}
         aria-label={`Pretemporada: ${cobradas} de ${misiones.length} misiones`}
-        className={`fixed flex items-center gap-1.5 rounded-full border border-borde bg-superficie px-3.5 py-2 shadow-xl shadow-black/25 ${posicion}`}
+        className={`pizarra fixed flex items-center gap-1.5 rounded-2xl !border-4 px-3 py-1.5 ${posicion}`}
         initial={{ scale: 0, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         whileTap={{ scale: 0.92 }}
       >
         <span className="text-lg">📋</span>
-        <span className="text-sm font-black tabular-nums">
+        <span className="tiza text-xl leading-none font-bold">
           {cobradas}/{misiones.length}
         </span>
         {porCobrar > 0 && (
@@ -144,7 +144,7 @@ export default function Pretemporada() {
             />
             <motion.section
               key="panel"
-              className={`fixed ${enGachapon ? "z-[67]" : "z-[47]"} w-[min(calc(100vw-24px),360px)] overflow-hidden rounded-[1.75rem] border border-borde bg-superficie px-5 pt-4 pb-4 shadow-2xl shadow-black/30 ${
+              className={`pizarra fixed ${enGachapon ? "z-[67]" : "z-[47]"} w-[min(calc(100vw-24px),360px)] overflow-hidden rounded-[1.6rem] px-5 pt-4 pb-5 ${
                 enGachapon
                   ? "top-[max(env(safe-area-inset-top),16px)] left-3 mt-14"
                   : "right-3 bottom-[calc(max(env(safe-area-inset-bottom),12px)+132px)]"
@@ -159,21 +159,21 @@ export default function Pretemporada() {
             >
               <div className="flex items-end justify-between gap-3">
                 <div>
-                  <p className="etiqueta">
+                  <p className="tiza text-lg leading-none opacity-70">
                     Antes de empezar la liga
                   </p>
-                  <h2 className="text-2xl font-black tracking-tight">
+                  <h2 className="tiza text-3xl leading-tight font-bold">
                     Pretemporada
                   </h2>
                 </div>
-                <p className="pb-1 text-xl font-black tabular-nums">
+                <p className="tiza pb-1 text-2xl font-bold">
                   {cobradas}/{misiones.length}
                 </p>
               </div>
-              {/* Progreso */}
-              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-superficie-3">
+              {/* Progreso, como una raya de tiza */}
+              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10">
                 <motion.div
-                  className="h-full rounded-full bg-gradient-to-r from-amber-300 to-amber-500"
+                  className="h-full rounded-full bg-[#f3f1e8]"
                   initial={false}
                   animate={{ width: `${(cobradas / misiones.length) * 100}%` }}
                 />
@@ -185,25 +185,25 @@ export default function Pretemporada() {
                   return (
                     <li
                       key={m.mision}
-                      className="relative flex items-center gap-3 rounded-2xl bg-superficie-2 px-3 py-2.5"
+                      className="relative flex items-center gap-3 rounded-2xl bg-black/20 px-3 py-2.5"
                     >
                       <span className="text-2xl">
                         {m.cobrada ? "✅" : info.emoji}
                       </span>
                       <span className="min-w-0 flex-1">
                         <span
-                          className={`block text-sm leading-tight font-bold ${m.cobrada ? "text-texto-4 line-through" : ""}`}
+                          className={`tiza block text-xl leading-tight font-bold ${m.cobrada ? "line-through opacity-60" : ""}`}
                         >
                           {info.titulo}
                         </span>
                         {!m.cobrada && !m.hecha && (
-                          <span className="block text-xs text-texto-3">
+                          <span className="block text-xs text-[#f3f1e8]/60">
                             {info.texto}
                           </span>
                         )}
                       </span>
                       {m.cobrada ? (
-                        <span className="flex items-center gap-1 text-sm font-bold text-texto-4">
+                        <span className="flex items-center gap-1 text-sm font-bold text-[#f3f1e8]/50">
                           +{estado.premio} <Moneda tamano={16} />
                         </span>
                       ) : m.hecha ? (
@@ -225,14 +225,14 @@ export default function Pretemporada() {
                           type="button"
                           onClick={activarAvisos}
                           disabled={cobrando !== null}
-                          className="shrink-0 rounded-full bg-sevilla px-3.5 py-1.5 text-xs font-bold text-white active:scale-95"
+                          className="tiza shrink-0 rounded-full border-2 border-[#f3f1e8]/80 px-3 py-0.5 text-lg font-bold active:scale-95"
                         >
                           {cobrando === "avisos" ? "…" : "Activar"}
                         </button>
                       ) : (
                         <Link
                           href={info.href}
-                          className="shrink-0 rounded-full bg-sevilla px-3.5 py-1.5 text-xs font-bold text-white active:scale-95"
+                          className="tiza shrink-0 rounded-full border-2 border-[#f3f1e8]/80 px-3 py-0.5 text-lg font-bold active:scale-95"
                         >
                           Ir →
                         </Link>
@@ -240,7 +240,7 @@ export default function Pretemporada() {
                       <AnimatePresence>
                         {ganado === m.mision && (
                           <motion.span
-                            className="pointer-events-none absolute right-6 text-2xl font-black text-amber-500"
+                            className="tiza pointer-events-none absolute right-6 text-3xl font-bold text-[#ffd76a]"
                             initial={{ y: 0, opacity: 1 }}
                             animate={{ y: -40, opacity: 0 }}
                             transition={{ duration: 1.4 }}
@@ -256,7 +256,7 @@ export default function Pretemporada() {
               <button
                 type="button"
                 onClick={() => setAbierta(false)}
-                className="mt-3 w-full text-center text-sm font-semibold text-texto-3"
+                className="tiza mt-3 w-full text-center text-lg opacity-60"
               >
                 Cerrar
               </button>
