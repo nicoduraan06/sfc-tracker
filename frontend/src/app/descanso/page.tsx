@@ -8,11 +8,14 @@ import Larguero from "@/components/descanso/Larguero";
 import Penalti from "@/components/descanso/Penalti";
 import Portero from "@/components/descanso/Portero";
 import Toques from "@/components/descanso/Toques";
+import Trivia from "@/components/descanso/Trivia";
 import Moneda from "@/components/ui/Moneda";
 import { avisarCambioSaldo } from "@/lib/bilardines";
 import {
   elegirJuegos,
   empezarRonda,
+  empezarTrivia,
+  responderTrivia,
   getDescanso,
   JUEGOS,
   PUNTOS_POR_JUEGO,
@@ -20,14 +23,17 @@ import {
   terminarRonda,
   type EstadoDescanso,
   type Juego,
+  type PreguntaTrivia,
   type ResultadoRonda,
+  type ResultadoTrivia,
 } from "@/lib/descanso";
 import { nombreCorto } from "@/lib/equipos";
 import { useUsuario } from "@/lib/useUsuario";
 
 // Modo de prueba en desarrollo (?probar): simula el descanso sin servidor
 const quiereProbar = () =>
-  process.env.NODE_ENV === "development" && new URLSearchParams(window.location.search).has("probar");
+  process.env.NODE_ENV === "development" &&
+  new URLSearchParams(window.location.search).has("probar");
 
 const ESTADO_PRUEBA: EstadoDescanso = {
   abierto: true,
@@ -61,15 +67,63 @@ const ESTADO_PRUEBA: EstadoDescanso = {
       [{ nombre: "Isaac Romero", dorsal: "7" }],
     ],
   },
-  yo: { rondas: 0, mejor: null, maximo: null, ganado: 0, tope: 7 },
+  yo: {
+    rondas: 0,
+    mejor: null,
+    maximo: null,
+    ganado: 0,
+    tope: 10,
+    trivia: null,
+  },
+};
+
+const TRIVIA_PRUEBA = {
+  preguntas: [
+    {
+      texto: "¿Quién marcó el primer gol del partido?",
+      opciones: ["Vargas", "Isaac Romero", "Ejuke", "Sow"],
+    },
+    {
+      texto: "¿Cuándo llegó el primer gol?",
+      opciones: [
+        "Antes del 15'",
+        "Entre el 15' y el 30'",
+        "Del 30' al descanso",
+      ],
+    },
+    {
+      texto: "¿Ha intervenido el VAR en la primera parte?",
+      opciones: ["Sí", "No"],
+    },
+  ],
+  correctas: [1, 2, 1],
 };
 
 type Fase =
   | { tipo: "sala" }
-  | { tipo: "presentando"; ronda: string; juegos: Juego[]; indice: number; puntos: number[] }
-  | { tipo: "jugando"; ronda: string; juegos: Juego[]; indice: number; puntos: number[] }
+  | {
+      tipo: "presentando";
+      ronda: string;
+      juegos: Juego[];
+      indice: number;
+      puntos: number[];
+    }
+  | {
+      tipo: "jugando";
+      ronda: string;
+      juegos: Juego[];
+      indice: number;
+      puntos: number[];
+    }
   | { tipo: "enviando" }
-  | { tipo: "resultado"; resultado: ResultadoRonda };
+  | { tipo: "resultado"; resultado: ResultadoRonda }
+  | { tipo: "trivia"; partido: string; preguntas: PreguntaTrivia[] }
+  | {
+      tipo: "trivia-resultado";
+      preguntas: PreguntaTrivia[];
+      respuestas: number[];
+      resultado: ResultadoTrivia;
+    };
 
 export default function DescansoPage() {
   const usuario = useUsuario();
@@ -109,7 +163,10 @@ export default function DescansoPage() {
     setError(null);
     try {
       const { ronda, juegos } = PRUEBA
-        ? { ronda: `prueba-${++rondaPrueba.current}`, juegos: elegirJuegos(true) }
+        ? {
+            ronda: `prueba-${++rondaPrueba.current}`,
+            juegos: elegirJuegos(true),
+          }
         : await empezarRonda();
       setFase({ tipo: "presentando", ronda, juegos, indice: 0, puntos: [] });
     } catch (e) {
@@ -117,6 +174,67 @@ export default function DescansoPage() {
       cargar();
     }
   }
+
+  async function jugarTrivia() {
+    setError(null);
+    try {
+      const { partido, preguntas } = PRUEBA
+        ? { partido: "prueba", preguntas: TRIVIA_PRUEBA.preguntas }
+        : await empezarTrivia();
+      setFase({ tipo: "trivia", partido, preguntas });
+    } catch (e) {
+      setError(
+        e instanceof Error ? e.message : "No se ha podido empezar la trivia",
+      );
+      cargar();
+    }
+  }
+
+  const terminarTrivia = useCallback(
+    async (respuestas: number[]) => {
+      if (fase.tipo !== "trivia") return;
+      const { partido, preguntas } = fase;
+      setFase({ tipo: "enviando" });
+      try {
+        let resultado: ResultadoTrivia;
+        if (PRUEBA) {
+          const aciertos = TRIVIA_PRUEBA.correctas.filter(
+            (c, i) => respuestas[i] === c,
+          ).length;
+          resultado = {
+            aciertos,
+            correctas: TRIVIA_PRUEBA.correctas,
+            pagado: aciertos,
+          };
+          setEstado((e) =>
+            e?.yo
+              ? {
+                  ...e,
+                  yo: {
+                    ...e.yo,
+                    ganado: e.yo.ganado + aciertos,
+                    trivia: { hecha: true, aciertos },
+                  },
+                }
+              : e,
+          );
+        } else {
+          resultado = await responderTrivia(partido, respuestas);
+          if (resultado.pagado > 0) avisarCambioSaldo();
+          cargar();
+        }
+        setFase({ tipo: "trivia-resultado", preguntas, respuestas, resultado });
+      } catch (e) {
+        setError(
+          e instanceof Error
+            ? e.message
+            : "No se han podido corregir las respuestas",
+        );
+        setFase({ tipo: "sala" });
+      }
+    },
+    [fase, cargar, PRUEBA],
+  );
 
   // Presentación de cada minijuego antes de jugarlo
   useEffect(() => {
@@ -130,7 +248,12 @@ export default function DescansoPage() {
       if (fase.tipo !== "jugando") return;
       const todos = [...fase.puntos, puntos];
       if (fase.indice + 1 < fase.juegos.length) {
-        setFase({ ...fase, tipo: "presentando", indice: fase.indice + 1, puntos: todos });
+        setFase({
+          ...fase,
+          tipo: "presentando",
+          indice: fase.indice + 1,
+          puntos: todos,
+        });
         return;
       }
       const total = todos.reduce((a, b) => a + b, 0);
@@ -141,7 +264,12 @@ export default function DescansoPage() {
           const maximo = fase.juegos.length * PUNTOS_POR_JUEGO;
           const premio = premioRonda(total, maximo);
           const ganado = estado?.yo?.ganado ?? 0;
-          resultado = { puntos: total, maximo, premio, pagado: Math.max(0, premio - ganado) };
+          resultado = {
+            puntos: total,
+            maximo,
+            premio,
+            pagado: Math.max(0, premio - ganado),
+          };
           setEstado((e) =>
             e?.yo
               ? {
@@ -163,7 +291,9 @@ export default function DescansoPage() {
         }
         setFase({ tipo: "resultado", resultado });
       } catch (e) {
-        setError(e instanceof Error ? e.message : "No se ha podido guardar la ronda");
+        setError(
+          e instanceof Error ? e.message : "No se ha podido guardar la ronda",
+        );
         setFase({ tipo: "sala" });
       }
     },
@@ -172,6 +302,16 @@ export default function DescansoPage() {
 
   const partido = estado?.partido;
   const yo = estado?.yo;
+
+  // La trivia, a pantalla completa
+  if (fase.tipo === "trivia") {
+    return (
+      <main className="fixed inset-0 z-[70] flex flex-col bg-fondo px-3 pt-[max(env(safe-area-inset-top),12px)] pb-[max(env(safe-area-inset-bottom),12px)]">
+        <p className="etiqueta px-2">Trivia de la 1ª parte</p>
+        <Trivia preguntas={fase.preguntas} onTerminar={terminarTrivia} />
+      </main>
+    );
+  }
 
   // Mientras se juega, pantalla completa
   if (fase.tipo === "presentando" || fase.tipo === "jugando") {
@@ -183,7 +323,9 @@ export default function DescansoPage() {
             Juego {fase.indice + 1} de {fase.juegos.length}
           </p>
           {fase.indice > 0 && (
-            <p className="text-sm font-bold tabular-nums">{fase.puntos.reduce((a, b) => a + b, 0)} pts</p>
+            <p className="text-sm font-bold tabular-nums">
+              {fase.puntos.reduce((a, b) => a + b, 0)} pts
+            </p>
           )}
         </div>
         <AnimatePresence mode="wait">
@@ -202,8 +344,12 @@ export default function DescansoPage() {
               >
                 {juego.emoji}
               </motion.span>
-              <h2 className="text-4xl font-black tracking-tight">{juego.nombre}</h2>
-              <p className="max-w-xs text-sm text-texto-2">{juego.instrucciones}</p>
+              <h2 className="text-4xl font-black tracking-tight">
+                {juego.nombre}
+              </h2>
+              <p className="max-w-xs text-sm text-texto-2">
+                {juego.instrucciones}
+              </p>
             </motion.div>
           ) : (
             <motion.div
@@ -212,10 +358,18 @@ export default function DescansoPage() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
             >
-              {fase.juegos[fase.indice] === "penalti" && <Penalti onTerminar={terminarJuego} />}
-              {fase.juegos[fase.indice] === "portero" && <Portero onTerminar={terminarJuego} />}
-              {fase.juegos[fase.indice] === "toques" && <Toques onTerminar={terminarJuego} />}
-              {fase.juegos[fase.indice] === "larguero" && <Larguero onTerminar={terminarJuego} />}
+              {fase.juegos[fase.indice] === "penalti" && (
+                <Penalti onTerminar={terminarJuego} />
+              )}
+              {fase.juegos[fase.indice] === "portero" && (
+                <Portero onTerminar={terminarJuego} />
+              )}
+              {fase.juegos[fase.indice] === "toques" && (
+                <Toques onTerminar={terminarJuego} />
+              )}
+              {fase.juegos[fase.indice] === "larguero" && (
+                <Larguero onTerminar={terminarJuego} />
+              )}
               {fase.juegos[fase.indice] === "alineacion" && estado?.once && (
                 <Alineacion once={estado.once} onTerminar={terminarJuego} />
               )}
@@ -229,8 +383,12 @@ export default function DescansoPage() {
   return (
     <main className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 pt-6 pb-32">
       <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#ef1b2a] via-sevilla to-sevilla-oscuro px-6 pt-5 pb-6 text-center text-white shadow-2xl shadow-sevilla/30">
-        <p className="text-xs font-semibold tracking-widest text-white/70 uppercase">Minijuegos del descanso</p>
-        <h1 className="mt-1 text-4xl font-black tracking-tight">El Descanso ☕</h1>
+        <p className="text-xs font-semibold tracking-widest text-white/70 uppercase">
+          Minijuegos del descanso
+        </p>
+        <h1 className="mt-1 text-4xl font-black tracking-tight">
+          El Descanso ☕
+        </h1>
 
         {partido && (
           <p className="mt-2 text-sm font-semibold">
@@ -242,15 +400,24 @@ export default function DescansoPage() {
           </p>
         )}
 
-        {!estado && !error && <p className="mt-6 text-sm font-medium text-white/70">Mirando el partido…</p>}
+        {!estado && !error && (
+          <p className="mt-6 text-sm font-medium text-white/70">
+            Mirando el partido…
+          </p>
+        )}
 
         {estado && !estado.abierto && (
           <div className="mt-5 flex flex-col items-center gap-3">
             <p className="text-sm text-white/85">
-              Se abre en el descanso de cada partido del Sevilla. Te avisamos en cuanto el árbitro pite: rondas de
-              minijuegos, cuenta tu mejor ronda y ganas hasta {yo?.tope ?? 7} Bilardines.
+              Se abre en el descanso de cada partido del Sevilla. Te avisamos en
+              cuanto el árbitro pite: rondas de minijuegos, cuenta tu mejor
+              ronda y una trivia de la primera parte: hasta {yo?.tope ?? 10}{" "}
+              Bilardines.
             </p>
-            <Link href="/" className="mt-1 rounded-full bg-white px-6 py-3 text-sm font-bold text-sevilla shadow-lg">
+            <Link
+              href="/"
+              className="mt-1 rounded-full bg-white px-6 py-3 text-sm font-bold text-sevilla shadow-lg"
+            >
               Volver al inicio
             </Link>
           </div>
@@ -261,14 +428,20 @@ export default function DescansoPage() {
             {yo && (
               <div className="flex w-full justify-around rounded-2xl bg-black/20 py-3">
                 <div>
-                  <p className="text-3xl font-black tabular-nums">{yo.mejor ?? "–"}</p>
-                  <p className="text-[11px] tracking-wider text-white/65 uppercase">Mejor ronda</p>
+                  <p className="text-3xl font-black tabular-nums">
+                    {yo.mejor ?? "–"}
+                  </p>
+                  <p className="text-[11px] tracking-wider text-white/65 uppercase">
+                    Mejor ronda
+                  </p>
                 </div>
                 <div>
                   <p className="flex items-center justify-center gap-1 text-3xl font-black tabular-nums">
                     {yo.ganado}/{yo.tope} <Moneda tamano={22} />
                   </p>
-                  <p className="text-[11px] tracking-wider text-white/65 uppercase">Ganados</p>
+                  <p className="text-[11px] tracking-wider text-white/65 uppercase">
+                    Ganados
+                  </p>
                 </div>
               </div>
             )}
@@ -294,11 +467,36 @@ export default function DescansoPage() {
               </motion.button>
             )}
             <p className="text-xs text-white/70">
-              Juega las rondas que quieras hasta que empiece la segunda parte: cuenta la mejor.
+              Juega las rondas que quieras hasta que empiece la segunda parte:
+              cuenta la mejor.
             </p>
           </div>
         )}
       </div>
+
+      {/* Trivia de la 1ª parte: una sola vez por partido */}
+      {estado?.abierto && (usuario || PRUEBA) && (
+        <section className="tarjeta flex items-center gap-4 p-5">
+          <span className="text-4xl">❓</span>
+          <div className="flex-1">
+            <p className="font-bold">Trivia de la 1ª parte</p>
+            <p className="text-sm text-texto-3">
+              {yo?.trivia?.hecha
+                ? `Hecha: ${yo.trivia.aciertos ?? 0} de 3 aciertos.`
+                : "3 preguntas sobre lo que acaba de pasar. 1 Bilardín por acierto, solo una vez."}
+            </p>
+          </div>
+          {!yo?.trivia?.hecha && (
+            <button
+              type="button"
+              onClick={jugarTrivia}
+              className="shrink-0 rounded-full bg-sevilla px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-sevilla/30 active:scale-95"
+            >
+              Jugar
+            </button>
+          )}
+        </section>
+      )}
 
       {error && (
         <p className="rounded-2xl bg-sevilla/15 px-4 py-3 text-center text-sm text-red-200 ring-1 ring-sevilla/40">
@@ -308,7 +506,9 @@ export default function DescansoPage() {
 
       {/* Resultado de la ronda */}
       <AnimatePresence>
-        {(fase.tipo === "resultado" || fase.tipo === "enviando") && (
+        {(fase.tipo === "resultado" ||
+          fase.tipo === "enviando" ||
+          fase.tipo === "trivia-resultado") && (
           <motion.div
             className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-6"
             initial={{ opacity: 0 }}
@@ -323,12 +523,68 @@ export default function DescansoPage() {
             >
               {fase.tipo === "enviando" ? (
                 <p className="text-lg font-bold">Contando puntos…</p>
+              ) : fase.tipo === "trivia-resultado" ? (
+                <>
+                  <p className="etiqueta">Trivia de la 1ª parte</p>
+                  <p className="mt-1 text-6xl font-black tabular-nums">
+                    {fase.resultado.aciertos}
+                    <span className="text-3xl opacity-60">
+                      /{fase.preguntas.length}
+                    </span>
+                  </p>
+                  {fase.resultado.pagado > 0 && (
+                    <motion.p
+                      className="mt-2 flex items-center justify-center gap-2 text-2xl font-black text-amber-500"
+                      initial={{ y: 20, opacity: 0 }}
+                      animate={{ y: 0, opacity: 1 }}
+                      transition={{ delay: 0.3 }}
+                    >
+                      +{fase.resultado.pagado} <Moneda tamano={28} />
+                    </motion.p>
+                  )}
+                  <ul className="mt-4 flex flex-col gap-2 text-left">
+                    {fase.preguntas.map((p, i) => {
+                      const bien =
+                        fase.respuestas[i] === fase.resultado.correctas[i];
+                      return (
+                        <li
+                          key={i}
+                          className="rounded-2xl bg-superficie-2 px-3 py-2.5"
+                        >
+                          <p className="text-xs text-texto-3">{p.texto}</p>
+                          <p className="mt-0.5 text-sm font-bold">
+                            {bien ? "✅" : "❌"}{" "}
+                            {p.opciones[fase.resultado.correctas[i]]}
+                            {!bien && (
+                              <span className="font-normal text-texto-3">
+                                {" "}
+                                · tú:{" "}
+                                {fase.respuestas[i] >= 0
+                                  ? p.opciones[fase.respuestas[i]]
+                                  : "sin responder"}
+                              </span>
+                            )}
+                          </p>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  <button
+                    type="button"
+                    onClick={() => setFase({ tipo: "sala" })}
+                    className="mt-5 rounded-full bg-sevilla px-8 py-3 text-sm font-bold text-white shadow-lg shadow-sevilla/30 active:scale-95"
+                  >
+                    Seguir
+                  </button>
+                </>
               ) : (
                 <>
                   <p className="etiqueta">Final de la ronda</p>
                   <p className="mt-1 text-6xl font-black tabular-nums">
                     {fase.resultado.puntos}
-                    <span className="text-3xl opacity-60">/{fase.resultado.maximo}</span>
+                    <span className="text-3xl opacity-60">
+                      /{fase.resultado.maximo}
+                    </span>
                   </p>
                   {fase.resultado.pagado > 0 ? (
                     <motion.p
