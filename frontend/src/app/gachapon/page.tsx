@@ -17,11 +17,12 @@ import {
   getEstadoGachapon,
   tirar,
   type EstadoGachapon,
+  type ModoTirada,
   type Tirada,
 } from "@/lib/cartas";
 import { useUsuario } from "@/lib/useUsuario";
 
-type Modo = "gratis" | "pago";
+type Modo = ModoTirada;
 // Las fases están explicadas en FaseSala (components/gachapon/Escena)
 type Fase = FaseSala;
 
@@ -48,6 +49,7 @@ export default function SalaGachapon() {
         setModo((m) => {
           if (m === "gratis" && e.gratis) return m;
           if (m === "pago" && e.saldo >= e.precio) return m;
+          if (m === "mejorada" && (e.mejoradas ?? 0) > 0) return m;
           return e.gratis ? "gratis" : e.saldo >= e.precio ? "pago" : null;
         });
       })
@@ -70,10 +72,11 @@ export default function SalaGachapon() {
   async function girar() {
     if (!modo || fase !== "acercando") return;
     setFase("girando");
-    setColorBola(Math.random() < 0.5 ? "roja" : "blanca");
+    // La mejorada saca la bola dorada; las demás, roja o blanca al azar
+    setColorBola(modo === "mejorada" ? "dorada" : Math.random() < 0.5 ? "roja" : "blanca");
     const espera = new Promise((r) => setTimeout(r, 1200));
     try {
-      const [t] = await Promise.all([tirar(modo === "gratis"), espera]);
+      const [t] = await Promise.all([tirar(modo), espera]);
       avisarCambioSaldo();
       avisarLigaDeCarta(t.rareza);
       setTirada(t);
@@ -99,6 +102,7 @@ export default function SalaGachapon() {
   }
 
   const puedePagar = !!estado && estado.saldo >= estado.precio;
+  const mejoradas = estado?.mejoradas ?? 0;
 
   return (
     <div className="fixed inset-0 z-[60] overflow-hidden bg-[#040405] text-white select-none">
@@ -293,13 +297,23 @@ export default function SalaGachapon() {
             </AnimatePresence>
 
             <div className="flex w-full max-w-sm gap-2">
+              {mejoradas > 0 && (
+                <Opcion
+                  activa={modo === "mejorada"}
+                  deshabilitada={false}
+                  dorada
+                  onClick={() => setModo("mejorada")}
+                  titulo="✨ Mejorada"
+                  detalle={mejoradas > 1 ? `×${mejoradas} · épica o más` : "Épica o más"}
+                />
+              )}
               <Opcion
                 activa={modo === "gratis"}
                 deshabilitada={!estado?.gratis}
                 onClick={() => setModo("gratis")}
                 titulo="🎁 Gratis"
                 detalle={
-                  estado?.gratis ? "1 al día · hasta muy rara" : "Vuelve mañana"
+                  estado?.gratis ? (mejoradas > 0 ? "Hasta muy rara" : "1 al día · hasta muy rara") : "Vuelve mañana"
                 }
               />
               <Opcion
@@ -335,15 +349,14 @@ export default function SalaGachapon() {
                   repeatDelay: 2.2,
                 }}
               />
-              <span className="relative">Tirar</span>
+              <span className="relative">{modo === "mejorada" ? "Tirar mejorada" : "Tirar"}</span>
             </motion.button>
 
             {estado && (
               <p className="text-center text-xs text-white/50">
-                Épica asegurada{" "}
                 {estado.seguro === 1
-                  ? "en la próxima tirada de pago"
-                  : `en ${estado.seguro} tiradas de pago`}
+                  ? "Tu próxima tirada de pago te da una mejorada"
+                  : `Tirada mejorada en ${estado.seguro} tiradas de pago`}
               </p>
             )}
           </>
@@ -373,7 +386,7 @@ export default function SalaGachapon() {
         {estado && (
           <div className="mt-5">
             <div className="flex items-center justify-between text-sm">
-              <span className="font-bold">Épica asegurada</span>
+              <span className="font-bold">Próxima tirada mejorada</span>
               <span className="text-texto-3">
                 {estado.seguro === 1
                   ? "¡en la próxima de pago!"
@@ -384,7 +397,7 @@ export default function SalaGachapon() {
               <div
                 className="h-full rounded-full"
                 style={{
-                  width: `${((20 - estado.seguro) / 19) * 100}%`,
+                  width: `${((20 - estado.seguro) / 20) * 100}%`,
                   background: `linear-gradient(90deg, ${RAREZAS["épica"].color}, ${RAREZAS.legendaria.color})`,
                 }}
               />
@@ -400,6 +413,10 @@ export default function SalaGachapon() {
           <li>
             ♻️ Las repetidas se convierten en Bilardines: de 5 (común) a 50
             (mítica).
+          </li>
+          <li>
+            ✨ Cada 20 tiradas de pago ganas una tirada mejorada: la guardas,
+            la usas cuando quieras y da épica, legendaria o mítica (70/25/5 %).
           </li>
           <li>📖 Completar una página del álbum tiene premio.</li>
         </ul>
@@ -426,7 +443,9 @@ function Opcion({
   onClick,
   titulo,
   detalle,
+  dorada = false,
 }: {
+  dorada?: boolean;
   activa: boolean;
   deshabilitada: boolean;
   onClick: () => void;
@@ -439,12 +458,16 @@ function Opcion({
       disabled={deshabilitada}
       onClick={onClick}
       className={`flex-1 rounded-2xl p-3 text-left ring-1 backdrop-blur transition-all active:scale-95 disabled:opacity-35 ${
-        activa
-          ? "bg-amber-400/20 ring-amber-300/70 shadow-[0_0_20px_rgba(245,180,60,.25)]"
-          : "bg-white/5 ring-white/10"
+        dorada
+          ? activa
+            ? "bg-gradient-to-br from-amber-300/45 to-yellow-600/30 ring-2 ring-amber-200 shadow-[0_0_26px_rgba(250,204,21,.45)]"
+            : "bg-gradient-to-br from-amber-300/20 to-yellow-700/10 ring-amber-300/50"
+          : activa
+            ? "bg-amber-400/20 ring-amber-300/70 shadow-[0_0_20px_rgba(245,180,60,.25)]"
+            : "bg-white/5 ring-white/10"
       }`}
     >
-      <span className="block text-sm font-black">{titulo}</span>
+      <span className="block text-sm font-black whitespace-nowrap">{titulo}</span>
       <span className="block text-[11px] text-white/60">{detalle}</span>
     </button>
   );

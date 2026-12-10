@@ -85,7 +85,8 @@ export async function getAlbum(): Promise<CartaAlbum[]> {
   return (data ?? []) as CartaAlbum[];
 }
 
-export type EstadoGachapon = { saldo: number; precio: number; gratis: boolean; seguro: number };
+// mejoradas: tiradas mejoradas guardadas · seguro: tiradas de pago que faltan para ganar otra
+export type EstadoGachapon = { saldo: number; precio: number; gratis: boolean; seguro: number; mejoradas?: number };
 
 // Lo que devuelve una tirada: la carta (ya con sus datos) y si es nueva o repetida
 export type Tirada = CartaAlbum & {
@@ -111,8 +112,13 @@ export async function getEstadoGachapon(): Promise<EstadoGachapon> {
   return data as EstadoGachapon;
 }
 
-export async function tirar(gratis: boolean): Promise<Tirada> {
-  const { data, error } = await supabase.rpc("tirar", { p_gratis: gratis });
+export type ModoTirada = "gratis" | "pago" | "mejorada";
+
+export async function tirar(modo: ModoTirada): Promise<Tirada> {
+  const { data, error } = await supabase.rpc(
+    "tirar",
+    modo === "mejorada" ? { p_gratis: false, p_mejorada: true } : { p_gratis: modo === "gratis" },
+  );
   if (error) throw new Error(error.message);
   const t = data as Omit<Tirada, "veces" | "conseguida_en" | "poseedores">;
   return { ...t, veces: 1, conseguida_en: new Date().toISOString(), poseedores: t.serie ?? 1 };
