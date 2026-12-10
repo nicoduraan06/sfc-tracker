@@ -21,6 +21,7 @@ from zoneinfo import ZoneInfo
 
 import httpx
 
+from clasificador import es_fiable
 from main import get_temporada_id, supabase
 
 ONESIGNAL_APP_ID = "f09f9903-075f-486d-aac1-773b12f9e475"  # público
@@ -205,7 +206,7 @@ def _avisos_fichajes(ahora, club_ok) -> int:
     """Fichajes oficiales (solo los confirmados, nunca rumores)."""
     noticias = (
         supabase.table("noticias")
-        .select("id, titulo, url")
+        .select("id, titulo, url, fuente")
         .eq("tipo", "fichaje")
         .gte("fecha", (ahora - timedelta(hours=12)).strftime(FORMATO))
         .execute()
@@ -214,6 +215,7 @@ def _avisos_fichajes(ahora, club_ok) -> int:
     return sum(
         _avisar(f"fichaje:{n['id']}", [("✍️ Oficial", n["titulo"], n["url"], club_ok)])
         for n in noticias
+        if es_fiable(n.get("fuente"))  # nunca un "oficial" de un blog
     )
 
 
