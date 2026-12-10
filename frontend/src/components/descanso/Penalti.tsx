@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
+import { Estadio, Intentos, Rotulo } from "@/components/descanso/Comun";
 
 // Minijuego del penalti: 5 tiros. Se desliza desde el balón hacia la portería:
 // la dirección marca el lado y lo largo del gesto, la altura. El portero se
@@ -111,27 +112,7 @@ export default function Penalti({ onTerminar }: { onTerminar: (puntos: number) =
 
   return (
     <div className="flex h-full flex-col">
-      {/* Marcador de tiros */}
-      <div className="flex justify-center gap-2 py-3">
-        {Array.from({ length: TIROS }, (_, i) => {
-          const t = tiros[i];
-          return (
-            <motion.span
-              key={i}
-              animate={t ? { scale: [1.5, 1] } : {}}
-              className={`flex size-7 items-center justify-center rounded-full text-sm font-black ring-2 ${
-                !t
-                  ? "bg-white/5 ring-white/15"
-                  : t.resultado === "gol"
-                    ? "bg-emerald-500 text-white ring-emerald-300"
-                    : "bg-sevilla text-white ring-red-300"
-              }`}
-            >
-              {t ? (t.resultado === "gol" ? "✓" : "✕") : ""}
-            </motion.span>
-          );
-        })}
-      </div>
+      <Intentos total={TIROS} hechos={tiros.map((t) => t.resultado === "gol")} />
 
       {/* Campo */}
       <div
@@ -140,20 +121,8 @@ export default function Penalti({ onTerminar }: { onTerminar: (puntos: number) =
         onPointerUp={soltar}
         onPointerCancel={() => (inicio.current = null)}
         className="relative flex-1 touch-none overflow-hidden rounded-[1.6rem] select-none"
-        style={{
-          background:
-            "linear-gradient(180deg, #0b1220 0%, #16233a 30%, #1f6b35 30.2%, #2a8a45 60%, #23773b 100%)",
-        }}
       >
-        {/* Franjas del césped */}
-        <div
-          aria-hidden
-          className="absolute inset-x-0 top-[30%] bottom-0 opacity-25"
-          style={{ backgroundImage: "repeating-linear-gradient(180deg, #fff1 0 34px, transparent 34px 68px)" }}
-        />
-        {/* Focos */}
-        <div aria-hidden className="absolute top-2 left-6 size-3 rounded-full bg-white/80 shadow-[0_0_30px_12px_#fff6]" />
-        <div aria-hidden className="absolute top-2 right-6 size-3 rounded-full bg-white/80 shadow-[0_0_30px_12px_#fff6]" />
+        <Estadio />
 
         {/* Portería */}
         <div
@@ -228,22 +197,7 @@ export default function Penalti({ onTerminar }: { onTerminar: (puntos: number) =
         </AnimatePresence>
 
         {/* Resultado del tiro */}
-        <AnimatePresence>
-          {mensaje && (
-            <motion.p
-              key={mensaje + tiros.length}
-              className={`pointer-events-none absolute inset-x-0 top-[48%] text-center text-5xl font-black tracking-tight drop-shadow-[0_4px_10px_rgba(0,0,0,0.6)] ${
-                mensaje === "gol" ? "text-white" : "text-amber-300"
-              }`}
-              initial={{ scale: 0.3, opacity: 0, rotate: -8 }}
-              animate={{ scale: 1, opacity: 1, rotate: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              transition={{ type: "spring", stiffness: 320, damping: 14 }}
-            >
-              {TEXTO[mensaje]}
-            </motion.p>
-          )}
-        </AnimatePresence>
+        <Rotulo texto={mensaje && TEXTO[mensaje]} bueno={mensaje === "gol"} id={tiros.length} />
       </div>
     </div>
   );
