@@ -170,32 +170,24 @@ function BotonGachapon({ activo }: { activo: boolean }) {
         aria-current={activo ? "page" : undefined}
         className="absolute inset-x-0 -top-8 bottom-0 flex flex-col items-center justify-between pb-2 active:scale-90"
       >
-        <motion.span
-          className="relative flex size-[58px] items-center justify-center rounded-full bg-gradient-to-b from-amber-200 via-amber-400 to-amber-700 shadow-xl shadow-amber-500/40 ring-4 ring-fondo"
-          animate={{
-            boxShadow: [
-              "0 0 0 0 rgb(251 191 36 / 0.0)",
-              "0 0 22px 4px rgb(251 191 36 / 0.45)",
-              "0 0 0 0 rgb(251 191 36 / 0.0)",
-            ],
-          }}
-          transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }}
-        >
-          <span
+        <span className="relative flex size-[62px] items-center justify-center">
+          {/* Resplandor que late (se anima la opacidad, que el móvil mueve sin repintar) */}
+          <motion.span
             aria-hidden
-            className="absolute inset-1 rounded-full bg-gradient-to-b from-white/50 to-transparent opacity-60"
+            className="absolute inset-0 rounded-full bg-amber-400/60 blur-md"
+            animate={{ opacity: [0.15, 0.7, 0.15] }}
+            transition={{ duration: 2.6, repeat: Infinity, ease: "easeInOut" }}
           />
-          {/* Bola de gachapón */}
-          <span
-            aria-hidden
-            className="relative size-8 rounded-full"
-            style={{
-              background:
-                "radial-gradient(circle at 32% 28%, rgba(255,255,255,.95) 0 9%, transparent 26%), linear-gradient(180deg, #d70f1d 0 46%, #1a1a1a 46% 54%, #f5f5f5 54%)",
-              boxShadow: "0 2px 5px rgba(0,0,0,.35)",
-            }}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/icono-gachapon.webp"
+            alt=""
+            width={62}
+            height={62}
+            className="relative size-[62px] drop-shadow-[0_4px_10px_rgba(0,0,0,.5)]"
+            draggable={false}
           />
-        </motion.span>
+        </span>
         <span
           className={`text-[10px] font-semibold ${activo ? "text-amber-400" : "text-texto-3"}`}
         >
