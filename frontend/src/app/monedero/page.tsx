@@ -151,19 +151,6 @@ export default function MonederoPage() {
         </section>
       </Aparecer>
 
-      {/* En qué gastarlos */}
-      <Aparecer>
-        <section className="tarjeta flex items-center gap-4 p-5">
-          <span className="text-4xl">🎰</span>
-          <div className="flex-1">
-            <p className="font-bold">Gachapón de camisetas</p>
-            <p className="text-sm text-texto-3">
-              Gasta 50 Bilardines por tirada y colecciona camisetas históricas del Sevilla. ¡Muy pronto!
-            </p>
-          </div>
-        </section>
-      </Aparecer>
-
       {/* Historial */}
       <Aparecer>
         <section className="tarjeta p-5">
