@@ -35,6 +35,8 @@ const BOLA_R = 0.165;
 const MANIVELA = { angulo: 0.6, y: 1.28 };
 const VENTANA_Y = 0.6;
 const MONEDERO_Y = 1.28;
+// Altura de los paneles blancos (deja una franja roja arriba y abajo)
+const PANEL = { abajo: BASE_H + 0.08, arriba: BASE_H + 1.5 - 0.08 };
 
 // Radio del cuerpo a una altura dada (para pegar cosas a su superficie)
 const radioEn = (y: number) =>
@@ -737,12 +739,22 @@ function Maquina({
       <mesh position-y={CUERPO_Y0 + CUERPO.alto / 2} material={m.rojo}>
         <cylinderGeometry args={[CUERPO.arriba, CUERPO.abajo, CUERPO.alto, 96]} />
       </mesh>
+      {/* Paneles blancos: misma inclinación que el cuerpo (el radio se calcula en
+          su borde de arriba y de abajo), para que el rojo no asome por encima */}
       {[0.36, -1.26, Math.PI + 0.36, Math.PI - 1.26].map((inicio) => (
-        <mesh key={inicio} position-y={CUERPO_Y0 + CUERPO.alto / 2} material={m.blanco}>
-          <cylinderGeometry
-            args={[CUERPO.arriba + 0.008, CUERPO.abajo + 0.008, CUERPO.alto - 0.16, 48, 1, true, inicio, 0.9]}
-          />
-        </mesh>
+        <group key={inicio}>
+          <mesh position-y={CUERPO_Y0 + CUERPO.alto / 2} material={m.blanco}>
+            <cylinderGeometry
+              args={[radioEn(PANEL.arriba) + 0.01, radioEn(PANEL.abajo) + 0.01, PANEL.arriba - PANEL.abajo, 64, 1, true, inicio, 0.9]}
+            />
+          </mesh>
+          {/* Filos dorados arriba y abajo: la unión con el rojo es una línea limpia */}
+          {[PANEL.arriba, PANEL.abajo].map((y) => (
+            <mesh key={y} position-y={y} material={m.oro}>
+              <cylinderGeometry args={[radioEn(y) + 0.016, radioEn(y) + 0.016, 0.018, 64, 1, true, inicio, 0.9]} />
+            </mesh>
+          ))}
+        </group>
       ))}
       {/* Filos dorados de los paneles */}
       {[0.36, 1.26, -0.36, -1.26].map((a) => (
