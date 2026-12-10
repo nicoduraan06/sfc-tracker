@@ -258,7 +258,12 @@ async function revisar(sb: SupabaseClient, partido: Partido, evento: { id: strin
 
     // El de la alineación abre directamente la pestaña de alineaciones
     const pagina = `${WEB}/partido/${partido.id}`;
-    const url = aviso.clave.startsWith("alineacion:") ? `${pagina}?pestana=alineaciones` : pagina;
+    // y el del descanso, los minijuegos
+    const url = aviso.clave.startsWith("alineacion:")
+      ? `${pagina}?pestana=alineaciones`
+      : aviso.clave.startsWith("descanso:")
+        ? `${WEB}/descanso`
+        : pagina;
     const ok = await enviar(aviso, destinatarios, url);
     if (ok) enviados.push(aviso.titulo);
     else await sb.from("notificaciones_enviadas").delete().eq("clave", aviso.clave);

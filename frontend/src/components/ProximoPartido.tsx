@@ -227,6 +227,15 @@ export default function ProximoPartido({ partido }: { partido: Partido }) {
           </p>
         )}
 
+        {directo?.estado === "descanso" && (
+          <Link
+            href="/descanso"
+            className="mt-5 flex items-center justify-center gap-2 rounded-full bg-gradient-to-b from-amber-200 to-amber-500 py-3.5 text-sm font-black text-amber-950 shadow-lg transition-transform active:scale-[0.97]"
+          >
+            ☕ El Descanso: juega y gana Bilardines
+          </Link>
+        )}
+
         <div className="mt-5 flex gap-2">
           {!empezado && partido.competicion !== "Amistoso" && (
             <Link

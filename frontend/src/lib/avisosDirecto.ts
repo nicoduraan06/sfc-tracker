@@ -101,6 +101,15 @@ export function avisosDe(partidoId: string, d: Directo): Aviso[] {
     });
   }
 
+  // Se abre El Descanso: minijuegos con Bilardines hasta la segunda parte
+  if (d.estado === "descanso") {
+    avisos.push({
+      clave: `descanso:${partidoId}`,
+      titulo: "☕ ¡Descanso! Juega y gana Bilardines",
+      texto: `${marcador(d)}. Rondas de minijuegos hasta que empiece la segunda parte.`,
+    });
+  }
+
   if (d.estado === "final") {
     avisos.push({ clave: `final:${partidoId}`, titulo: "🏁 Final del partido", texto: marcador(d) });
   }
