@@ -198,7 +198,14 @@ def _avisos_convocatoria(siguiente, directo_ok) -> int:
     local, visitante = _equipos(siguiente)
     return _avisar(
         f"convocatoria:{siguiente['id']}",
-        [("📋 Convocatoria", f"{local} - {visitante}: {n['titulo']}", n["url"], directo_ok)],
+        [
+            (
+                "📋 Convocatoria",
+                f"{local} - {visitante}: {n['titulo']}",
+                f"{WEB}/partido/{siguiente['id']}/convocatoria",  # nuestra lista, no la noticia
+                directo_ok,
+            )
+        ],
     )
 
 

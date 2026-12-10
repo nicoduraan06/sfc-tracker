@@ -169,7 +169,8 @@ async function avisarConvocatoria(sb: SupabaseClient) {
   const local = nombreCorto(p.es_local ? "Sevilla FC" : p.rival);
   const visitante = nombreCorto(p.es_local ? p.rival : "Sevilla FC");
   const aviso = { clave, titulo: "📋 Convocatoria", texto: `${local} - ${visitante}: ${noticia.titulo}` };
-  const ok = await enviar(aviso, destinatarios, noticia.url);
+  // Abre nuestra página de la convocatoria (desde ahí se puede ir a la noticia)
+  const ok = await enviar(aviso, destinatarios, `${WEB}/partido/${p.id}/convocatoria`);
   if (!ok) await sb.from("notificaciones_enviadas").delete().eq("clave", clave);
   return { convocatoria: ok ? noticia.titulo : "error al enviar" };
 }
