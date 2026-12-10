@@ -12,6 +12,7 @@ import Aparecer from "@/components/ui/Aparecer";
 import { nombreCorto } from "@/lib/equipos";
 import { getClasificacionLiga, getMisLigas } from "@/lib/ligas";
 import { supabase } from "@/lib/supabase";
+import { iniciarTutorial } from "@/lib/tutorial";
 import { useUsuario } from "@/lib/useUsuario";
 
 type PorraHistorial = {
@@ -298,6 +299,22 @@ export default function PerfilPage() {
             <PreferenciasAvisos />
           </div>
         </section>
+      </Aparecer>
+
+      {/* Volver a ver el tutorial */}
+      <Aparecer>
+        <button
+          type="button"
+          onClick={iniciarTutorial}
+          className="pizarra flex w-full items-center gap-3 rounded-[1.4rem] px-5 py-4 text-left transition-transform active:scale-[0.98]"
+        >
+          <span className="text-3xl">📋</span>
+          <span className="flex-1">
+            <span className="tiza block text-2xl leading-tight font-bold">Ver el tutorial otra vez</span>
+            <span className="block text-xs text-[#f3f1e8]/60">La charla técnica: cómo funciona PÍSALO</span>
+          </span>
+          <span className="tiza text-2xl">→</span>
+        </button>
       </Aparecer>
 
       <div className="flex justify-center pb-4">
