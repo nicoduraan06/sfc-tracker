@@ -1,7 +1,6 @@
 import Bajas from "@/components/Bajas";
 import TarjetaPartido from "@/components/calendario/TarjetaPartido";
 import ProximoPartido from "@/components/ProximoPartido";
-import Pretemporada from "@/components/tutorial/Pretemporada";
 import Racha from "@/components/Racha";
 import Resumen from "@/components/Resumen";
 import Saludo from "@/components/Saludo";
@@ -49,7 +48,6 @@ export default async function Home() {
             No hay partidos próximos.
           </div>
         )}
-        <Pretemporada />
       </div>
 
       {siguientes.length > 0 && (
