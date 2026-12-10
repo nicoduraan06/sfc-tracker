@@ -418,23 +418,45 @@ function BolaPremiada({
   const inicioFase = useRef<{ fase: FaseSala; t: number } | null>(null);
   const suelo = useRef(new THREE.Vector3());
   const avisada = useRef(false);
-  const { camera } = useThree();
+  const { camera, gl, scene } = useThree();
 
   const color = new THREE.Color(rareza ? RAREZAS[rareza].color : "#ffffff");
-  const material = useMemo(
-    () =>
+  // Los tres colores de bola se preparan al entrar (no al tirar): crear el
+  // material y su textura en plena tirada daba un tirón al aparecer la bola
+  const materiales = useMemo(() => {
+    const crear = (c: ColorBola) =>
       new THREE.MeshPhysicalMaterial({
-        roughness: colorBola === "dorada" ? 0.25 : 0.15,
-        metalness: colorBola === "dorada" ? 0.85 : 0,
+        roughness: c === "dorada" ? 0.25 : 0.15,
+        metalness: c === "dorada" ? 0.85 : 0,
         clearcoat: 1,
         clearcoatRoughness: 0.04,
-        map: texturaBola(COLOR_BOLA[colorBola], escudo),
+        map: texturaBola(COLOR_BOLA[c], escudo),
         emissive: new THREE.Color("#000000"),
         side: THREE.DoubleSide,
         transparent: true,
-      }),
-    [escudo, colorBola],
-  );
+      });
+    return { roja: crear("roja"), blanca: crear("blanca"), dorada: crear("dorada") };
+  }, [escudo]);
+  const material = materiales[colorBola];
+
+  // Texturas subidas a la gráfica y sombreadores compilados con cada color
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      const g = grupo.current;
+      const m = entera.current;
+      if (!g || !m) return;
+      const antes = { visible: g.visible, material: m.material };
+      g.visible = true;
+      for (const mat of Object.values(materiales)) {
+        if (mat.map) gl.initTexture(mat.map);
+        m.material = mat;
+        gl.compile(scene, camera);
+      }
+      m.material = antes.material;
+      g.visible = antes.visible;
+    });
+    return () => cancelAnimationFrame(id);
+  }, [materiales, gl, scene, camera]);
   const interior = useMemo(
     () => new THREE.MeshStandardMaterial({ color: "#f4efe6", roughness: 0.5, side: THREE.BackSide, transparent: true }),
     [],
@@ -500,10 +522,11 @@ function BolaPremiada({
       mat.emissive.set("#000000");
     } else if (fase === "bola") {
       // Sube desde el suelo hasta ponerse delante, girando para enseñar el escudo
-      const k = Math.min(1, t / 0.85);
-      const e = 1 - Math.pow(1 - k, 3);
+      // Arranca y frena suave (antes salía disparada de golpe hacia la cámara)
+      const k = Math.min(1, t / 1.1);
+      const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
       g.position.lerpVectors(suelo.current, delante, e);
-      g.position.y += Math.sin(e * Math.PI) * 0.5 + (k === 1 ? Math.sin(t * 2) * 0.03 : 0);
+      g.position.y += Math.sin(e * Math.PI) * 0.4 + (k === 1 ? Math.sin(t * 2) * 0.03 : 0);
       g.rotation.set((1 - e) * 4, (1 - e) * Math.PI * 2 + (k === 1 ? Math.sin(t * 1.3) * 0.15 : 0), 0);
       g.scale.setScalar(1 + e * 0.9);
     } else if (fase === "abriendo") {
@@ -1027,6 +1050,25 @@ export default function Escena({
   const [baja, setBaja] = useState(false);
   const [dpr, setDpr] = useState(1.5);
   const enSala = fase === "sala";
+  // Bajar la calidad cambia el suelo, las partículas y la resolución: eso da un
+  // tirón. En mitad de una tirada (justo cuando la bola se acerca, que es lo más
+  // pesado) no se hace: se espera a volver a la sala.
+  const [bajaPendiente, setBajaPendiente] = useState(false);
+  const pedirBaja = () => {
+    if (enSala) {
+      setDpr(1);
+      setBaja(true);
+    } else setBajaPendiente(true);
+  };
+  useEffect(() => {
+    if (!enSala || !bajaPendiente) return;
+    const t = setTimeout(() => {
+      setDpr(1);
+      setBaja(true);
+      setBajaPendiente(false);
+    }, 600);
+    return () => clearTimeout(t);
+  }, [enSala, bajaPendiente]);
 
   return (
     <div
@@ -1066,15 +1108,9 @@ export default function Escena({
       onCreated={() => onListo?.()}
     >
       <PerformanceMonitor
-        onDecline={() => {
-          setDpr(1);
-          setBaja(true);
-        }}
+        onDecline={pedirBaja}
         flipflops={2}
-        onFallback={() => {
-          setDpr(1);
-          setBaja(true);
-        }}
+        onFallback={pedirBaja}
       />
       <color attach="background" args={["#020203"]} />
       <fog attach="fog" args={["#020203", 10, 30]} />
