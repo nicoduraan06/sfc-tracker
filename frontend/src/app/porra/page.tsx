@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { nombreCorto } from "@/lib/equipos";
-import BotonNotificaciones from "@/components/BotonNotificaciones";
 import MiLiga from "@/components/MiLiga";
 import TarjetaPorra, { type MiPorra, type PartidoPorra } from "@/components/TarjetaPorra";
 import { BotonEnlace } from "@/components/ui/Boton";
@@ -160,7 +159,6 @@ export default function PorraPage() {
             </div>
           </Seccion>
 
-          <BotonNotificaciones />
         </>
       )}
     </main>
