@@ -75,7 +75,7 @@ export default function LoginPage() {
   const [captcha, setCaptcha] = useState<string | null>(null);
   const captchaRef = useRef<CaptchaRef>(null);
 
-  // Al crear la cuenta se va a la bienvenida, no directamente a donde iba
+  // Mientras se crea la cuenta no se redirige solo (lo hace enviar())
   const registrando = useRef(false);
 
   // Si ya hay sesión, no tiene sentido estar aquí: vuelve a donde iba
@@ -115,10 +115,6 @@ export default function LoginPage() {
       setError(
         "Cuenta creada, pero hay que confirmar el correo. Revisa tu bandeja de entrada.",
       );
-      return;
-    }
-    if (modo === "registro") {
-      router.push(`/bienvenida?siguiente=${encodeURIComponent(destino())}`);
       return;
     }
     router.push(destino());
