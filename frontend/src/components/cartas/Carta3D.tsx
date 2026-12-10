@@ -212,7 +212,10 @@ export default function Carta3D({
           style={{
             transform: `translateZ(${grosor / 2 + 0.5}px)`,
             backfaceVisibility: "hidden",
-            ...aura(carta.rareza, ancho / 280),
+            // En las vistas grandes, sin aura: un filtro dentro de algo en 3D que entra
+            // escalado hace que el iPhone pinte la cara pequeña en una esquina durante
+            // un momento (el halo de detrás ya hace de brillo)
+            ...(real ? {} : aura(carta.rareza, ancho / 280)),
           }}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
