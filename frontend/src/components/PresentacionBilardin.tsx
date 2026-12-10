@@ -61,10 +61,13 @@ export default function PresentacionBilardin({
   abierta,
   saldo = 0,
   onCerrar,
+  encima = false,
 }: {
   abierta: boolean;
   saldo?: number;
   onCerrar: () => void;
+  /** por encima del tutorial */
+  encima?: boolean;
 }) {
   const [paso, setPaso] = useState(0);
   // true solo en el navegador (en el servidor no hay document para el portal)
@@ -100,7 +103,7 @@ export default function PresentacionBilardin({
           role="dialog"
           aria-modal
           aria-label="El Bilardín"
-          className="fixed inset-0 z-[60] flex flex-col items-center overflow-y-auto bg-black/85 px-6 pt-[max(env(safe-area-inset-top),24px)] pb-[max(env(safe-area-inset-bottom),24px)] text-white backdrop-blur-xl"
+          className={`fixed inset-0 ${encima ? "z-[80]" : "z-[60]"} flex flex-col items-center overflow-y-auto bg-black/85 px-6 pt-[max(env(safe-area-inset-top),24px)] pb-[max(env(safe-area-inset-bottom),24px)] text-white backdrop-blur-xl`}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}

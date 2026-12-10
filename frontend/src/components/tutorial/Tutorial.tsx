@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import PresentacionBilardin from "@/components/PresentacionBilardin";
 import Moneda from "@/components/ui/Moneda";
 import { avisarCambioSaldo } from "@/lib/bilardines";
 import { cobrarRegaloBienvenida, marcarTutorial } from "@/lib/pretemporada";
@@ -20,6 +21,8 @@ type Paso = {
   titulo: string;
   texto: string;
   regalo?: boolean;
+  /** al llegar, se abre la presentación de la moneda */
+  moneda?: boolean;
 };
 
 const PASOS: Paso[] = [
@@ -27,7 +30,8 @@ const PASOS: Paso[] = [
     ruta: "/",
     marca: "partido",
     titulo: "El próximo partido",
-    texto: "La cuenta atrás para el siguiente partido del Sevilla. Desde aquí haces tu porra o lo sigues en directo.",
+    texto:
+      "La cuenta atrás para el siguiente partido del Sevilla. Desde aquí haces tu porra o lo sigues en directo.",
   },
   {
     ruta: "/",
@@ -60,26 +64,31 @@ const PASOS: Paso[] = [
   {
     ruta: "/gachapon",
     marca: "monedas",
+    moneda: true,
     titulo: "Tus Bilardines",
-    texto: "Aquí ves los que tienes. Se ganan en las ligas, con porras exactas, completando páginas del álbum y con misiones.",
+    texto:
+      "Aquí ves los que tienes. Se ganan en las ligas, con porras exactas, completando páginas del álbum y con misiones.",
   },
   {
     ruta: "/cartas",
     marca: "album",
     titulo: "Tu álbum",
-    texto: "Colecciona las leyendas del Sevilla. Cada página que completes tiene premio.",
+    texto:
+      "Colecciona las leyendas del Sevilla. Cada página que completes tiene premio.",
   },
   {
     ruta: "/noticias",
     marca: "noticias",
     titulo: "Noticias",
-    texto: "Toda la actualidad del Sevilla: oficiales, rumores, lesiones, cantera… y te avisamos de lo importante.",
+    texto:
+      "Toda la actualidad del Sevilla: oficiales, rumores, lesiones, cantera… y te avisamos de lo importante.",
   },
   {
     ruta: "/noticias",
     marca: "perfil",
     titulo: "Tu perfil",
-    texto: "Aquí cambias tu nombre, activas o quitas los avisos y puedes volver a ver este tutorial cuando quieras.",
+    texto:
+      "Aquí cambias tu nombre, activas o quitas los avisos y puedes volver a ver este tutorial cuando quieras.",
   },
   {
     ruta: "/",
@@ -96,7 +105,9 @@ const HOLGURA = 8;
 
 function buscar(marca: string): HTMLElement | null {
   // Si hay varias (p. ej. en distintas capas), la que se ve
-  const todas = [...document.querySelectorAll<HTMLElement>(`[data-tutorial="${marca}"]`)];
+  const todas = [
+    ...document.querySelectorAll<HTMLElement>(`[data-tutorial="${marca}"]`),
+  ];
   return todas.find((e) => e.getClientRects().length > 0) ?? null;
 }
 
@@ -119,6 +130,10 @@ export default function Tutorial() {
   const [regalo, setRegalo] = useState<"nada" | "dado" | "ya">("nada");
   const pizarraRef = useRef<HTMLDivElement>(null);
   const [altoPizarra, setAltoPizarra] = useState(230);
+  // La presentación de la moneda sale una vez por tutorial
+  const [moneda, setMoneda] = useState<"pendiente" | "abierta" | "vista">(
+    "pendiente",
+  );
 
   const paso = indice !== null ? PASOS[indice] : null;
 
@@ -126,6 +141,7 @@ export default function Tutorial() {
   useEffect(() => {
     const empezar = () => {
       setRegalo("nada");
+      setMoneda("pendiente");
       setIndice(0);
     };
     window.addEventListener(EVENTO_TUTORIAL, empezar);
@@ -154,7 +170,9 @@ export default function Tutorial() {
     const seguir = () => {
       if (!vivo) return;
       setVentana((v) =>
-        v.w === window.innerWidth && v.h === window.innerHeight ? v : { w: window.innerWidth, h: window.innerHeight },
+        v.w === window.innerWidth && v.h === window.innerHeight
+          ? v
+          : { w: window.innerWidth, h: window.innerHeight },
       );
       const alto = pizarraRef.current?.offsetHeight;
       if (alto) setAltoPizarra((a) => (Math.abs(a - alto) < 1 ? a : alto));
@@ -165,13 +183,28 @@ export default function Tutorial() {
           // Lo explicado arriba (bajo la cabecera) y la pizarra debajo; si no
           // cabe todo, que al menos se vea entero
           const r0 = el.getBoundingClientRect();
-          const fijo = getComputedStyle(el).position === "fixed" || el.closest("nav, header") !== null;
-          if (!fijo) window.scrollTo({ top: window.scrollY + r0.top - 76, behavior: "smooth" });
+          const fijo =
+            getComputedStyle(el).position === "fixed" ||
+            el.closest("nav, header") !== null;
+          if (!fijo)
+            window.scrollTo({
+              top: window.scrollY + r0.top - 76,
+              behavior: "smooth",
+            });
         }
         const r = el.getBoundingClientRect();
-        const nueva = { x: r.left - HOLGURA, y: r.top - HOLGURA, w: r.width + HOLGURA * 2, h: r.height + HOLGURA * 2 };
+        const nueva = {
+          x: r.left - HOLGURA,
+          y: r.top - HOLGURA,
+          w: r.width + HOLGURA * 2,
+          h: r.height + HOLGURA * 2,
+        };
         setCaja((c) =>
-          c && Math.abs(c.x - nueva.x) < 0.5 && Math.abs(c.y - nueva.y) < 0.5 && Math.abs(c.w - nueva.w) < 0.5 && Math.abs(c.h - nueva.h) < 0.5
+          c &&
+          Math.abs(c.x - nueva.x) < 0.5 &&
+          Math.abs(c.y - nueva.y) < 0.5 &&
+          Math.abs(c.w - nueva.w) < 0.5 &&
+          Math.abs(c.h - nueva.h) < 0.5
             ? c
             : nueva,
         );
@@ -210,6 +243,13 @@ export default function Tutorial() {
     };
   }, [paso, regalo]);
 
+  // Al llegar a la jugada de los Bilardines, la presentación de la moneda
+  useEffect(() => {
+    if (!paso?.moneda || moneda !== "pendiente" || ruta !== paso.ruta) return;
+    const t = setTimeout(() => setMoneda("abierta"), 400);
+    return () => clearTimeout(t);
+  }, [paso, moneda, ruta]);
+
   const terminar = useCallback(
     (visto: boolean, destino?: string) => {
       setIndice(null);
@@ -244,7 +284,10 @@ export default function Tutorial() {
       }
     : null;
   const destinoFlecha = caja
-    ? { x: caja.x + caja.w / 2, y: pizarraArriba ? caja.y - 8 : caja.y + caja.h + 8 }
+    ? {
+        x: caja.x + caja.w / 2,
+        y: pizarraArriba ? caja.y - 8 : caja.y + caja.h + 8,
+      }
     : null;
   const hayFlecha =
     origen && destinoFlecha && Math.abs(destinoFlecha.y - origen.y) > 36;
@@ -259,152 +302,216 @@ export default function Tutorial() {
     : "";
 
   return (
-    <div className="fixed inset-0 z-[70]" role="dialog" aria-modal="true" aria-label={`Tutorial: ${paso.titulo}`}>
-      {/* Fondo oscuro con el hueco de lo que se explica */}
-      <svg className="absolute inset-0 size-full" aria-hidden>
-        <defs>
-          <mask id="tutorial-hueco">
-            <rect width="100%" height="100%" fill="white" />
-            {caja && listo && <rect x={caja.x} y={caja.y} width={caja.w} height={caja.h} rx={18} fill="black" />}
-          </mask>
-        </defs>
-        <rect width="100%" height="100%" fill="rgb(8 18 12 / 0.8)" mask="url(#tutorial-hueco)" />
-        {caja && listo && (
-          <g key={`${indice}`} fill="none" stroke="#f3f1e8" strokeLinecap="round" strokeLinejoin="round">
-            <motion.path
-              d={contorno(caja, 18, 3)}
-              strokeWidth={3}
-              initial={{ pathLength: 0 }}
-              animate={{ pathLength: 1 }}
-              transition={{ duration: 0.7, ease: "easeInOut" }}
-            />
-            <motion.path
-              d={contorno({ x: caja.x - 3, y: caja.y + 2, w: caja.w + 5, h: caja.h - 3 }, 20, -2)}
-              strokeWidth={1.5}
-              opacity={0.45}
-              initial={{ pathLength: 0 }}
-              animate={{ pathLength: 1 }}
-              transition={{ duration: 0.7, delay: 0.15, ease: "easeInOut" }}
-            />
-            {hayFlecha && (
-              <>
-                <motion.path
-                  d={curva}
-                  strokeWidth={3}
-                  strokeDasharray="1 0"
-                  initial={{ pathLength: 0 }}
-                  animate={{ pathLength: 1 }}
-                  transition={{ duration: 0.6, delay: 0.55, ease: "easeOut" }}
+    <>
+      <PresentacionBilardin
+        abierta={moneda === "abierta"}
+        saldo={regalo === "dado" ? 50 : 0}
+        encima
+        onCerrar={() => setMoneda("vista")}
+      />
+      <div
+        className="fixed inset-0 z-[70]"
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Tutorial: ${paso.titulo}`}
+      >
+        {/* Fondo oscuro con el hueco de lo que se explica */}
+        <svg className="absolute inset-0 size-full" aria-hidden>
+          <defs>
+            <mask id="tutorial-hueco">
+              <rect width="100%" height="100%" fill="white" />
+              {caja && listo && (
+                <rect
+                  x={caja.x}
+                  y={caja.y}
+                  width={caja.w}
+                  height={caja.h}
+                  rx={18}
+                  fill="black"
                 />
-                <motion.path
-                  d={punta}
-                  strokeWidth={3}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ delay: 1.1 }}
-                />
-              </>
-            )}
-          </g>
-        )}
-      </svg>
-
-      {/* La pizarra */}
-      <AnimatePresence mode="wait">
-        {listo && (
-          <motion.div
-            key={indice}
-            ref={pizarraRef}
-            className="pizarra absolute rounded-[1.4rem] px-5 pt-4 pb-4"
-            style={{
-              width: anchoPizarra,
-              left: xPizarra,
-              top: topPizarra,
-            }}
-            initial={{ opacity: 0, y: pizarraArriba ? -20 : 20, rotate: -1.5 }}
-            animate={{ opacity: 1, y: 0, rotate: 0 }}
-            exit={{ opacity: 0 }}
-            transition={{ type: "spring", stiffness: 300, damping: 26 }}
-          >
-            <div className="flex items-baseline justify-between">
-              <p className="tiza text-lg opacity-70">
-                Jugada {indice + 1} de {PASOS.length}
-              </p>
-              {!ultimo && (
-                <button type="button" onClick={() => terminar(false)} className="tiza text-lg opacity-70">
-                  Saltar ✕
-                </button>
               )}
-            </div>
-            <h2 className="tiza text-3xl leading-none font-bold">{paso.titulo}</h2>
-            <svg viewBox="0 0 200 10" className="h-2.5 w-32" aria-hidden>
+            </mask>
+          </defs>
+          <rect
+            width="100%"
+            height="100%"
+            fill="rgb(8 18 12 / 0.8)"
+            mask="url(#tutorial-hueco)"
+          />
+          {caja && listo && (
+            <g
+              key={`${indice}`}
+              fill="none"
+              stroke="#f3f1e8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
               <motion.path
-                d="M3 6 C 50 2, 110 9, 197 4"
-                fill="none"
-                stroke="#e8443a"
-                strokeWidth="3.5"
-                strokeLinecap="round"
+                d={contorno(caja, 18, 3)}
+                strokeWidth={3}
                 initial={{ pathLength: 0 }}
                 animate={{ pathLength: 1 }}
-                transition={{ delay: 0.2, duration: 0.5 }}
+                transition={{ duration: 0.7, ease: "easeInOut" }}
               />
-            </svg>
-            <p className="tiza mt-2 text-[1.35rem] leading-tight">{paso.texto}</p>
+              <motion.path
+                d={contorno(
+                  {
+                    x: caja.x - 3,
+                    y: caja.y + 2,
+                    w: caja.w + 5,
+                    h: caja.h - 3,
+                  },
+                  20,
+                  -2,
+                )}
+                strokeWidth={1.5}
+                opacity={0.45}
+                initial={{ pathLength: 0 }}
+                animate={{ pathLength: 1 }}
+                transition={{ duration: 0.7, delay: 0.15, ease: "easeInOut" }}
+              />
+              {hayFlecha && (
+                <>
+                  <motion.path
+                    d={curva}
+                    strokeWidth={3}
+                    strokeDasharray="1 0"
+                    initial={{ pathLength: 0 }}
+                    animate={{ pathLength: 1 }}
+                    transition={{ duration: 0.6, delay: 0.55, ease: "easeOut" }}
+                  />
+                  <motion.path
+                    d={punta}
+                    strokeWidth={3}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ delay: 1.1 }}
+                  />
+                </>
+              )}
+            </g>
+          )}
+        </svg>
 
-            {paso.regalo && (
-              <div className="mt-3 flex items-center gap-3 rounded-2xl bg-black/20 p-3">
-                <motion.div
-                  className="shrink-0"
-                  initial={{ y: -80, rotate: -200, opacity: 0 }}
-                  animate={regalo === "nada" ? {} : { y: 0, rotate: 0, opacity: 1 }}
-                  transition={{ type: "spring", stiffness: 180, damping: 12 }}
-                >
-                  <Moneda tamano={44} />
-                </motion.div>
-                <p className="tiza text-2xl leading-tight text-[#ffd76a]">
-                  {regalo === "nada"
-                    ? "Preparando tu regalo…"
-                    : regalo === "dado"
-                      ? "¡+50 Bilardines de regalo para tu primera tirada!"
-                      : "Tu regalo de 50 Bilardines ya lo tenías."}
+        {/* La pizarra */}
+        <AnimatePresence mode="wait">
+          {listo && (
+            <motion.div
+              key={indice}
+              ref={pizarraRef}
+              className="pizarra absolute rounded-[1.4rem] px-5 pt-4 pb-4"
+              style={{
+                width: anchoPizarra,
+                left: xPizarra,
+                top: topPizarra,
+              }}
+              initial={{
+                opacity: 0,
+                y: pizarraArriba ? -20 : 20,
+                rotate: -1.5,
+              }}
+              animate={{ opacity: 1, y: 0, rotate: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ type: "spring", stiffness: 300, damping: 26 }}
+            >
+              <div className="flex items-baseline justify-between">
+                <p className="tiza text-lg opacity-70">
+                  Jugada {indice + 1} de {PASOS.length}
                 </p>
+                {!ultimo && (
+                  <button
+                    type="button"
+                    onClick={() => terminar(false)}
+                    className="tiza text-lg opacity-70"
+                  >
+                    Saltar ✕
+                  </button>
+                )}
               </div>
-            )}
+              <h2 className="tiza text-3xl leading-none font-bold">
+                {paso.titulo}
+              </h2>
+              <svg viewBox="0 0 200 10" className="h-2.5 w-32" aria-hidden>
+                <motion.path
+                  d="M3 6 C 50 2, 110 9, 197 4"
+                  fill="none"
+                  stroke="#e8443a"
+                  strokeWidth="3.5"
+                  strokeLinecap="round"
+                  initial={{ pathLength: 0 }}
+                  animate={{ pathLength: 1 }}
+                  transition={{ delay: 0.2, duration: 0.5 }}
+                />
+              </svg>
+              <p className="tiza mt-2 text-[1.35rem] leading-tight">
+                {paso.texto}
+              </p>
 
-            <div className="mt-4 flex items-center justify-between">
-              {indice > 0 ? (
-                <button type="button" onClick={() => setIndice(indice - 1)} className="tiza px-2 py-2 text-xl opacity-75">
-                  ← Atrás
-                </button>
-              ) : (
-                <span />
+              {paso.regalo && (
+                <div className="mt-3 flex items-center gap-3 rounded-2xl bg-black/20 p-3">
+                  <motion.div
+                    className="shrink-0"
+                    initial={{ y: -80, rotate: -200, opacity: 0 }}
+                    animate={
+                      regalo === "nada" ? {} : { y: 0, rotate: 0, opacity: 1 }
+                    }
+                    transition={{ type: "spring", stiffness: 180, damping: 12 }}
+                  >
+                    <Moneda tamano={44} />
+                  </motion.div>
+                  <p className="tiza text-2xl leading-tight text-[#ffd76a]">
+                    {regalo === "nada"
+                      ? "Preparando tu regalo…"
+                      : regalo === "dado"
+                        ? "¡+50 Bilardines de regalo para tu primera tirada!"
+                        : "Tu regalo de 50 Bilardines ya lo tenías."}
+                  </p>
+                </div>
               )}
-              {ultimo ? (
+
+              <div className="mt-4 flex items-center justify-between">
+                {indice > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => setIndice(indice - 1)}
+                    className="tiza px-2 py-2 text-xl opacity-75"
+                  >
+                    ← Atrás
+                  </button>
+                ) : (
+                  <span />
+                )}
+                {ultimo ? (
+                  <button
+                    type="button"
+                    onClick={() => terminar(true, "/gachapon")}
+                    className="tiza rounded-full border-2 border-[#f3f1e8] bg-[#f3f1e8]/10 px-5 py-2 text-2xl font-bold active:scale-95"
+                  >
+                    ¡A tirar! 🎰
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setIndice(indice + 1)}
+                    className="tiza rounded-full border-2 border-[#f3f1e8] bg-[#f3f1e8]/10 px-5 py-2 text-2xl font-bold active:scale-95"
+                  >
+                    Siguiente →
+                  </button>
+                )}
+              </div>
+              {ultimo && (
                 <button
                   type="button"
-                  onClick={() => terminar(true, "/gachapon")}
-                  className="tiza rounded-full border-2 border-[#f3f1e8] bg-[#f3f1e8]/10 px-5 py-2 text-2xl font-bold active:scale-95"
+                  onClick={() => terminar(true)}
+                  className="tiza mt-1 w-full text-center text-lg opacity-60"
                 >
-                  ¡A tirar! 🎰
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setIndice(indice + 1)}
-                  className="tiza rounded-full border-2 border-[#f3f1e8] bg-[#f3f1e8]/10 px-5 py-2 text-2xl font-bold active:scale-95"
-                >
-                  Siguiente →
+                  Quedarme aquí
                 </button>
               )}
-            </div>
-            {ultimo && (
-              <button type="button" onClick={() => terminar(true)} className="tiza mt-1 w-full text-center text-lg opacity-60">
-                Quedarme aquí
-              </button>
-            )}
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </>
   );
 }
