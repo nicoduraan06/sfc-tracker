@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import Larguero from "@/components/descanso/Larguero";
 import Penalti from "@/components/descanso/Penalti";
 import Portero from "@/components/descanso/Portero";
 import Toques from "@/components/descanso/Toques";
@@ -191,6 +192,7 @@ export default function DescansoPage() {
               {fase.juegos[fase.indice] === "penalti" && <Penalti onTerminar={terminarJuego} />}
               {fase.juegos[fase.indice] === "portero" && <Portero onTerminar={terminarJuego} />}
               {fase.juegos[fase.indice] === "toques" && <Toques onTerminar={terminarJuego} />}
+              {fase.juegos[fase.indice] === "larguero" && <Larguero onTerminar={terminarJuego} />}
             </motion.div>
           )}
         </AnimatePresence>

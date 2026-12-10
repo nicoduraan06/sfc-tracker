@@ -21,12 +21,17 @@ export const JUEGOS = {
     emoji: "🦶",
     instrucciones: "30 segundos para dar todos los toques que puedas sin que el balón caiga al suelo.",
   },
+  larguero: {
+    nombre: "Al larguero",
+    emoji: "🎯",
+    instrucciones: "Toca cuando la aguja esté en la raya verde: el balón irá a esa altura. ¡Dale al larguero!",
+  },
 } as const;
 
 export type Juego = keyof typeof JUEGOS;
 
 // Los que ya están hechos (se van sumando)
-export const JUEGOS_LISTOS: Juego[] = ["penalti", "portero", "toques"];
+export const JUEGOS_LISTOS: Juego[] = ["penalti", "portero", "toques", "larguero"];
 export const POR_RONDA = 3;
 export const PUNTOS_POR_JUEGO = 100;
 export const TOPE_RONDAS = 7;
