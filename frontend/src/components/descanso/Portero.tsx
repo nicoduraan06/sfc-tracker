@@ -183,7 +183,7 @@ export default function Portero({ onTerminar }: { onTerminar: (puntos: number) =
         <AnimatePresence>
           {ayuda && !terminado && (
             <motion.p
-              className="tiza pointer-events-none absolute inset-x-6 top-[44%] z-10 rounded-2xl bg-black/50 px-4 py-2 text-center text-xl"
+              className="pointer-events-none absolute inset-x-6 top-[44%] z-10 rounded-2xl bg-black/55 px-4 py-2.5 text-center text-sm font-semibold text-white"
               exit={{ opacity: 0 }}
             >
               Cuando chute, toca el lado al que va el balón. ¡No te tires antes!
@@ -191,7 +191,7 @@ export default function Portero({ onTerminar }: { onTerminar: (puntos: number) =
           )}
         </AnimatePresence>
         {anticipado && fase !== "fin" && (
-          <p className="tiza pointer-events-none absolute inset-x-0 top-[24%] z-10 text-center text-2xl text-amber-300">
+          <p className="pointer-events-none absolute inset-x-0 top-[24%] z-10 text-center text-lg font-black text-amber-300 drop-shadow">
             ¡Te has tirado antes!
           </p>
         )}

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Penalti from "@/components/descanso/Penalti";
 import Portero from "@/components/descanso/Portero";
+import Toques from "@/components/descanso/Toques";
 import Moneda from "@/components/ui/Moneda";
 import { avisarCambioSaldo } from "@/lib/bilardines";
 import {
@@ -154,11 +155,11 @@ export default function DescansoPage() {
     return (
       <main className="fixed inset-0 z-[70] flex flex-col bg-fondo px-3 pt-[max(env(safe-area-inset-top),12px)] pb-[max(env(safe-area-inset-bottom),12px)]">
         <div className="flex items-center justify-between px-2">
-          <p className="tiza text-xl opacity-70">
+          <p className="etiqueta">
             Juego {fase.indice + 1} de {fase.juegos.length}
           </p>
           {fase.indice > 0 && (
-            <p className="tiza text-xl font-bold">{fase.puntos.reduce((a, b) => a + b, 0)} pts</p>
+            <p className="text-sm font-bold tabular-nums">{fase.puntos.reduce((a, b) => a + b, 0)} pts</p>
           )}
         </div>
         <AnimatePresence mode="wait">
@@ -177,7 +178,7 @@ export default function DescansoPage() {
               >
                 {juego.emoji}
               </motion.span>
-              <h2 className="tiza text-5xl font-bold">{juego.nombre}</h2>
+              <h2 className="text-4xl font-black tracking-tight">{juego.nombre}</h2>
               <p className="max-w-xs text-sm text-texto-2">{juego.instrucciones}</p>
             </motion.div>
           ) : (
@@ -189,6 +190,7 @@ export default function DescansoPage() {
             >
               {fase.juegos[fase.indice] === "penalti" && <Penalti onTerminar={terminarJuego} />}
               {fase.juegos[fase.indice] === "portero" && <Portero onTerminar={terminarJuego} />}
+              {fase.juegos[fase.indice] === "toques" && <Toques onTerminar={terminarJuego} />}
             </motion.div>
           )}
         </AnimatePresence>
@@ -198,29 +200,29 @@ export default function DescansoPage() {
 
   return (
     <main className="mx-auto flex w-full max-w-xl flex-col gap-5 px-4 pt-6 pb-32">
-      <div className="pizarra relative overflow-hidden rounded-[1.8rem] px-6 pt-5 pb-6 text-center">
-        <p className="tiza text-lg opacity-70">Minijuegos del descanso</p>
-        <h1 className="tiza text-5xl leading-tight font-bold">El Descanso ☕</h1>
+      <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#ef1b2a] via-sevilla to-sevilla-oscuro px-6 pt-5 pb-6 text-center text-white shadow-2xl shadow-sevilla/30">
+        <p className="text-xs font-semibold tracking-widest text-white/70 uppercase">Minijuegos del descanso</p>
+        <h1 className="mt-1 text-4xl font-black tracking-tight">El Descanso ☕</h1>
 
         {partido && (
           <p className="mt-2 text-sm font-semibold">
             {nombreCorto(partido.local)}{" "}
-            <span className="tiza text-2xl">
+            <span className="mx-1 text-2xl font-black tabular-nums">
               {partido.golesLocal ?? "-"} - {partido.golesVisitante ?? "-"}
             </span>{" "}
             {nombreCorto(partido.visitante)}
           </p>
         )}
 
-        {!estado && !error && <p className="tiza mt-6 text-2xl opacity-60">Mirando el partido…</p>}
+        {!estado && !error && <p className="mt-6 text-sm font-medium text-white/70">Mirando el partido…</p>}
 
         {estado && !estado.abierto && (
           <div className="mt-5 flex flex-col items-center gap-3">
-            <p className="text-sm text-[#f3f1e8]/80">
+            <p className="text-sm text-white/85">
               Se abre en el descanso de cada partido del Sevilla. Te avisamos en cuanto el árbitro pite: rondas de
               minijuegos, cuenta tu mejor ronda y ganas hasta {yo?.tope ?? 7} Bilardines.
             </p>
-            <Link href="/" className="tiza mt-1 rounded-full border-2 border-[#f3f1e8]/60 px-5 py-1 text-xl">
+            <Link href="/" className="mt-1 rounded-full bg-white px-6 py-3 text-sm font-bold text-sevilla shadow-lg">
               Volver al inicio
             </Link>
           </div>
@@ -231,14 +233,14 @@ export default function DescansoPage() {
             {yo && (
               <div className="flex w-full justify-around rounded-2xl bg-black/20 py-3">
                 <div>
-                  <p className="tiza text-3xl font-bold">{yo.mejor ?? "–"}</p>
-                  <p className="text-[11px] tracking-wider text-[#f3f1e8]/60 uppercase">Mejor ronda</p>
+                  <p className="text-3xl font-black tabular-nums">{yo.mejor ?? "–"}</p>
+                  <p className="text-[11px] tracking-wider text-white/65 uppercase">Mejor ronda</p>
                 </div>
                 <div>
-                  <p className="tiza flex items-center justify-center gap-1 text-3xl font-bold">
+                  <p className="flex items-center justify-center gap-1 text-3xl font-black tabular-nums">
                     {yo.ganado}/{yo.tope} <Moneda tamano={22} />
                   </p>
-                  <p className="text-[11px] tracking-wider text-[#f3f1e8]/60 uppercase">Ganados</p>
+                  <p className="text-[11px] tracking-wider text-white/65 uppercase">Ganados</p>
                 </div>
               </div>
             )}
@@ -263,7 +265,7 @@ export default function DescansoPage() {
                 {yo?.rondas ? "Otra ronda" : "¡A jugar!"}
               </motion.button>
             )}
-            <p className="text-xs text-[#f3f1e8]/60">
+            <p className="text-xs text-white/70">
               Juega las rondas que quieras hasta que empiece la segunda parte: cuenta la mejor.
             </p>
           </div>
@@ -286,23 +288,23 @@ export default function DescansoPage() {
             exit={{ opacity: 0 }}
           >
             <motion.div
-              className="pizarra w-full max-w-sm rounded-[1.8rem] px-6 py-6 text-center"
+              className="tarjeta w-full max-w-sm px-6 py-6 text-center"
               initial={{ scale: 0.7 }}
               animate={{ scale: 1 }}
               transition={{ type: "spring", stiffness: 300, damping: 20 }}
             >
               {fase.tipo === "enviando" ? (
-                <p className="tiza text-3xl">Contando puntos…</p>
+                <p className="text-lg font-bold">Contando puntos…</p>
               ) : (
                 <>
-                  <p className="tiza text-xl opacity-70">Final de la ronda</p>
-                  <p className="tiza text-6xl font-bold">
+                  <p className="etiqueta">Final de la ronda</p>
+                  <p className="mt-1 text-6xl font-black tabular-nums">
                     {fase.resultado.puntos}
                     <span className="text-3xl opacity-60">/{fase.resultado.maximo}</span>
                   </p>
                   {fase.resultado.pagado > 0 ? (
                     <motion.p
-                      className="mt-3 flex items-center justify-center gap-2 text-2xl font-black text-amber-300"
+                      className="mt-3 flex items-center justify-center gap-2 text-2xl font-black text-amber-500"
                       initial={{ y: 20, opacity: 0 }}
                       animate={{ y: 0, opacity: 1 }}
                       transition={{ delay: 0.3 }}
@@ -310,14 +312,14 @@ export default function DescansoPage() {
                       +{fase.resultado.pagado} <Moneda tamano={28} />
                     </motion.p>
                   ) : (
-                    <p className="mt-3 text-sm text-[#f3f1e8]/75">
+                    <p className="mt-3 text-sm text-texto-3">
                       No mejora tu mejor ronda. ¡Inténtalo otra vez!
                     </p>
                   )}
                   <button
                     type="button"
                     onClick={() => setFase({ tipo: "sala" })}
-                    className="tiza mt-5 rounded-full border-2 border-[#f3f1e8]/60 px-6 py-1 text-2xl"
+                    className="mt-5 rounded-full bg-sevilla px-8 py-3 text-sm font-bold text-white shadow-lg shadow-sevilla/30 active:scale-95"
                   >
                     Seguir
                   </button>

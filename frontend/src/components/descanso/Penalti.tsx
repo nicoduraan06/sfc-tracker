@@ -191,7 +191,7 @@ export default function Penalti({ onTerminar }: { onTerminar: (puntos: number) =
               >
                 👆
               </motion.span>
-              <p className="tiza rounded-full bg-black/45 px-4 py-1 text-xl">Desliza hacia la portería</p>
+              <p className="rounded-full bg-black/55 px-4 py-1.5 text-sm font-semibold text-white">Desliza hacia la portería</p>
             </motion.div>
           )}
         </AnimatePresence>
