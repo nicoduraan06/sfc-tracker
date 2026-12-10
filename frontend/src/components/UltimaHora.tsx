@@ -1,4 +1,5 @@
 import type { Noticia } from "@/lib/datos";
+import FotoNoticia from "@/components/noticias/FotoNoticia";
 import { estiloTipo } from "@/lib/noticias";
 
 const formato = new Intl.DateTimeFormat("es-ES", {
@@ -26,20 +27,10 @@ export default function UltimaHora({ noticias }: { noticias: Noticia[] }) {
               className="tarjeta flex h-full flex-col overflow-hidden transition-transform active:scale-[0.98]"
             >
               <div className={`relative h-28 bg-gradient-to-br ${estilo.fondo}`}>
-                {n.imagen ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={n.imagen}
-                    alt=""
-                    loading="lazy"
-                    referrerPolicy="no-referrer"
-                    className="absolute inset-0 size-full object-cover"
-                  />
-                ) : (
-                  <span aria-hidden className="absolute right-3 top-3 text-3xl drop-shadow">
-                    {estilo.icono}
-                  </span>
-                )}
+                <span aria-hidden className="absolute right-3 top-3 text-3xl drop-shadow">
+                  {estilo.icono}
+                </span>
+                {n.imagen && <FotoNoticia src={n.imagen} className="absolute inset-0 size-full object-cover" />}
                 <span className="absolute bottom-2 left-3 rounded-full bg-black/45 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white backdrop-blur">
                   {estilo.texto}
                 </span>

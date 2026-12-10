@@ -1,28 +1,18 @@
 import type { Noticia } from "@/lib/datos";
+import FotoNoticia from "@/components/noticias/FotoNoticia";
 import { estiloTipo, haceCuanto } from "@/lib/noticias";
 
-// Portada de la noticia: la foto del medio o, si no tiene, un degradado con el
-// icono de su categoría
+// Portada de la noticia: la foto del medio encima de un degradado con el icono
+// de su categoría (que se ve si no hay foto o si no carga)
 function Portada({ n, className }: { n: Noticia; className: string }) {
   const estilo = estiloTipo(n.tipo);
-  if (n.imagen) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src={n.imagen}
-        alt=""
-        loading="lazy"
-        referrerPolicy="no-referrer"
-        className={`bg-superficie-2 object-cover ${className}`}
-      />
-    );
-  }
   return (
     <div
       aria-hidden
-      className={`flex items-center justify-center bg-gradient-to-br ${estilo.fondo} ${className}`}
+      className={`relative flex items-center justify-center overflow-hidden bg-gradient-to-br ${estilo.fondo} ${className}`}
     >
       <span className="text-3xl drop-shadow">{estilo.icono}</span>
+      {n.imagen && <FotoNoticia src={n.imagen} className="absolute inset-0 size-full object-cover" />}
     </div>
   );
 }
