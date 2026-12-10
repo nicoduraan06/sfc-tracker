@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Caveat, Geist, Geist_Mono } from "next/font/google";
 import InstalarApp from "@/components/InstalarApp";
 import Bienvenida from "@/components/tutorial/Bienvenida";
+import Tutorial from "@/components/tutorial/Tutorial";
 import Navegacion from "@/components/Navegacion";
 import OneSignalInit from "@/components/OneSignalInit";
 import Proveedores from "@/components/Proveedores";
@@ -48,6 +49,7 @@ export default function RootLayout({
           <Navegacion />
           <InstalarApp />
           <Bienvenida />
+          <Tutorial />
           {children}
         </Proveedores>
         <OneSignalInit />

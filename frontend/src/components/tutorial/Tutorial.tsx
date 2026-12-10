@@ -1,0 +1,410 @@
+"use client";
+
+import { AnimatePresence, motion } from "motion/react";
+import { usePathname, useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import Moneda from "@/components/ui/Moneda";
+import { avisarCambioSaldo } from "@/lib/bilardines";
+import { cobrarRegaloBienvenida, marcarTutorial } from "@/lib/pretemporada";
+import { supabase } from "@/lib/supabase";
+import { EVENTO_TUTORIAL } from "@/lib/tutorial";
+
+// El tutorial: va por las páginas de verdad, oscurece la pantalla salvo lo que
+// explica (marcado con data-tutorial="..."), lo rodea con tiza, le pone una
+// flecha y lo explica en una pizarra de entrenador.
+
+type Paso = {
+  ruta: string;
+  /** valor de data-tutorial de lo que se ilumina (sin él, la pizarra va al centro) */
+  marca?: string;
+  titulo: string;
+  texto: string;
+  regalo?: boolean;
+};
+
+const PASOS: Paso[] = [
+  {
+    ruta: "/",
+    marca: "partido",
+    titulo: "El próximo partido",
+    texto: "La cuenta atrás para el siguiente partido del Sevilla. Desde aquí haces tu porra o lo sigues en directo.",
+  },
+  {
+    ruta: "/",
+    marca: "barra",
+    titulo: "Tu vestuario",
+    texto: "Por aquí te mueves: Inicio, Porra, Gachapón, Cartas y Noticias.",
+  },
+  {
+    ruta: "/porra",
+    marca: "porra",
+    titulo: "La porra",
+    texto:
+      "Pronostica el resultado antes de que empiece. Si aciertas el resultado exacto: 3 puntos y +10 Bilardines. Si aciertas quién gana (o el empate): 1 punto.",
+  },
+  {
+    ruta: "/ligas",
+    marca: "ligas",
+    titulo: "Ligas con tus amigos",
+    texto:
+      "Crea una liga y pásales el código, o únete a la suya. Al cerrar cada ronda, el podio de cada liga se lleva Bilardines.",
+  },
+  {
+    ruta: "/gachapon",
+    marca: "gachapon",
+    titulo: "El gachapón",
+    texto:
+      "Cada día tienes una tirada gratis. Las demás cuestan 50 Bilardines, y cada 20 tiradas de pago te llevas una mejorada (épica o más).",
+    regalo: true,
+  },
+  {
+    ruta: "/gachapon",
+    marca: "monedas",
+    titulo: "Tus Bilardines",
+    texto: "Aquí ves los que tienes. Se ganan en las ligas, con porras exactas, completando páginas del álbum y con misiones.",
+  },
+  {
+    ruta: "/cartas",
+    marca: "album",
+    titulo: "Tu álbum",
+    texto: "Colecciona las leyendas del Sevilla. Cada página que completes tiene premio.",
+  },
+  {
+    ruta: "/noticias",
+    marca: "noticias",
+    titulo: "Noticias",
+    texto: "Toda la actualidad del Sevilla: oficiales, rumores, lesiones, cantera… y te avisamos de lo importante.",
+  },
+  {
+    ruta: "/noticias",
+    marca: "perfil",
+    titulo: "Tu perfil",
+    texto: "Aquí cambias tu nombre, activas o quitas los avisos y puedes volver a ver este tutorial cuando quieras.",
+  },
+  {
+    ruta: "/",
+    marca: "pretemporada",
+    titulo: "¡Al campo!",
+    texto:
+      "Ya conoces la táctica. Completa la Pretemporada para ganar más Bilardines… y ahora, ¡a estrenar tus Bilardines en el gachapón!",
+  },
+];
+
+type Caja = { x: number; y: number; w: number; h: number };
+
+const HOLGURA = 8;
+
+function buscar(marca: string): HTMLElement | null {
+  // Si hay varias (p. ej. en distintas capas), la que se ve
+  const todas = [...document.querySelectorAll<HTMLElement>(`[data-tutorial="${marca}"]`)];
+  return todas.find((e) => e.getClientRects().length > 0) ?? null;
+}
+
+// Rectángulo redondeado "a mano" para rodear lo que se explica
+function contorno({ x, y, w, h }: Caja, r: number, desvio: number) {
+  const d = desvio;
+  return `M ${x + r} ${y - d} L ${x + w - r} ${y + d} Q ${x + w + d} ${y} ${x + w} ${y + r}
+    L ${x + w - d} ${y + h - r} Q ${x + w} ${y + h + d} ${x + w - r} ${y + h}
+    L ${x + r} ${y + h - d} Q ${x - d} ${y + h} ${x} ${y + h - r}
+    L ${x + d} ${y + r} Q ${x} ${y - d} ${x + r + 6} ${y - d * 2}`;
+}
+
+export default function Tutorial() {
+  const router = useRouter();
+  const ruta = usePathname();
+  const [indice, setIndice] = useState<number | null>(null);
+  const [caja, setCaja] = useState<Caja | null>(null);
+  const [buscando, setBuscando] = useState(false);
+  const [ventana, setVentana] = useState({ w: 0, h: 0 });
+  const [regalo, setRegalo] = useState<"nada" | "dado" | "ya">("nada");
+  const pizarraRef = useRef<HTMLDivElement>(null);
+  const [altoPizarra, setAltoPizarra] = useState(230);
+
+  const paso = indice !== null ? PASOS[indice] : null;
+
+  // Arrancar (desde la bienvenida o el perfil)
+  useEffect(() => {
+    const empezar = () => {
+      setRegalo("nada");
+      setIndice(0);
+    };
+    window.addEventListener(EVENTO_TUTORIAL, empezar);
+    return () => window.removeEventListener(EVENTO_TUTORIAL, empezar);
+  }, []);
+
+  // Ir a la página del paso
+  useEffect(() => {
+    if (paso && ruta !== paso.ruta) router.push(paso.ruta);
+  }, [paso, ruta, router]);
+
+  // Buscar lo que hay que iluminar y seguirlo (por si la página se mueve)
+  useEffect(() => {
+    if (!paso || ruta !== paso.ruta) return;
+    let vivo = true;
+    let marco = 0;
+    let colocado = false;
+    const inicio = performance.now();
+    const t0 = setTimeout(() => {
+      if (vivo) {
+        setCaja(null);
+        setBuscando(true);
+      }
+    }, 0);
+
+    const seguir = () => {
+      if (!vivo) return;
+      setVentana((v) =>
+        v.w === window.innerWidth && v.h === window.innerHeight ? v : { w: window.innerWidth, h: window.innerHeight },
+      );
+      const alto = pizarraRef.current?.offsetHeight;
+      if (alto) setAltoPizarra((a) => (Math.abs(a - alto) < 1 ? a : alto));
+      const el = paso.marca ? buscar(paso.marca) : null;
+      if (el) {
+        if (!colocado) {
+          colocado = true;
+          // Lo explicado arriba (bajo la cabecera) y la pizarra debajo; si no
+          // cabe todo, que al menos se vea entero
+          const r0 = el.getBoundingClientRect();
+          const fijo = getComputedStyle(el).position === "fixed" || el.closest("nav, header") !== null;
+          if (!fijo) window.scrollTo({ top: window.scrollY + r0.top - 76, behavior: "smooth" });
+        }
+        const r = el.getBoundingClientRect();
+        const nueva = { x: r.left - HOLGURA, y: r.top - HOLGURA, w: r.width + HOLGURA * 2, h: r.height + HOLGURA * 2 };
+        setCaja((c) =>
+          c && Math.abs(c.x - nueva.x) < 0.5 && Math.abs(c.y - nueva.y) < 0.5 && Math.abs(c.w - nueva.w) < 0.5 && Math.abs(c.h - nueva.h) < 0.5
+            ? c
+            : nueva,
+        );
+        setBuscando(false);
+      } else if (!paso.marca || performance.now() - inicio > 2500) {
+        // No está en esta página (o tarda demasiado): la pizarra sola
+        setCaja(null);
+        setBuscando(false);
+      }
+      marco = requestAnimationFrame(seguir);
+    };
+    marco = requestAnimationFrame(seguir);
+    return () => {
+      vivo = false;
+      clearTimeout(t0);
+      cancelAnimationFrame(marco);
+    };
+  }, [paso, ruta]);
+
+  // El regalo de bienvenida, al llegar al gachapón
+  useEffect(() => {
+    if (!paso?.regalo || regalo !== "nada") return;
+    let vivo = true;
+    (async () => {
+      const { data } = await supabase.auth.getSession();
+      const id = data.session?.user.id;
+      // La moneda ya se presenta aquí: que no salga también la presentación normal
+      if (id) localStorage.setItem(`bilardin-visto:${id}`, "1");
+      const dado = await cobrarRegaloBienvenida();
+      if (!vivo) return;
+      setRegalo(dado ? "dado" : "ya");
+      if (dado) avisarCambioSaldo();
+    })();
+    return () => {
+      vivo = false;
+    };
+  }, [paso, regalo]);
+
+  const terminar = useCallback(
+    (visto: boolean, destino?: string) => {
+      setIndice(null);
+      setCaja(null);
+      marcarTutorial(visto ? "visto" : "saltado");
+      if (destino) router.push(destino);
+    },
+    [router],
+  );
+
+  if (!paso || indice === null) return null;
+  const ultimo = indice === PASOS.length - 1;
+  const listo = ruta === paso.ruta && !buscando;
+
+  // La pizarra va al hueco libre más grande (encima o debajo de lo iluminado)
+  const libreArriba = caja ? caja.y : 0;
+  const libreAbajo = caja ? ventana.h - (caja.y + caja.h) : 0;
+  const pizarraArriba = caja ? libreArriba > libreAbajo : false;
+  const anchoPizarra = Math.min(ventana.w - 24, 380);
+  const xPizarra = (ventana.w - anchoPizarra) / 2;
+  const topPizarra = !caja
+    ? Math.max(60, (ventana.h - altoPizarra) / 2)
+    : pizarraArriba
+      ? Math.max(56, caja.y - 22 - altoPizarra)
+      : Math.min(caja.y + caja.h + 22, ventana.h - altoPizarra - 16);
+
+  // Flecha de tiza desde la pizarra hasta lo iluminado
+  const origen = caja
+    ? {
+        x: ventana.w / 2 + (caja.x + caja.w / 2 > ventana.w / 2 ? 50 : -50),
+        y: pizarraArriba ? topPizarra + altoPizarra + 4 : topPizarra - 4,
+      }
+    : null;
+  const destinoFlecha = caja
+    ? { x: caja.x + caja.w / 2, y: pizarraArriba ? caja.y - 8 : caja.y + caja.h + 8 }
+    : null;
+  const hayFlecha =
+    origen && destinoFlecha && Math.abs(destinoFlecha.y - origen.y) > 36;
+  const curva =
+    origen && destinoFlecha
+      ? `M ${origen.x} ${origen.y} Q ${(origen.x + destinoFlecha.x) / 2 + 40} ${(origen.y + destinoFlecha.y) / 2} ${destinoFlecha.x} ${destinoFlecha.y}`
+      : "";
+  // Punta de la flecha, según hacia dónde llega
+  const sentido = pizarraArriba ? 1 : -1;
+  const punta = destinoFlecha
+    ? `M ${destinoFlecha.x - 11} ${destinoFlecha.y - 12 * sentido} L ${destinoFlecha.x} ${destinoFlecha.y} L ${destinoFlecha.x + 12} ${destinoFlecha.y - 10 * sentido}`
+    : "";
+
+  return (
+    <div className="fixed inset-0 z-[70]" role="dialog" aria-modal="true" aria-label={`Tutorial: ${paso.titulo}`}>
+      {/* Fondo oscuro con el hueco de lo que se explica */}
+      <svg className="absolute inset-0 size-full" aria-hidden>
+        <defs>
+          <mask id="tutorial-hueco">
+            <rect width="100%" height="100%" fill="white" />
+            {caja && listo && <rect x={caja.x} y={caja.y} width={caja.w} height={caja.h} rx={18} fill="black" />}
+          </mask>
+        </defs>
+        <rect width="100%" height="100%" fill="rgb(8 18 12 / 0.8)" mask="url(#tutorial-hueco)" />
+        {caja && listo && (
+          <g key={`${indice}`} fill="none" stroke="#f3f1e8" strokeLinecap="round" strokeLinejoin="round">
+            <motion.path
+              d={contorno(caja, 18, 3)}
+              strokeWidth={3}
+              initial={{ pathLength: 0 }}
+              animate={{ pathLength: 1 }}
+              transition={{ duration: 0.7, ease: "easeInOut" }}
+            />
+            <motion.path
+              d={contorno({ x: caja.x - 3, y: caja.y + 2, w: caja.w + 5, h: caja.h - 3 }, 20, -2)}
+              strokeWidth={1.5}
+              opacity={0.45}
+              initial={{ pathLength: 0 }}
+              animate={{ pathLength: 1 }}
+              transition={{ duration: 0.7, delay: 0.15, ease: "easeInOut" }}
+            />
+            {hayFlecha && (
+              <>
+                <motion.path
+                  d={curva}
+                  strokeWidth={3}
+                  strokeDasharray="1 0"
+                  initial={{ pathLength: 0 }}
+                  animate={{ pathLength: 1 }}
+                  transition={{ duration: 0.6, delay: 0.55, ease: "easeOut" }}
+                />
+                <motion.path
+                  d={punta}
+                  strokeWidth={3}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ delay: 1.1 }}
+                />
+              </>
+            )}
+          </g>
+        )}
+      </svg>
+
+      {/* La pizarra */}
+      <AnimatePresence mode="wait">
+        {listo && (
+          <motion.div
+            key={indice}
+            ref={pizarraRef}
+            className="pizarra absolute rounded-[1.4rem] px-5 pt-4 pb-4"
+            style={{
+              width: anchoPizarra,
+              left: xPizarra,
+              top: topPizarra,
+            }}
+            initial={{ opacity: 0, y: pizarraArriba ? -20 : 20, rotate: -1.5 }}
+            animate={{ opacity: 1, y: 0, rotate: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ type: "spring", stiffness: 300, damping: 26 }}
+          >
+            <div className="flex items-baseline justify-between">
+              <p className="tiza text-lg opacity-70">
+                Jugada {indice + 1} de {PASOS.length}
+              </p>
+              {!ultimo && (
+                <button type="button" onClick={() => terminar(false)} className="tiza text-lg opacity-70">
+                  Saltar ✕
+                </button>
+              )}
+            </div>
+            <h2 className="tiza text-3xl leading-none font-bold">{paso.titulo}</h2>
+            <svg viewBox="0 0 200 10" className="h-2.5 w-32" aria-hidden>
+              <motion.path
+                d="M3 6 C 50 2, 110 9, 197 4"
+                fill="none"
+                stroke="#e8443a"
+                strokeWidth="3.5"
+                strokeLinecap="round"
+                initial={{ pathLength: 0 }}
+                animate={{ pathLength: 1 }}
+                transition={{ delay: 0.2, duration: 0.5 }}
+              />
+            </svg>
+            <p className="tiza mt-2 text-[1.35rem] leading-tight">{paso.texto}</p>
+
+            {paso.regalo && (
+              <div className="mt-3 flex items-center gap-3 rounded-2xl bg-black/20 p-3">
+                <motion.div
+                  className="shrink-0"
+                  initial={{ y: -80, rotate: -200, opacity: 0 }}
+                  animate={regalo === "nada" ? {} : { y: 0, rotate: 0, opacity: 1 }}
+                  transition={{ type: "spring", stiffness: 180, damping: 12 }}
+                >
+                  <Moneda tamano={44} />
+                </motion.div>
+                <p className="tiza text-2xl leading-tight text-[#ffd76a]">
+                  {regalo === "nada"
+                    ? "Preparando tu regalo…"
+                    : regalo === "dado"
+                      ? "¡+50 Bilardines de regalo para tu primera tirada!"
+                      : "Tu regalo de 50 Bilardines ya lo tenías."}
+                </p>
+              </div>
+            )}
+
+            <div className="mt-4 flex items-center justify-between">
+              {indice > 0 ? (
+                <button type="button" onClick={() => setIndice(indice - 1)} className="tiza px-2 py-2 text-xl opacity-75">
+                  ← Atrás
+                </button>
+              ) : (
+                <span />
+              )}
+              {ultimo ? (
+                <button
+                  type="button"
+                  onClick={() => terminar(true, "/gachapon")}
+                  className="tiza rounded-full border-2 border-[#f3f1e8] bg-[#f3f1e8]/10 px-5 py-2 text-2xl font-bold active:scale-95"
+                >
+                  ¡A tirar! 🎰
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setIndice(indice + 1)}
+                  className="tiza rounded-full border-2 border-[#f3f1e8] bg-[#f3f1e8]/10 px-5 py-2 text-2xl font-bold active:scale-95"
+                >
+                  Siguiente →
+                </button>
+              )}
+            </div>
+            {ultimo && (
+              <button type="button" onClick={() => terminar(true)} className="tiza mt-1 w-full text-center text-lg opacity-60">
+                Quedarme aquí
+              </button>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
