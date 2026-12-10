@@ -62,6 +62,15 @@ export default function SalaGachapon() {
 
   const cerca = fase !== "sala";
 
+  // Mientras se tira, fuera lo que flota por encima (la ventana de misiones)
+  useEffect(() => {
+    if (!cerca) return;
+    document.body.dataset.tirando = "1";
+    return () => {
+      delete document.body.dataset.tirando;
+    };
+  }, [cerca]);
+
   function empezar() {
     if (!modo) return;
     setError(null);

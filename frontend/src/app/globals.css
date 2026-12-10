@@ -226,3 +226,8 @@ body {
     transform: translate(12px, -90px);
   }
 }
+
+/* Durante una tirada del gachapón no se ve la ventana de misiones */
+body[data-tirando] [data-tutorial="pretemporada"] {
+  display: none;
+}
