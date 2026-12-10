@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import Captcha, { CLAVE_CAPTCHA, type CaptchaRef } from "@/components/Captcha";
 import { supabase } from "@/lib/supabase";
 import { useUsuario } from "@/lib/useUsuario";
 
@@ -15,6 +16,8 @@ function traducirError(mensaje: string, modo: Modo) {
     return "Ese email ya tiene cuenta. Prueba a entrar.";
   if (m.includes("password should be at least"))
     return "La contraseña debe tener al menos 6 caracteres.";
+  if (m.includes("captcha"))
+    return "No hemos podido comprobar que no eres un robot. Vuelve a intentarlo.";
   if (m.includes("rate limit"))
     return "Demasiados intentos. Espera un rato y vuelve a probar.";
   return modo === "entrar"
@@ -69,6 +72,8 @@ export default function LoginPage() {
   const [nombre, setNombre] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
+  const [captcha, setCaptcha] = useState<string | null>(null);
+  const captchaRef = useRef<CaptchaRef>(null);
 
   // Al crear la cuenta se va a la bienvenida, no directamente a donde iba
   const registrando = useRef(false);
@@ -80,20 +85,25 @@ export default function LoginPage() {
 
   async function enviar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (CLAVE_CAPTCHA && !captcha) {
+      setError("Un segundo, estamos comprobando que no eres un robot…");
+      return;
+    }
     setError(null);
     setCargando(true);
     registrando.current = modo === "registro";
 
     const { data, error: fallo } =
       modo === "entrar"
-        ? await supabase.auth.signInWithPassword({ email, password })
+        ? await supabase.auth.signInWithPassword({ email, password, options: { captchaToken: captcha ?? undefined } })
         : await supabase.auth.signUp({
             email,
             password,
-            options: { data: { nombre: nombre.trim() } },
+            options: { data: { nombre: nombre.trim() }, captchaToken: captcha ?? undefined },
           });
 
     setCargando(false);
+    captchaRef.current?.reiniciar(); // el token ya se ha gastado
 
     if (fallo) {
       registrando.current = false;
@@ -145,6 +155,8 @@ export default function LoginPage() {
             autoComplete={modo === "entrar" ? "current-password" : "new-password"}
             minLength={6}
           />
+
+          <Captcha ref={captchaRef} onToken={setCaptcha} />
 
           {error && <p className="text-sm text-acento-2">{error}</p>}
 
