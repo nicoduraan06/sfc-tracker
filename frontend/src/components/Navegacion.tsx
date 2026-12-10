@@ -61,6 +61,26 @@ const ENLACES = [
   { href: "/noticias", texto: "Noticias", icono: ICONOS.noticias },
 ];
 
+// Acceso a la plantilla, arriba junto a la moneda (a la vista en todas las pantallas)
+function BotonPlantilla({ activo }: { activo: boolean }) {
+  return (
+    <Link
+      href="/plantilla"
+      aria-label="Plantilla"
+      className={`flex size-9 items-center justify-center rounded-full transition-transform active:scale-95 ${
+        activo ? "bg-sevilla text-white shadow-lg shadow-sevilla/30" : "bg-superficie-2 text-texto-2"
+      }`}
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="size-5" aria-hidden>
+        <circle cx="9" cy="8" r="3.5" />
+        <path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5" />
+        <circle cx="17" cy="9" r="2.5" />
+        <path d="M17 14.5c2.2 0 3.9 1.4 4.5 4" />
+      </svg>
+    </Link>
+  );
+}
+
 function Sesion() {
   const usuario = useUsuario();
   const pathname = usePathname();
@@ -196,13 +216,9 @@ function BarraInferior() {
     >
       <ul className="cristal flex w-full max-w-md items-center justify-between rounded-full p-1.5 shadow-2xl shadow-black/20">
         {ENLACES.flatMap((e, i) => {
-          // Las ligas y las invitaciones forman parte de la sección de la porra; la
-          // plantilla se abre desde el inicio
-          const ruta = /^\/(ligas|unirse)/.test(pathname)
-            ? "/porra"
-            : pathname.startsWith("/plantilla")
-              ? "/"
-              : pathname;
+          // Las ligas y las invitaciones forman parte de la sección de la porra
+          // (la plantilla tiene su propio botón arriba)
+          const ruta = /^\/(ligas|unirse)/.test(pathname) ? "/porra" : pathname;
           const activo =
             e.href === "/" ? ruta === "/" : ruta.startsWith(e.href);
           const centro =
@@ -288,7 +304,10 @@ export default function Navegacion() {
               PÍSALO
             </span>
           </Link>
-          <Sesion />
+          <div className="flex items-center gap-2">
+            <BotonPlantilla activo={pathname.startsWith("/plantilla")} />
+            <Sesion />
+          </div>
         </div>
       </header>
       <BarraInferior />
