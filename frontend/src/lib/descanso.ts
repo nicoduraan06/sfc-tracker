@@ -11,12 +11,17 @@ export const JUEGOS = {
     emoji: "⚽",
     instrucciones: "Desliza desde el balón hacia la portería. Cuanto más largo, más alto.",
   },
+  portero: {
+    nombre: "Ahora el portero eres tú",
+    emoji: "🧤",
+    instrucciones: "Cuando el rival chute, toca el lado al que va el balón. Si te tiras antes, te engaña.",
+  },
 } as const;
 
 export type Juego = keyof typeof JUEGOS;
 
 // Los que ya están hechos (se van sumando)
-export const JUEGOS_LISTOS: Juego[] = ["penalti"];
+export const JUEGOS_LISTOS: Juego[] = ["penalti", "portero"];
 export const POR_RONDA = 3;
 export const PUNTOS_POR_JUEGO = 100;
 export const TOPE_RONDAS = 7;

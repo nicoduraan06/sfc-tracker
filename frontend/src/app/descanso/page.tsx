@@ -4,9 +4,11 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Penalti from "@/components/descanso/Penalti";
+import Portero from "@/components/descanso/Portero";
 import Moneda from "@/components/ui/Moneda";
 import { avisarCambioSaldo } from "@/lib/bilardines";
 import {
+  elegirJuegos,
   empezarRonda,
   getDescanso,
   JUEGOS,
@@ -82,7 +84,7 @@ export default function DescansoPage() {
     setError(null);
     try {
       const { ronda, juegos } = PRUEBA
-        ? { ronda: `prueba-${++rondaPrueba.current}`, juegos: ["penalti" as Juego] }
+        ? { ronda: `prueba-${++rondaPrueba.current}`, juegos: elegirJuegos() }
         : await empezarRonda();
       setFase({ tipo: "presentando", ronda, juegos, indice: 0, puntos: [] });
     } catch (e) {
@@ -186,6 +188,7 @@ export default function DescansoPage() {
               animate={{ opacity: 1 }}
             >
               {fase.juegos[fase.indice] === "penalti" && <Penalti onTerminar={terminarJuego} />}
+              {fase.juegos[fase.indice] === "portero" && <Portero onTerminar={terminarJuego} />}
             </motion.div>
           )}
         </AnimatePresence>
