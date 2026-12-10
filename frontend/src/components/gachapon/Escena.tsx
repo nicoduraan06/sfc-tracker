@@ -5,18 +5,23 @@ import {
   Environment,
   Lightformer,
   MeshReflectorMaterial,
+  PerformanceMonitor,
   Sparkles,
   SpotLight,
   useTexture,
 } from "@react-three/drei";
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { Suspense, useEffect, useMemo, useRef } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { RAREZAS, type Rareza } from "@/lib/cartas";
 
 // sala: vista de lejos · moneda: entra el Bilardín · acercando: espera a que gires
 // girando: se mezclan las bolas · soltando: sale la bola · bola: espera a que la
 // toques · abriendo: se agita y se abre · revelado: la carta (fuera de la escena)
+// Color de la bola que sale: roja o blanca (como las de dentro) o dorada en la tirada mejorada
+export type ColorBola = "roja" | "blanca" | "dorada";
+const COLOR_BOLA: Record<ColorBola, string> = { roja: "#b80f1c", blanca: "#f3eee6", dorada: "#d9a52c" };
+
 export type FaseSala = "sala" | "moneda" | "acercando" | "girando" | "soltando" | "bola" | "abriendo" | "revelado";
 
 // ── Medidas de la máquina (en metros de la escena) ──────────────────────────
@@ -186,11 +191,27 @@ function EnCuerpo({
   );
 }
 
-function Escudo({ textura, ancho }: { textura: THREE.Texture; ancho: number }) {
+// Escudo pegado a la curva del cuerpo (un trozo de cono, no un plano: así no
+// se le meten los bordes dentro de la máquina)
+function EscudoCurvo({
+  textura,
+  angulo,
+  y,
+  ancho,
+}: {
+  textura: THREE.Texture;
+  angulo: number;
+  y: number;
+  ancho: number;
+}) {
+  const alto = ancho * 1.21;
+  const rArriba = radioEn(y + alto / 2) + 0.012;
+  const rAbajo = radioEn(y - alto / 2) + 0.012;
+  const arco = ancho / ((rArriba + rAbajo) / 2);
   return (
-    <mesh>
-      <planeGeometry args={[ancho, ancho * 1.11]} />
-      <meshStandardMaterial map={textura} transparent roughness={0.35} metalness={0.3} />
+    <mesh position-y={y}>
+      <cylinderGeometry args={[rArriba, rAbajo, alto, 24, 1, true, angulo - arco / 2, arco]} />
+      <meshStandardMaterial map={textura} transparent alphaTest={0.4} roughness={0.35} metalness={0.2} polygonOffset polygonOffsetFactor={-2} />
     </mesh>
   );
 }
@@ -355,7 +376,6 @@ function Bolas({ agitando, escudo }: { agitando: boolean; escudo: HTMLImageEleme
           position={p}
           rotation={giros[i]}
           material={materiales[i % 2]}
-          castShadow
         >
           <sphereGeometry args={[BOLA_R, 24, 16]} />
         </mesh>
@@ -375,12 +395,14 @@ const DUR_APERTURA = 1.1;
 function BolaPremiada({
   fase,
   rareza,
+  colorBola,
   escudo,
   onAbrir,
   onAbierta,
 }: {
   fase: FaseSala;
   rareza: Rareza | null;
+  colorBola: ColorBola;
   escudo: HTMLImageElement;
   onAbrir: () => void;
   onAbierta: () => void;
@@ -400,15 +422,16 @@ function BolaPremiada({
   const material = useMemo(
     () =>
       new THREE.MeshPhysicalMaterial({
-        roughness: 0.15,
+        roughness: colorBola === "dorada" ? 0.25 : 0.15,
+        metalness: colorBola === "dorada" ? 0.85 : 0,
         clearcoat: 1,
         clearcoatRoughness: 0.04,
-        map: texturaBola("#b80f1c", escudo),
+        map: texturaBola(COLOR_BOLA[colorBola], escudo),
         emissive: new THREE.Color("#000000"),
         side: THREE.DoubleSide,
         transparent: true,
       }),
-    [escudo],
+    [escudo, colorBola],
   );
   const interior = useMemo(
     () => new THREE.MeshStandardMaterial({ color: "#f4efe6", roughness: 0.5, side: THREE.BackSide, transparent: true }),
@@ -452,19 +475,19 @@ function BolaPremiada({
     if (fase === "soltando") {
       let y: number;
       let z: number;
-      if (t < 0.3) {
+      if (t < 0.22) {
         y = VENTANA_Y - 0.05;
-        z = zVentana - 0.1 + (t / 0.3) * 0.3;
-      } else if (t < 0.65) {
-        const k = (t - 0.3) / 0.35;
+        z = zVentana - 0.1 + (t / 0.22) * 0.3;
+      } else if (t < 0.5) {
+        const k = (t - 0.22) / 0.28;
         y = VENTANA_Y - 0.05 + (R - (VENTANA_Y - 0.05)) * k * k;
         z = zVentana + 0.2 + k * 0.35;
-      } else if (t < 1) {
-        const k = (t - 0.65) / 0.35;
+      } else if (t < 0.8) {
+        const k = (t - 0.5) / 0.3;
         y = R + Math.sin(k * Math.PI) * 0.22;
         z = zVentana + 0.55 + k * 0.3;
       } else {
-        const k = Math.min(1, (t - 1) / 0.6);
+        const k = Math.min(1, (t - 0.8) / 0.45);
         y = R + Math.sin(Math.min(1, k * 2) * Math.PI) * 0.04;
         z = zVentana + 0.85 + (1 - (1 - k) * (1 - k)) * 0.5;
       }
@@ -475,7 +498,7 @@ function BolaPremiada({
       mat.emissive.set("#000000");
     } else if (fase === "bola") {
       // Sube desde el suelo hasta ponerse delante, girando para enseñar el escudo
-      const k = Math.min(1, t / 1);
+      const k = Math.min(1, t / 0.85);
       const e = 1 - Math.pow(1 - k, 3);
       g.position.lerpVectors(suelo.current, delante, e);
       g.position.y += Math.sin(e * Math.PI) * 0.5 + (k === 1 ? Math.sin(t * 2) * 0.03 : 0);
@@ -547,7 +570,6 @@ function BolaPremiada({
       <mesh
         ref={entera}
         material={material}
-        castShadow
         onClick={(e) => {
           if (fase !== "bola") return;
           e.stopPropagation();
@@ -663,7 +685,7 @@ function Moneda({ activa, onDentro }: { activa: boolean; onDentro: () => void })
 
   return (
     <group ref={ref} visible={false}>
-      <mesh material={materiales} castShadow>
+      <mesh material={materiales}>
         <cylinderGeometry args={[RM, RM, 0.014, 48]} />
       </mesh>
     </group>
@@ -677,7 +699,12 @@ type Avisos = {
   onAbierta: () => void;
 };
 
-function Maquina({ fase, rareza, ...avisos }: { fase: FaseSala; rareza: Rareza | null } & Avisos) {
+function Maquina({
+  fase,
+  rareza,
+  colorBola,
+  ...avisos
+}: { fase: FaseSala; rareza: Rareza | null; colorBola: ColorBola } & Avisos) {
   const m = useMateriales();
   const escudoTex = useTexture("/escudo-gachapon.webp", (t) => {
     t.colorSpace = THREE.SRGBColorSpace;
@@ -696,7 +723,7 @@ function Maquina({ fase, rareza, ...avisos }: { fase: FaseSala; rareza: Rareza |
   return (
     <group>
       {/* Peana */}
-      <mesh position-y={BASE_H / 2} material={m.rojo} castShadow receiveShadow>
+      <mesh position-y={BASE_H / 2} material={m.rojo}>
         <cylinderGeometry args={[0.98, 1.02, BASE_H, 64]} />
       </mesh>
       <mesh position-y={0.012} rotation-x={Math.PI / 2} material={m.oro}>
@@ -707,13 +734,13 @@ function Maquina({ fase, rareza, ...avisos }: { fase: FaseSala; rareza: Rareza |
       </mesh>
 
       {/* Cuerpo rojo con paneles blancos y filos dorados */}
-      <mesh position-y={CUERPO_Y0 + CUERPO.alto / 2} material={m.rojo} castShadow receiveShadow>
+      <mesh position-y={CUERPO_Y0 + CUERPO.alto / 2} material={m.rojo}>
         <cylinderGeometry args={[CUERPO.arriba, CUERPO.abajo, CUERPO.alto, 96]} />
       </mesh>
       {[0.36, -1.26, Math.PI + 0.36, Math.PI - 1.26].map((inicio) => (
         <mesh key={inicio} position-y={CUERPO_Y0 + CUERPO.alto / 2} material={m.blanco}>
           <cylinderGeometry
-            args={[CUERPO.arriba + 0.006, CUERPO.abajo + 0.006, CUERPO.alto - 0.16, 48, 1, true, inicio, 0.9]}
+            args={[CUERPO.arriba + 0.008, CUERPO.abajo + 0.008, CUERPO.alto - 0.16, 48, 1, true, inicio, 0.9]}
           />
         </mesh>
       ))}
@@ -734,17 +761,16 @@ function Maquina({ fase, rareza, ...avisos }: { fase: FaseSala; rareza: Rareza |
       </mesh>
 
       {/* Escudos de los paneles */}
-      <EnCuerpo angulo={-0.82} y={1.02}>
-        <Escudo textura={escudoTex} ancho={0.36} />
-      </EnCuerpo>
-      <EnCuerpo angulo={0.82} y={0.62}>
-        <Escudo textura={escudoTex} ancho={0.3} />
-      </EnCuerpo>
+      {/* Los dos a la misma altura y en el centro de su panel */}
+      <EscudoCurvo textura={escudoTex} angulo={-0.81} y={0.78} ancho={0.32} />
+      <EscudoCurvo textura={escudoTex} angulo={0.81} y={0.78} ancho={0.32} />
 
       {/* Placa dorada del monedero */}
       <EnCuerpo y={MONEDERO_Y} angulo={0} separacion={0.02}>
-        <mesh material={m.oro}>
+        <mesh>
           <boxGeometry args={[0.36, 0.36, 0.04]} />
+          {/* Oro cepillado: más mate para que no la queme el foco de frente */}
+          <meshStandardMaterial color="#b9852a" metalness={1} roughness={0.5} envMapIntensity={0.9} />
         </mesh>
         <mesh position-z={0.022} material={m.negro}>
           <boxGeometry args={[0.03, 0.2, 0.01]} />
@@ -804,7 +830,7 @@ function Maquina({ fase, rareza, ...avisos }: { fase: FaseSala; rareza: Rareza |
         </mesh>
         {/* Escudo de remate */}
         <group position={[0, 0.72, 0]}>
-          <mesh position-z={-0.02} material={m.oro}>
+          <mesh position={[0, -0.12, -0.05]} material={m.oro}>
             <boxGeometry args={[0.06, 0.42, 0.04]} />
           </mesh>
           <mesh>
@@ -828,6 +854,7 @@ function Maquina({ fase, rareza, ...avisos }: { fase: FaseSala; rareza: Rareza |
       <BolaPremiada
         fase={fase}
         rareza={rareza}
+        colorBola={colorBola}
         escudo={escudoImg}
         onAbrir={avisos.onAbrir}
         onAbierta={avisos.onAbierta}
@@ -880,40 +907,163 @@ function Humo() {
   );
 }
 
+// Órbita libre: en la sala se puede girar alrededor de la máquina con el dedo
+type Orbita = { az: number; el: number; velAz: number; arrastrando: boolean };
+
 // Mueve la cámara con suavidad entre encuadres. La distancia se calcula para que
-// quepa el ancho y el alto pedidos en cualquier pantalla (móvil o escritorio)
-function Camara({ fase }: { fase: FaseSala }) {
+// quepa el ancho y el alto pedidos en cualquier pantalla (móvil o escritorio).
+// Al tirar, la cámara vuelve sola al frente de la máquina.
+function Camara({ fase, orbita }: { fase: FaseSala; orbita: React.RefObject<Orbita> }) {
   const mira = useRef(CAMARA.lejos.mira.clone());
+  // El mismo objeto que mueve el dedo (se guarda en una ref propia para animarlo)
+  const estado = useRef(orbita.current);
+  const dist = useRef(0);
+  const desde = useRef(CAMARA.lejos.desde.clone().normalize());
   const { camera, size } = useThree();
   useFrame((_, dt) => {
-    const d = fase === "sala" ? CAMARA.lejos : fase === "moneda" ? CAMARA.ranura : CAMARA.maquina;
+    const o = estado.current;
+    const enSala = fase === "sala";
+    if (enSala) {
+      // Inercia al soltar el dedo
+      if (!o.arrastrando) {
+        o.az += o.velAz * dt;
+        o.velAz *= Math.exp(-dt * 2.5);
+      }
+    } else {
+      // De vuelta al frente por el camino más corto
+      o.az = Math.atan2(Math.sin(o.az), Math.cos(o.az));
+      o.velAz = 0;
+      const k = Math.min(1, dt * 3);
+      o.az += (0 - o.az) * k;
+      o.el += (0 - o.el) * k;
+    }
+    const d = enSala ? CAMARA.lejos : fase === "moneda" ? CAMARA.ranura : CAMARA.maquina;
     const cam = camera as THREE.PerspectiveCamera;
     const tanV = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
     const tanH = tanV * (size.width / size.height);
-    const dist = Math.max(d.ancho / 2 / tanH, d.alto / 2 / tanV);
-    const pos = d.desde.clone().normalize().multiplyScalar(dist).add(d.mira);
+    const objetivo = Math.max(d.ancho / 2 / tanH, d.alto / 2 / tanV);
+    // Se suavizan por separado la distancia, la dirección y el punto al que mira,
+    // y la posición se calcula sobre la órbita (nunca atraviesa la máquina)
     const k = Math.min(1, dt * 1.8);
-    camera.position.lerp(pos, k);
+    dist.current = dist.current === 0 ? objetivo * 1.25 : dist.current + (objetivo - dist.current) * k;
+    desde.current.lerp(d.desde.clone().normalize(), k).normalize();
     mira.current.lerp(d.mira, k);
+    const dir = desde.current
+      .clone()
+      .applyAxisAngle(new THREE.Vector3(1, 0, 0), -o.el)
+      .applyAxisAngle(new THREE.Vector3(0, 1, 0), o.az);
+    camera.position.copy(dir.multiplyScalar(dist.current).add(mira.current));
     camera.lookAt(mira.current);
   });
   return null;
 }
 
+// Compila de antemano todos los materiales (también los de la moneda y la bola,
+// que al principio están ocultos) para que no haya tirones cuando aparecen
+function Precompilar() {
+  const { gl, scene, camera } = useThree();
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      const ocultos: THREE.Object3D[] = [];
+      scene.traverse((o) => {
+        if (!o.visible) {
+          ocultos.push(o);
+          o.visible = true;
+        }
+      });
+      gl.compile(scene, camera);
+      for (const o of ocultos) o.visible = false;
+    });
+    return () => cancelAnimationFrame(id);
+  }, [gl, scene, camera]);
+  return null;
+}
+
+// Sombra suave fija bajo la máquina (mucho más ligera que una sombra en tiempo real)
+function SombraSuelo() {
+  const textura = useMemo(() => {
+    const c = document.createElement("canvas");
+    c.width = c.height = 128;
+    const g = c.getContext("2d")!;
+    const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, "rgba(0,0,0,.85)");
+    gr.addColorStop(0.55, "rgba(0,0,0,.45)");
+    gr.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(c);
+  }, []);
+  return (
+    <mesh rotation-x={-Math.PI / 2} position-y={0.004} renderOrder={1}>
+      <planeGeometry args={[3, 3]} />
+      <meshBasicMaterial map={textura} transparent depthWrite={false} />
+    </mesh>
+  );
+}
+
 export default function Escena({
   fase,
   rareza,
+  colorBola,
   onListo,
   ...avisos
-}: { fase: FaseSala; rareza: Rareza | null; onListo?: () => void } & Avisos) {
+}: { fase: FaseSala; rareza: Rareza | null; colorBola: ColorBola; onListo?: () => void } & Avisos) {
+  const orbita = useRef<Orbita>({ az: 0, el: 0, velAz: 0, arrastrando: false });
+  const dedo = useRef<{ x: number; y: number; t: number } | null>(null);
+  // Calidad automática: si el móvil no llega a ir fluido, se baja (sin suelo espejo,
+  // menos resolución y menos partículas)
+  const [baja, setBaja] = useState(false);
+  const [dpr, setDpr] = useState(1.5);
+  const enSala = fase === "sala";
+
   return (
+    <div
+      className="size-full touch-none"
+      onPointerDown={(e) => {
+        if (!enSala) return;
+        dedo.current = { x: e.clientX, y: e.clientY, t: performance.now() };
+        orbita.current.arrastrando = true;
+        orbita.current.velAz = 0;
+      }}
+      onPointerMove={(e) => {
+        const d = dedo.current;
+        if (!d || !enSala) return;
+        const o = orbita.current;
+        const ahora = performance.now();
+        const dx = e.clientX - d.x;
+        const dy = e.clientY - d.y;
+        const giro = -dx * 0.009;
+        o.az += giro;
+        o.el = Math.max(-0.12, Math.min(0.45, o.el + dy * 0.004));
+        o.velAz = giro / Math.max(0.008, (ahora - d.t) / 1000);
+        dedo.current = { x: e.clientX, y: e.clientY, t: ahora };
+      }}
+      onPointerUp={() => {
+        dedo.current = null;
+        orbita.current.arrastrando = false;
+      }}
+      onPointerCancel={() => {
+        dedo.current = null;
+        orbita.current.arrastrando = false;
+      }}
+    >
     <Canvas
-      shadows
-      dpr={[1, 1.5]}
+      dpr={dpr}
       camera={{ fov: 30, position: [0, 2.4, 20], near: 0.1, far: 60 }}
       gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.25, powerPreference: "high-performance" }}
       onCreated={() => onListo?.()}
     >
+      <PerformanceMonitor
+        onDecline={() => {
+          setDpr(1);
+          setBaja(true);
+        }}
+        flipflops={2}
+        onFallback={() => {
+          setDpr(1);
+          setBaja(true);
+        }}
+      />
       <color attach="background" args={["#020203"]} />
       <fog attach="fog" args={["#020203", 10, 30]} />
 
@@ -937,41 +1087,46 @@ export default function Escena({
         anglePower={5}
         intensity={520}
         color="#ffdca3"
-        castShadow
-        shadow-mapSize={[512, 512]}
         opacity={0.55}
       />
       {/* Luz de relleno suave por delante y un contraluz rojo */}
       <pointLight position={[0, 2.2, 5]} intensity={18} distance={14} color="#ffe2c2" />
       <pointLight position={[0, 3, -3]} intensity={20} distance={9} color="#ff2a2a" />
 
-      <Sparkles count={90} scale={[2.4, 8, 2.4]} position={[0, 4.6, 0]} size={2.2} speed={0.22} opacity={0.75} color="#ffe9c4" />
+      <Sparkles count={baja ? 40 : 90} scale={[2.4, 8, 2.4]} position={[0, 4.6, 0]} size={2.2} speed={0.22} opacity={0.75} color="#ffe9c4" />
 
       <Suspense fallback={null}>
-        <Maquina fase={fase} rareza={rareza} {...avisos} />
+        <Maquina fase={fase} rareza={rareza} colorBola={colorBola} {...avisos} />
+        <Precompilar />
       </Suspense>
+      <SombraSuelo />
       <Humo />
 
-      {/* Suelo mojado que refleja la máquina */}
-      <mesh rotation-x={-Math.PI / 2} receiveShadow>
+      {/* Suelo mojado que refleja la máquina (en calidad baja, suelo brillante sin espejo) */}
+      <mesh rotation-x={-Math.PI / 2}>
         <planeGeometry args={[60, 60]} />
-        <MeshReflectorMaterial
-          blur={[240, 60]}
-          resolution={256}
-          mixBlur={0.9}
-          mixStrength={9}
-          roughness={0.55}
-          depthScale={1.1}
-          minDepthThreshold={0.35}
-          maxDepthThreshold={1.4}
-          color="#0a0a0c"
-          metalness={0.6}
-          mirror={0.75}
-        />
+        {baja ? (
+          <meshStandardMaterial color="#0c0a0b" metalness={0.7} roughness={0.35} />
+        ) : (
+          <MeshReflectorMaterial
+            blur={[240, 60]}
+            resolution={256}
+            mixBlur={0.9}
+            mixStrength={9}
+            roughness={0.55}
+            depthScale={1.1}
+            minDepthThreshold={0.35}
+            maxDepthThreshold={1.4}
+            color="#0a0a0c"
+            metalness={0.6}
+            mirror={0.75}
+          />
+        )}
       </mesh>
 
-      <Camara fase={fase} />
+      <Camara fase={fase} orbita={orbita} />
     </Canvas>
+    </div>
   );
 }
 
