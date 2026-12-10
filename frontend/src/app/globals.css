@@ -111,6 +111,8 @@ body {
   display: flex;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
+  /* Al encajar, respeta el margen interior (si no, el primero queda cortado) */
+  scroll-padding-inline: 1rem;
   scrollbar-width: none;
   overscroll-behavior-x: contain;
   &::-webkit-scrollbar {
