@@ -58,6 +58,7 @@
   --color-exito: var(--exito);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-tiza: var(--font-caveat);
   --color-sevilla: #d70f1d;
   --color-sevilla-oscuro: #7a0811;
   --ease-suave: cubic-bezier(0.22, 1, 0.36, 1);
@@ -107,6 +108,28 @@ body {
 }
 
 /* Carrusel horizontal que encaja tarjeta a tarjeta, sin barra visible */
+/* Pizarra de entrenador: verde con restos de tiza y marco de madera */
+@utility pizarra {
+  background:
+    radial-gradient(ellipse at 25% 15%, rgb(255 255 255 / 0.07), transparent 55%),
+    radial-gradient(ellipse at 80% 85%, rgb(255 255 255 / 0.05), transparent 50%),
+    radial-gradient(circle at 60% 40%, rgb(0 0 0 / 0.18), transparent 70%),
+    #1f3a2c;
+  border: 6px solid #7a5232;
+  box-shadow:
+    inset 0 0 0 2px rgb(0 0 0 / 0.25),
+    inset 0 0 40px rgb(0 0 0 / 0.45),
+    0 20px 50px rgb(0 0 0 / 0.5);
+  color: #f3f1e8;
+}
+
+/* Texto de tiza: blanco roto con un poco de polvo alrededor */
+@utility tiza {
+  font-family: var(--font-caveat);
+  color: #f3f1e8;
+  text-shadow: 0 0 1px rgb(255 255 255 / 0.6), 0 0 6px rgb(255 255 255 / 0.15);
+}
+
 @utility carrusel {
   display: flex;
   overflow-x: auto;

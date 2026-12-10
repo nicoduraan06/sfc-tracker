@@ -1,12 +1,15 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Caveat, Geist, Geist_Mono } from "next/font/google";
 import InstalarApp from "@/components/InstalarApp";
+import Bienvenida from "@/components/tutorial/Bienvenida";
 import Navegacion from "@/components/Navegacion";
 import OneSignalInit from "@/components/OneSignalInit";
 import Proveedores from "@/components/Proveedores";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
+// Letra a mano, de tiza, para la pizarra del tutorial
+const caveat = Caveat({ variable: "--font-caveat", subsets: ["latin"] });
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
@@ -39,11 +42,12 @@ export default function RootLayout({
   return (
     <html lang="es" data-scroll-behavior="smooth">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} min-h-screen bg-fondo pb-28 text-texto antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} ${caveat.variable} min-h-screen bg-fondo pb-28 text-texto antialiased`}
       >
         <Proveedores>
           <Navegacion />
           <InstalarApp />
+          <Bienvenida />
           {children}
         </Proveedores>
         <OneSignalInit />
