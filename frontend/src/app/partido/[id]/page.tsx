@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import VistaPartido, { type PartidoFicha } from "@/components/partido/VistaPartido";
+import { getNoticiasConvocatoria } from "@/lib/listaConvocatoria";
 import { supabase } from "@/lib/supabase";
 
 export const revalidate = 60;
@@ -32,17 +33,9 @@ export default async function PartidoPage({ params }: { params: Promise<{ id: st
     fotos[partes[0]] ??= j.foto_url;
   }
 
-  // Convocatoria: la noticia más reciente que la anuncie en los 3 días previos
-  const inicio = new Date(partido.fecha).getTime();
-  const { data: noticias } = await supabase
-    .from("noticias")
-    .select("titulo, url, fuente, fecha")
-    .gte("fecha", new Date(inicio - 3 * 86_400_000).toISOString())
-    .lte("fecha", partido.fecha)
-    .order("fecha", { ascending: false })
-    .limit(200);
-  const convocatoria =
-    (noticias ?? []).find((n) => /convocatoria|convocados|lista de \d+/.test(quitarTildes(n.titulo))) ?? null;
+  // Convocatoria: la noticia que la anuncia (la lista se ve en su propia página)
+  const noticias = await getNoticiasConvocatoria(partido.fecha);
+  const convocatoria = noticias[0] ?? null;
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pt-6">

@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import Escudo from "@/components/Escudo";
 import CampoAlineacion from "@/components/partido/CampoAlineacion";
@@ -166,10 +167,8 @@ export default function VistaPartido({
       </section>
 
       {convocatoria && estado === "previa" && (
-        <a
-          href={convocatoria.url}
-          target="_blank"
-          rel="noopener noreferrer"
+        <Link
+          href={`/partido/${partido.id}/convocatoria`}
           className="tarjeta flex items-center gap-3 p-4 transition-transform active:scale-[0.98]"
         >
           <span className="text-3xl">📋</span>
@@ -179,7 +178,7 @@ export default function VistaPartido({
             <span className="block text-xs text-texto-4">{convocatoria.fuente}</span>
           </span>
           <span aria-hidden className="text-xl text-texto-4">›</span>
-        </a>
+        </Link>
       )}
 
       {/* Pestañas */}
