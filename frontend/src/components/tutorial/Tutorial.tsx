@@ -95,7 +95,7 @@ const PASOS: Paso[] = [
     marca: "pretemporada",
     titulo: "¡Al campo!",
     texto:
-      "Ya conoces la táctica. Completa la Pretemporada para ganar más Bilardines… y ahora, ¡a estrenar tus Bilardines en el gachapón!",
+      "Tus misiones de Pretemporada te esperan en esta esquina, en todas las páginas: complétalas y gana más Bilardines. Y ahora… ¡a estrenar tus Bilardines en el gachapón!",
   },
 ];
 
