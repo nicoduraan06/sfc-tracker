@@ -16,18 +16,28 @@ export const JUEGOS = {
     emoji: "🧤",
     instrucciones: "Cuando el rival chute, toca el lado al que va el balón. Si te tiras antes, te engaña.",
   },
+  toques: {
+    nombre: "Toques",
+    emoji: "🦶",
+    instrucciones: "30 segundos para dar todos los toques que puedas sin que el balón caiga al suelo.",
+  },
 } as const;
 
 export type Juego = keyof typeof JUEGOS;
 
 // Los que ya están hechos (se van sumando)
-export const JUEGOS_LISTOS: Juego[] = ["penalti", "portero"];
+export const JUEGOS_LISTOS: Juego[] = ["penalti", "portero", "toques"];
 export const POR_RONDA = 3;
 export const PUNTOS_POR_JUEGO = 100;
 export const TOPE_RONDAS = 7;
 
 export function elegirJuegos(): Juego[] {
-  const monton = [...JUEGOS_LISTOS].sort(() => Math.random() - 0.5);
+  // Barajado justo (Fisher-Yates)
+  const monton = [...JUEGOS_LISTOS];
+  for (let i = monton.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [monton[i], monton[j]] = [monton[j], monton[i]];
+  }
   return monton.slice(0, Math.min(POR_RONDA, monton.length));
 }
 
