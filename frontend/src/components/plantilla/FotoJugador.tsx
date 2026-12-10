@@ -14,7 +14,27 @@ import { useEffect, useRef, useState } from "react";
 // public/jugadores/<id de Transfermarkt>.jpg con el fondo quitado y puesto en
 // blanco, para que se vean igual que los retratos de estudio.
 
+// El tipo de cada foto se guarda en el móvil: analizarla cuesta (hay que leer
+// sus píxeles) y así solo se hace la primera vez que se ve
+const CLAVE_TIPOS = "tipos-foto-jugador";
 const tipos = new Map<string, "estudio" | "partido">();
+
+function leerTipos(): Record<string, "estudio" | "partido"> {
+  try {
+    return JSON.parse(localStorage.getItem(CLAVE_TIPOS) ?? "{}");
+  } catch {
+    return {};
+  }
+}
+
+function guardarTipo(url: string, t: "estudio" | "partido") {
+  tipos.set(url, t);
+  try {
+    localStorage.setItem(CLAVE_TIPOS, JSON.stringify({ ...leerTipos(), [url]: t }));
+  } catch {
+    // sin espacio o en modo privado: no pasa nada, se vuelve a analizar
+  }
+}
 
 const SIN_FONDO = new Set(["155025", "385105", "569598", "655012", "783373"]);
 
@@ -66,8 +86,10 @@ export default function FotoJugador({
 
   const analizar = (img: HTMLImageElement) => {
     if (!url) return;
-    const t = tipos.get(url) ?? tipoDeFoto(img);
-    tipos.set(url, t);
+    const conocido = tipos.get(url) ?? leerTipos()[url];
+    const t = conocido ?? tipoDeFoto(img);
+    if (!conocido) guardarTipo(url, t);
+    else tipos.set(url, t);
     setTipo(t);
   };
 
@@ -105,6 +127,7 @@ export default function FotoJugador({
         src={url}
         alt={nombre}
         loading="lazy"
+        decoding="async"
         ref={foto}
         crossOrigin="anonymous"
         onLoad={(e) => analizar(e.currentTarget)}

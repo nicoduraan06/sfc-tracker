@@ -53,7 +53,7 @@ function Ficha({ j }: { j: JugadorPlantilla }) {
         )}
         <Insignias j={j} className="absolute -bottom-0.5 -right-1" />
       </span>
-      <span className="mt-1 max-w-[76px] truncate rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur">
+      <span className="mt-1 max-w-[76px] truncate rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-semibold text-white">
         {apellido(j.nombre)}
       </span>
     </Link>
