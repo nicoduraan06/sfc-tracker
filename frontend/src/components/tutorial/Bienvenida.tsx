@@ -2,10 +2,10 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getOneSignal } from "@/lib/onesignal";
 import { cobrarMision, getPretemporada, marcarTutorial } from "@/lib/pretemporada";
-import { iniciarTutorial, TUTORIAL_LISTO } from "@/lib/tutorial";
+import { EVENTO_TUTORIAL, iniciarTutorial, TUTORIAL_LISTO, tutorialEnCurso } from "@/lib/tutorial";
 import { useUsuario } from "@/lib/useUsuario";
 
 // Lo primero que ve alguien al entrar por primera vez (y los que ya estaban
@@ -83,9 +83,23 @@ export default function Bienvenida() {
 
   const nombre = (usuario?.user_metadata?.nombre as string | undefined)?.split(" ")[0] ?? "";
   const pausada = SIN_BIENVENIDA.some((r) => ruta.startsWith(r));
+  const id = usuario?.id;
+  // Una vez que se ha enseñado (o el tutorial ha arrancado), no vuelve a salir
+  // hasta que se abra la app de nuevo
+  const decidida = useRef(false);
+
+  // Si el tutorial arranca (desde aquí o desde el perfil), la bienvenida se va
+  useEffect(() => {
+    const cerrar = () => {
+      decidida.current = true;
+      setPasos([]);
+    };
+    window.addEventListener(EVENTO_TUTORIAL, cerrar);
+    return () => window.removeEventListener(EVENTO_TUTORIAL, cerrar);
+  }, []);
 
   useEffect(() => {
-    if (!usuario || pausada) return;
+    if (!id || pausada || decidida.current || tutorialEnCurso()) return;
     // En local se puede probar con ?probar-bienvenida aunque no esté activada
     const probar =
       process.env.NODE_ENV === "development" && new URLSearchParams(window.location.search).has("probar-bienvenida");
@@ -93,17 +107,21 @@ export default function Bienvenida() {
     let vivo = true;
     (async () => {
       const estado = await getPretemporada();
-      if (!vivo || (!probar && (!estado || estado.tutorial !== null))) return;
+      if (!vivo || decidida.current || tutorialEnCurso()) return;
+      if (!probar && (!estado || estado.tutorial !== null)) return;
       const conAvisos =
         (await puedePedirAvisos()) ||
         (probar && new URLSearchParams(window.location.search).get("probar-bienvenida") === "avisos");
       const lista: Paso[] = conAvisos ? ["avisos", "tutorial"] : ["tutorial"];
-      if (vivo) setPasos(lista);
+      if (vivo && !decidida.current && !tutorialEnCurso()) {
+        decidida.current = true;
+        setPasos(lista);
+      }
     })();
     return () => {
       vivo = false;
     };
-  }, [usuario, pausada]);
+  }, [id, pausada]);
 
   const paso = pasos[0];
   const siguiente = () => setPasos((p) => p.slice(1));

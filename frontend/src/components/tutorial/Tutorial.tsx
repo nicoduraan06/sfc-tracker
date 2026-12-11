@@ -8,7 +8,7 @@ import Moneda from "@/components/ui/Moneda";
 import { avisarCambioSaldo } from "@/lib/bilardines";
 import { cobrarRegaloBienvenida, marcarTutorial } from "@/lib/pretemporada";
 import { supabase } from "@/lib/supabase";
-import { EVENTO_TUTORIAL } from "@/lib/tutorial";
+import { apuntarTutorialEnCurso, EVENTO_TUTORIAL } from "@/lib/tutorial";
 
 // El tutorial: va por las páginas de verdad, oscurece la pantalla salvo lo que
 // explica (marcado con data-tutorial="..."), lo rodea con tiza, le pone una
@@ -147,6 +147,11 @@ export default function Tutorial() {
     window.addEventListener(EVENTO_TUTORIAL, empezar);
     return () => window.removeEventListener(EVENTO_TUTORIAL, empezar);
   }, []);
+
+  // Que la bienvenida sepa que el tutorial está abierto (y no salga encima)
+  useEffect(() => {
+    apuntarTutorialEnCurso(indice !== null);
+  }, [indice]);
 
   // Ir a la página del paso
   useEffect(() => {
