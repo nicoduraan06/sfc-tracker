@@ -254,7 +254,7 @@ export default function Carta3D({
           }}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={dorsoCarta(carta.tipo)} alt="" className="size-full object-fill" draggable={false} />
+          <img src={dorsoCarta(carta)} alt="" className="size-full object-fill" draggable={false} />
           <div
             className="absolute inset-x-[9%] bottom-[7%] rounded-2xl bg-black/70 p-3 text-center text-white backdrop-blur-md"
             style={{ fontSize: ancho * 0.042 }}

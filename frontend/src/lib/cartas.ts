@@ -81,7 +81,10 @@ const BASE = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/c
 // Sube VERSION cada vez que se vuelvan a subir las imágenes, para que nadie vea las de la caché
 const VERSION = 2;
 export const imagenCarta = (id: string) => `${BASE}/${id}.webp?v=${VERSION}`;
-export const dorsoCarta = (tipo: CartaAlbum["tipo"]) => `${BASE}/dorso-${tipo}.webp?v=${VERSION}`;
+// Cartas de homenaje: enteras en blanco y negro, también por detrás
+export const HOMENAJES = new Set(["homenaje-puerta", "homenaje-reyes"]);
+export const dorsoCarta = (carta: Pick<CartaAlbum, "id" | "tipo">) =>
+  `${BASE}/dorso-${carta.id && HOMENAJES.has(carta.id) ? "homenaje" : carta.tipo}.webp?v=${VERSION}`;
 
 export const numeroCarta = (n: number) => `#${String(n).padStart(3, "0")}`;
 

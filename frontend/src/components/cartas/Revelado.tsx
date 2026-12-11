@@ -225,7 +225,7 @@ export default function Revelado({
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={dorsoCarta(tirada.tipo)}
+                src={dorsoCarta(tirada)}
                 alt=""
                 className="size-full"
                 style={{ filter: `drop-shadow(0 0 18px ${rareza.color})` }}

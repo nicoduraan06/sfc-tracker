@@ -97,7 +97,7 @@ function Carta({ carta, control, flotar }: { carta: CartaVista; control: React.R
   const grupo = useRef<THREE.Group>(null);
   const vuelta = useRef(0);
   const rareza = RAREZAS[carta.rareza];
-  const [cara, dorso] = useTexture([imagenCarta(carta.id), dorsoCarta(carta.tipo)], (ts) => {
+  const [cara, dorso] = useTexture([imagenCarta(carta.id), dorsoCarta(carta)], (ts) => {
     for (const t of ts) {
       t.colorSpace = THREE.SRGBColorSpace;
       t.anisotropy = 8;
