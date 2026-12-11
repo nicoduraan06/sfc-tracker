@@ -3,6 +3,7 @@
 Uso: python cartas/componer_momento.py   (lee momentos.json y deja las cartas en momentos/cartas/)
 La foto se escala para llenar el hueco (sin recortar al jugador) y se encuadra con
 'foco' (0 = arriba, 1 = abajo). Debajo van título, subtítulo y texto; el año en la cinta roja.
+Con "homenaje": true, la carta entera sale en blanco y negro (y en la app, su dorso también).
 """
 import json
 from pathlib import Path
@@ -71,7 +72,11 @@ def componer(c, salida):
         y += tb + 12
     if c.get("año"):
         d.text((512, 1428), c["año"], font=fuente(40), anchor="mm", fill="white")
-    carta.convert("RGB").save(salida, quality=92)
+    final = carta.convert("RGB")
+    if c.get("homenaje"):
+        # Cartas de homenaje: la carta entera en blanco y negro
+        final = ImageOps.grayscale(final).convert("RGB")
+    final.save(salida, quality=92)
 
 if __name__ == "__main__":
     datos = json.loads((AQUI / "momentos.json").read_text(encoding="utf-8"))

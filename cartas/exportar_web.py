@@ -7,7 +7,7 @@ tal cual al bucket "cartas" de Supabase Storage.
 """
 import json
 from pathlib import Path
-from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
 
 AQUI = Path(__file__).parent
 SALIDA = AQUI / "web"
@@ -49,6 +49,10 @@ def main():
         n += 1
     guardar(AQUI / "marcos" / "normal-dorso.webp", SALIDA / "dorso-simple.webp")
     guardar(AQUI / "marcos" / "momento-dorso.webp", SALIDA / "dorso-momento.webp")
+    # Dorso de las cartas de homenaje: el de momento en blanco y negro
+    gris = AQUI / "momentos" / "dorso-homenaje.png"
+    ImageOps.grayscale(Image.open(AQUI / "marcos" / "momento-dorso.webp").convert("RGB")).save(gris)
+    guardar(gris, SALIDA / "dorso-homenaje.webp")
     peso = sum(f.stat().st_size for f in SALIDA.glob("*.webp")) / 1e6
     print(f"{n} cartas + 2 dorsos en {SALIDA} ({peso:.1f} MB)")
 
