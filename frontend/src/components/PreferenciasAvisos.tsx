@@ -22,7 +22,7 @@ const GRUPOS: { clave: keyof Prefs; titulo: string; detalle: string; icono: stri
   {
     clave: "club",
     titulo: "Noticias del club",
-    detalle: "Convocatorias, traspasos oficiales y lesiones",
+    detalle: "Convocatorias, traspasos oficiales, lesiones y vueltas",
     icono: "📰",
   },
 ];

@@ -17,6 +17,7 @@ from datetime import date
 import httpx
 
 from main import get_temporada_id, supabase
+from sync_lesiones import apuntar_altas
 
 TM_API = "https://transfermarkt-api.fly.dev"
 TM_SEVILLA_ID = "368"
@@ -280,6 +281,16 @@ def sync_transfermarkt() -> dict:
     for e in existentes:
         if e["id"] not in vistos:
             supabase.table("jugadores").update({"activo": False}).eq("id", e["id"]).execute()
+
+    # Los que estaban lesionados y ya no: alta (para avisar de su vuelta)
+    antes = {
+        b["jugador_id"]
+        for b in supabase.table("lesiones").select("jugador_id").eq("activa", True).eq("tipo", "lesion").execute().data
+    }
+    try:
+        apuntar_altas(antes, {b["jugador_id"] for b in bajas if b["tipo"] == "lesion"})
+    except Exception as e:  # noqa: BLE001 - sin la tabla de seguimiento (SQL 022) se sigue igual
+        print("Seguimiento de lesiones:", e)
 
     # Las bajas se sustituyen por las actuales
     supabase.table("lesiones").delete().neq("id", "00000000-0000-0000-0000-000000000000").execute()

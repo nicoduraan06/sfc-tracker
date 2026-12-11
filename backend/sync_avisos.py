@@ -1,7 +1,8 @@
 """Envía las notificaciones push (OneSignal) que no tienen que ser al segundo:
 
   porra abierta, última llamada, puntos tras el partido, convocatoria,
-  fichajes oficiales, lesiones nuevas, alguien entra en tu liga y fin de ronda.
+  fichajes oficiales, lesiones nuevas, vueltas de lesionados, alguien entra en tu
+  liga y fin de ronda.
 
 Los del partido en directo (alineación, inicio, goles, expulsión y final) los
 manda frontend/src/app/api/avisos-directo cada minuto.
@@ -258,6 +259,30 @@ def _avisos_lesiones(ahora, club_ok) -> int:
     return enviados
 
 
+def _avisos_vueltas(ahora, club_ok) -> int:
+    """Un lesionado vuelve a entrenar con el grupo o recibe el alta."""
+    filas = (
+        supabase.table("seguimiento_lesiones")
+        .select("jugador_id, desde, estado, jugadores(nombre)")
+        .in_("estado", ["grupo", "alta"])
+        .gte("actualizado", (ahora - timedelta(days=2)).strftime(FORMATO))
+        .execute()
+        .data
+    )
+    enviados = 0
+    for s in filas:
+        nombre = (s.get("jugadores") or {}).get("nombre", "Un jugador")
+        if s["estado"] == "grupo":
+            titulo, texto = f"💪 {nombre}", "Ya entrena con el grupo: su vuelta está cerca."
+        else:
+            titulo, texto = f"✅ {nombre}", "Recibe el alta: vuelve a estar disponible."
+        enviados += _avisar(
+            f"vuelta:{s['jugador_id']}:{s.get('desde')}:{s['estado']}",
+            [(titulo, texto, f"{WEB}/plantilla/{s['jugador_id']}", club_ok)],
+        )
+    return enviados
+
+
 def _avisos_ligas(ahora, porra_ok, nombres) -> int:
     """Alguien nuevo entra en una de tus ligas."""
     nuevos = (
@@ -409,6 +434,10 @@ def sync_avisos() -> dict:
     enviados += _avisos_convocatoria(siguiente, directo_ok)
     enviados += _avisos_fichajes(ahora, club_ok)
     enviados += _avisos_lesiones(ahora, club_ok)
+    try:
+        enviados += _avisos_vueltas(ahora, club_ok)
+    except Exception as e:  # noqa: BLE001 - sin la tabla de seguimiento (SQL 022) se sigue igual
+        print("Avisos de vuelta:", e)
     enviados += _avisos_ligas(ahora, porra_ok, nombres)
     enviados += _avisos_rondas(ahora, porra_ok)
 
