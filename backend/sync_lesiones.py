@@ -8,11 +8,19 @@ apunta lo último que se sabe:
 - "recibe el alta", "entra en la convocatoria"...       -> estado "alta"
 - "tres semanas de baja", "un mes fuera"...             -> nueva fecha de vuelta
 
+Además, cada vez:
+- se vuelve a mirar Transfermarkt solo para los lesionados (su copia completa es
+  diaria y GitHub la lanza con horas de retraso): si ya no lo da por lesionado, alta;
+- se lee la lista de convocados del partido: si un lesionado está en ella, alta.
+
 Los avisos de vuelta los manda sync_avisos con lo que se apunta aquí.
 """
 
+import html
 import re
 from datetime import date, datetime, timedelta, timezone
+
+import httpx
 
 from clasificador import norm
 from main import supabase
@@ -171,11 +179,129 @@ def _fecha(texto: str) -> datetime:
     return datetime.fromisoformat(texto.replace("Z", "+00:00"))
 
 
+# ── Transfermarkt, solo para los lesionados ─────────────────────────────────
+
+
+def _refrescar_transfermarkt(bajas: list[dict]) -> list[tuple[str, str]]:
+    """Mira otra vez su lesión en Transfermarkt. Devuelve [(jugador_id, "alta")]
+    para los que ya no da por lesionados; a los demás les pone su fecha al día."""
+    from sync_transfermarkt import _activa, tm  # aquí dentro: se importan entre sí
+
+    hoy = date.today().isoformat()
+    altas = []
+    for b in bajas:
+        tm_id = (b.get("jugadores") or {}).get("tm_id")
+        if not tm_id:
+            continue
+        try:
+            lesiones = tm(f"/players/{tm_id}/injuries").get("injuries", [])
+        except Exception as e:  # noqa: BLE001 - si la API falla, se queda como estaba
+            print("Transfermarkt", tm_id, e)
+            continue
+        esta = next((l for l in lesiones if l.get("fromDate") == b.get("desde")), None)
+        if esta is None or not _activa(esta.get("fromDate"), esta.get("untilDate"), hoy):
+            # Ya no está lesionado: fuera de las bajas
+            supabase.table("lesiones").update({"activa": False}).eq("jugador_id", b["jugador_id"]).eq(
+                "tipo", "lesion"
+            ).execute()
+            altas.append((b["jugador_id"], "alta"))
+        elif esta.get("untilDate") != b.get("fecha_estimada_vuelta"):
+            supabase.table("lesiones").update({"fecha_estimada_vuelta": esta.get("untilDate")}).eq(
+                "jugador_id", b["jugador_id"]
+            ).eq("tipo", "lesion").execute()
+    return altas
+
+
+# ── La lista de convocados ──────────────────────────────────────────────────
+
+CABECERAS = {"User-Agent": "Mozilla/5.0 (compatible; PISALO/1.0)"}
+
+
+def _parrafos(pagina: str) -> list[str]:
+    limpio = re.sub(r"<(script|style|noscript)[^>]*>[\s\S]*?</\1>", " ", pagina, flags=re.I)
+    textos = [
+        re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", m.group(2)))).strip()
+        for m in re.finditer(r"<(p|li)[^>]*>([\s\S]*?)</\1>", limpio, flags=re.I)
+    ]
+    return [t for t in textos if len(t) > 30]
+
+
+def nombres_de_la_lista(textos: list[str]) -> list[str]:
+    """De todas las frases, la que parece una lista de nombres (muchos trozos
+    cortos separados por comas): «Los convocados son X, Y, Z... y W»."""
+    mejor: list[str] = []
+    for p in textos:
+        for frase in re.split(r"(?<=[a-záéíóúñ)])\.\s+(?=[A-ZÁÉÍÓÚÑ\"«])", p):
+            trozos = re.split(r",\s*|\s+y\s+(?=[A-ZÁÉÍÓÚÑ])", frase)
+            cortos = [t for t in trozos if len(t.split()) <= 3]
+            if len(cortos) < 10 or len(cortos) < len(trozos) * 0.7 or len(cortos) <= len(mejor):
+                continue
+            lista = []
+            for i, t in enumerate(trozos):
+                n = t.strip().rstrip(".;")
+                if i == 0:
+                    n = re.split(r":\s*|\b(?:son|por|a|lista)\s+(?=[A-ZÁÉÍÓÚÑ])", n)[-1].strip()
+                lista.append(n)
+            mejor = lista
+    return [n for n in mejor if re.match(r"[A-ZÁÉÍÓÚÑ]", n) and len(n.split()) <= 3]
+
+
+def _es_el(nombre_lista: str, nombre_jugador: str) -> bool:
+    """«Guridi», «Jon Guridi» o «M. Sierra» son él; «Rafa Romero» no es Isaac Romero."""
+    palabras = [p for p in re.split(r"[\s.]+", norm(nombre_lista)) if len(p) > 1]
+    suyas = norm(nombre_jugador).split()
+    return bool(palabras) and all(p in suyas for p in palabras)
+
+
+def _convocados(ahora: datetime) -> tuple[list[str], datetime] | None:
+    """Los convocados del partido de estos días (de la noticia que trae la lista)."""
+    partido = (
+        supabase.table("partidos")
+        .select("fecha")
+        .gte("fecha", (ahora - timedelta(hours=30)).isoformat())
+        .lte("fecha", (ahora + timedelta(days=2)).isoformat())
+        .order("fecha")
+        .limit(1)
+        .execute()
+        .data
+    )
+    if not partido:
+        return None
+    inicio = _fecha(partido[0]["fecha"])
+    noticias = (
+        supabase.table("noticias")
+        .select("titulo, url, fecha")
+        .gte("fecha", (inicio - timedelta(days=3)).isoformat())
+        .lte("fecha", inicio.isoformat())
+        .order("fecha", desc=True)
+        .limit(200)
+        .execute()
+        .data
+    )
+    noticias = [
+        n
+        for n in noticias
+        if re.search(r"convocatoria|convocados|lista de \d+", norm(n["titulo"]))
+        and not re.search(r"femenin|sevilla atletico|filial|juvenil", norm(n["titulo"]))
+    ]
+    for n in noticias[:4]:
+        try:
+            r = httpx.get(n["url"], headers=CABECERAS, timeout=10, follow_redirects=True)
+            if r.status_code != 200:
+                continue
+            lista = nombres_de_la_lista(_parrafos(r.text))
+        except Exception:  # noqa: BLE001 - un medio caído no para nada
+            continue
+        if len(lista) >= 10:
+            return lista, _fecha(n["fecha"])
+    return None
+
+
 def sync_lesiones() -> dict:
     ahora = datetime.now(timezone.utc)
     bajas = (
         supabase.table("lesiones")
-        .select("jugador_id, desde, fecha_estimada_vuelta, jugadores(nombre)")
+        .select("jugador_id, desde, fecha_estimada_vuelta, jugadores(nombre, tm_id)")
         .eq("activa", True)
         .eq("tipo", "lesion")
         .execute()
@@ -256,7 +382,33 @@ def sync_lesiones() -> dict:
             seguimiento[jugador_id] = nuevo
             cambios += 1
 
-    return {"lesionados": len(bajas), "cambios": cambios}
+    def dar_alta(jugador_id: str, titulo: str, url: str | None) -> None:
+        nonlocal cambios
+        s = seguimiento[jugador_id]
+        if s["estado"] == "alta":
+            return
+        nuevo = dict(s, estado="alta", noticia_titulo=titulo, noticia_url=url, actualizado=ahora.isoformat())
+        supabase.table("seguimiento_lesiones").upsert(nuevo).execute()
+        seguimiento[jugador_id] = nuevo
+        cambios += 1
+
+    # Está en la lista de convocados: alta segura
+    conv = _convocados(ahora)
+    if conv:
+        lista, fecha_lista = conv
+        for b in bajas:
+            nombre = (b.get("jugadores") or {}).get("nombre") or ""
+            desde = b.get("desde")
+            if desde and fecha_lista.date() < date.fromisoformat(desde):
+                continue
+            if any(_es_el(n, nombre) for n in lista):
+                dar_alta(b["jugador_id"], "Entra en la convocatoria", None)
+
+    # Transfermarkt ya no lo da por lesionado
+    for jugador_id, _ in _refrescar_transfermarkt(bajas):
+        dar_alta(jugador_id, "Transfermarkt le da el alta", None)
+
+    return {"lesionados": len(bajas), "cambios": cambios, "convocados": len(conv[0]) if conv else 0}
 
 
 def apuntar_altas(antes: set[str], ahora_lesionados: set[str]) -> None:
