@@ -243,10 +243,13 @@ async function getStatsYBajas(temporadaId: string, jugadorId?: string) {
   for (const x of b.data ?? []) {
     // Si tiene lesión y sanción a la vez, se muestra la lesión
     if (bajaDe.has(x.jugador_id) && x.tipo !== "lesion") continue;
+    const sigue = conSeguimiento(seg, x.jugador_id, x.desde, x.tipo, x.fecha_estimada_vuelta);
+    // Con el alta ya no es baja (aunque Transfermarkt aún no lo haya quitado)
+    if (sigue.estado === "alta") continue;
     bajaDe.set(x.jugador_id, {
       tipo: x.tipo as BajaJugador["tipo"],
       motivo: x.motivo,
-      ...conSeguimiento(seg, x.jugador_id, x.desde, x.tipo, x.fecha_estimada_vuelta),
+      ...sigue,
     });
   }
   return { porJugador, bajaDe };
@@ -342,8 +345,8 @@ export async function getBajas(): Promise<Baja[]> {
       estado,
     };
   });
-  // Primero los que ya vuelven; luego por fecha de vuelta
-  return lista.sort(
+  // Los que tienen el alta salen de la enfermería; primero los que ya vuelven
+  return lista.filter((b) => b.estado !== "alta").sort(
     (a, b) =>
       orden[a.estado] - orden[b.estado] || (a.vuelta ?? "9999").localeCompare(b.vuelta ?? "9999"),
   );
