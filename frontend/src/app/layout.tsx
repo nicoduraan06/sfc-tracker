@@ -31,6 +31,11 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   // Ocupar toda la pantalla en móviles con muesca (la app respeta las zonas seguras)
   viewportFit: "cover",
+  // Como una app: sin zoom con dos dedos ni al tocar un campo de texto
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
   // Color de la barra del navegador en el móvil, a juego con cada tema
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#f5f5f7" },

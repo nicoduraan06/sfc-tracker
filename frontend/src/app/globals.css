@@ -69,6 +69,15 @@ html {
   scroll-behavior: smooth;
 }
 
+/* Fija como una app: nada se sale por los lados (así no se puede arrastrar la
+   página hacia la derecha o la izquierda) y sin zoom con doble toque */
+html,
+body {
+  overflow-x: clip;
+  overscroll-behavior-x: none;
+  touch-action: manipulation;
+}
+
 body {
   /* Brillo rojo muy suave arriba, como un foco de estadio */
   background-image: radial-gradient(
