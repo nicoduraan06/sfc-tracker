@@ -9,7 +9,12 @@ export function etiquetaVuelta(b: { estado: EstadoLesion; vuelta: string | null 
 } {
   if (b.estado === "alta") return { texto: "✅ Recibe el alta", buena: true };
   if (b.estado === "grupo") return { texto: "💪 Ya entrena con el grupo", buena: true };
-  return { texto: b.vuelta ? `Vuelve ${FECHA_VUELTA.format(new Date(b.vuelta))}` : "Sin fecha", buena: false };
+  if (!b.vuelta) return { texto: "Sin fecha", buena: false };
+  // Si la fecha prevista ya ha pasado y aún no consta el alta, no se enseña una
+  // fecha vieja: está a punto de volver
+  const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(new Date());
+  if (b.vuelta.slice(0, 10) < hoy) return { texto: "A punto de volver", buena: true };
+  return { texto: `Vuelve ${FECHA_VUELTA.format(new Date(b.vuelta))}`, buena: false };
 }
 
 const CLASE_BUENA = "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300";
