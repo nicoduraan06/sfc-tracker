@@ -355,7 +355,7 @@
   {
    "clave": "homenaje-puerta",
    "foto": "homenaje-puerta.jpg",
-   "rareza": "legendaria",
+   "rareza": "mítica",
    "año": "2007",
    "foco": 0.4,
    "homenaje": true,
@@ -366,7 +366,7 @@
   {
    "clave": "homenaje-reyes",
    "foto": "homenaje-reyes.jpg",
-   "rareza": "legendaria",
+   "rareza": "mítica",
    "año": "2019",
    "foco": 0.4,
    "homenaje": true,
