@@ -10,11 +10,22 @@ export default function Proveedores({ children }: { children: React.ReactNode })
   // de pellizcar a mano
   useEffect(() => {
     const parar = (e: Event) => e.preventDefault();
+    // Ni arrastrar enlaces e imágenes, ni el menú de mantener pulsado (salvo en
+    // los campos de texto, para poder pegar)
+    const sinMenu = (e: Event) => {
+      const t = e.target as HTMLElement | null;
+      if (t?.closest("input, textarea, [contenteditable='true']")) return;
+      e.preventDefault();
+    };
     document.addEventListener("gesturestart", parar);
     document.addEventListener("gesturechange", parar);
+    document.addEventListener("dragstart", sinMenu);
+    document.addEventListener("contextmenu", sinMenu);
     return () => {
       document.removeEventListener("gesturestart", parar);
       document.removeEventListener("gesturechange", parar);
+      document.removeEventListener("dragstart", sinMenu);
+      document.removeEventListener("contextmenu", sinMenu);
     };
   }, []);
   return <MotionConfig reducedMotion="user">{children}</MotionConfig>;
