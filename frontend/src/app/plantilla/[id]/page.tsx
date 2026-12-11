@@ -9,6 +9,7 @@ import {
   banderaUrl,
   edad,
   escudoClubTm,
+  etiquetaVuelta,
   formatoValor,
   lugarEs,
   paisEs,
@@ -113,6 +114,11 @@ export default async function JugadorPage({ params }: { params: Promise<{ id: st
             <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-sevilla">
               {j.baja.tipo === "lesion" ? "🩹 " : "🟥 "}
               {j.baja.motivo}
+            </span>
+          )}
+          {j.baja && (j.baja.tipo === "lesion" || j.baja.vuelta) && (
+            <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-bold text-white">
+              {etiquetaVuelta(j.baja).texto}
             </span>
           )}
           {!j.baja && apercibido(j) && (

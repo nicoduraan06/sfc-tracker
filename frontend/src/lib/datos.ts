@@ -13,10 +13,14 @@ export type Totales = {
   rojas: number;
 };
 
+// Lo último que se sabe de un lesionado por las noticias
+export type EstadoLesion = "baja" | "grupo" | "alta";
+
 export type BajaJugador = {
   tipo: "lesion" | "sancion";
   motivo: string;
   vuelta: string | null;
+  estado: EstadoLesion;
 };
 
 export type JugadorPlantilla = Totales & {
@@ -77,7 +81,35 @@ export type Baja = {
   tipo: "lesion" | "sancion";
   motivo: string;
   vuelta: string | null;
+  estado: EstadoLesion;
 };
+
+type Seguimiento = { estado: EstadoLesion; vuelta: string | null };
+
+// Seguimiento de los lesionados (si la tabla aún no existe, vacío)
+async function getSeguimiento(jugadorId?: string): Promise<Map<string, Seguimiento>> {
+  let q = supabase.from("seguimiento_lesiones").select("jugador_id, desde, estado, vuelta_estimada");
+  if (jugadorId) q = q.eq("jugador_id", jugadorId);
+  const { data } = await q;
+  return new Map(
+    (data ?? []).map((s) => [
+      `${s.jugador_id}:${s.desde ?? ""}`,
+      { estado: s.estado as EstadoLesion, vuelta: s.vuelta_estimada as string | null },
+    ]),
+  );
+}
+
+// La baja con lo último que se sabe: la fecha de las noticias manda sobre la de Transfermarkt
+function conSeguimiento(
+  seg: Map<string, Seguimiento>,
+  jugadorId: string,
+  desde: string | null,
+  tipo: string,
+  vuelta: string | null,
+): { estado: EstadoLesion; vuelta: string | null } {
+  const s = tipo === "lesion" ? seg.get(`${jugadorId}:${desde ?? ""}`) : undefined;
+  return { estado: s?.estado ?? "baja", vuelta: s?.vuelta ?? vuelta };
+}
 
 // La temporada actual es la que tiene la fecha de inicio más reciente
 async function getTemporadaActualId() {
@@ -196,13 +228,13 @@ async function getStatsYBajas(temporadaId: string, jugadorId?: string) {
     .eq("temporada_id", temporadaId);
   let bajas = supabase
     .from("lesiones")
-    .select("jugador_id, tipo, motivo, fecha_estimada_vuelta")
+    .select("jugador_id, tipo, motivo, desde, fecha_estimada_vuelta")
     .eq("activa", true);
   if (jugadorId) {
     stats = stats.eq("jugador_id", jugadorId);
     bajas = bajas.eq("jugador_id", jugadorId);
   }
-  const [s, b] = await Promise.all([stats, bajas]);
+  const [s, b, seg] = await Promise.all([stats, bajas, getSeguimiento(jugadorId)]);
   const porJugador = new Map<string, FilaStats[]>();
   for (const f of (s.data ?? []) as FilaStats[]) {
     porJugador.set(f.jugador_id, [...(porJugador.get(f.jugador_id) ?? []), f]);
@@ -214,7 +246,7 @@ async function getStatsYBajas(temporadaId: string, jugadorId?: string) {
     bajaDe.set(x.jugador_id, {
       tipo: x.tipo as BajaJugador["tipo"],
       motivo: x.motivo,
-      vuelta: x.fecha_estimada_vuelta,
+      ...conSeguimiento(seg, x.jugador_id, x.desde, x.tipo, x.fecha_estimada_vuelta),
     });
   }
   return { porJugador, bajaDe };
@@ -280,14 +312,25 @@ export async function getNoticias(limite = 60) {
 }
 
 export async function getBajas(): Promise<Baja[]> {
-  const { data } = await supabase
-    .from("lesiones")
-    .select("id, tipo, motivo, fecha_estimada_vuelta, jugadores(id, nombre, foto_url)")
-    .eq("activa", true)
-    .order("fecha_estimada_vuelta", { ascending: true });
+  const [{ data }, seg] = await Promise.all([
+    supabase
+      .from("lesiones")
+      .select("id, jugador_id, tipo, motivo, desde, fecha_estimada_vuelta, jugadores(id, nombre, foto_url)")
+      .eq("activa", true)
+      .order("fecha_estimada_vuelta", { ascending: true }),
+    getSeguimiento(),
+  ]);
 
-  return (data ?? []).map((l) => {
+  const orden: Record<EstadoLesion, number> = { alta: 0, grupo: 1, baja: 2 };
+  const lista = (data ?? []).map((l) => {
     const j = Array.isArray(l.jugadores) ? l.jugadores[0] : l.jugadores;
+    const { estado, vuelta } = conSeguimiento(
+      seg,
+      l.jugador_id as string,
+      l.desde as string | null,
+      (l.tipo as string) ?? "lesion",
+      l.fecha_estimada_vuelta as string | null,
+    );
     return {
       id: l.id as string,
       jugadorId: (j?.id as string | undefined) ?? null,
@@ -295,7 +338,13 @@ export async function getBajas(): Promise<Baja[]> {
       foto: (j?.foto_url as string | null | undefined) ?? null,
       tipo: ((l.tipo as string) ?? "lesion") as Baja["tipo"],
       motivo: l.motivo as string,
-      vuelta: l.fecha_estimada_vuelta as string | null,
+      vuelta,
+      estado,
     };
   });
+  // Primero los que ya vuelven; luego por fecha de vuelta
+  return lista.sort(
+    (a, b) =>
+      orden[a.estado] - orden[b.estado] || (a.vuelta ?? "9999").localeCompare(b.vuelta ?? "9999"),
+  );
 }

@@ -4,13 +4,12 @@ import FotoJugador from "@/components/plantilla/FotoJugador";
 import Insignias from "@/components/plantilla/Insignias";
 import Seccion from "@/components/ui/Seccion";
 import { getPlantilla, type JugadorPlantilla } from "@/lib/datos";
-import { apercibido, apellido, formatoValor, GRUPOS, posicionEs } from "@/lib/jugadores";
+import { apercibido, apellido, claseVuelta, etiquetaVuelta, formatoValor, GRUPOS, posicionEs } from "@/lib/jugadores";
 
 export const revalidate = 300;
 
 export const metadata = { title: "Plantilla · PÍSALO" };
 
-const formatoFecha = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short" });
 
 function Destacado({
   titulo,
@@ -132,8 +131,10 @@ export default async function PlantillaPage() {
                         </p>
                       </div>
                       {j.baja && (
-                        <span className="shrink-0 rounded-full bg-superficie-2 px-2.5 py-1 text-xs font-medium text-texto-2">
-                          {j.baja.vuelta ? `Vuelve ${formatoFecha.format(new Date(j.baja.vuelta))}` : "Sin fecha"}
+                        <span
+                          className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${claseVuelta(etiquetaVuelta(j.baja).buena)}`}
+                        >
+                          {etiquetaVuelta(j.baja).texto}
                         </span>
                       )}
                     </Link>

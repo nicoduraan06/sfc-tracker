@@ -1,12 +1,7 @@
 import Link from "next/link";
 import FotoJugador from "@/components/plantilla/FotoJugador";
 import type { Baja } from "@/lib/datos";
-
-const formatoFecha = new Intl.DateTimeFormat("es-ES", {
-  day: "numeric",
-  month: "short",
-  timeZone: "Europe/Madrid",
-});
+import { claseVuelta, etiquetaVuelta } from "@/lib/jugadores";
 
 export default function Bajas({ bajas }: { bajas: Baja[] }) {
   if (bajas.length === 0) {
@@ -42,9 +37,14 @@ export default function Bajas({ bajas }: { bajas: Baja[] }) {
               <p className="truncate font-semibold">{b.jugador}</p>
               <p className="truncate text-sm text-texto-3">{b.motivo}</p>
             </div>
-            <span className="shrink-0 rounded-full bg-superficie-2 px-2.5 py-1 text-xs font-medium text-texto-2">
-              {b.vuelta ? `Vuelve ${formatoFecha.format(new Date(b.vuelta))}` : "Sin fecha"}
-            </span>
+            {(() => {
+              const v = etiquetaVuelta(b);
+              return (
+                <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${claseVuelta(v.buena)}`}>
+                  {v.texto}
+                </span>
+              );
+            })()}
           </Link>
         </li>
       ))}

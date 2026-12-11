@@ -1,4 +1,20 @@
-import type { JugadorPlantilla } from "@/lib/datos";
+import type { EstadoLesion, JugadorPlantilla } from "@/lib/datos";
+
+const FECHA_VUELTA = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short", timeZone: "Europe/Madrid" });
+
+// La etiqueta de la vuelta de una baja, con lo último que cuentan las noticias
+export function etiquetaVuelta(b: { estado: EstadoLesion; vuelta: string | null }): {
+  texto: string;
+  buena: boolean;
+} {
+  if (b.estado === "alta") return { texto: "✅ Recibe el alta", buena: true };
+  if (b.estado === "grupo") return { texto: "💪 Ya entrena con el grupo", buena: true };
+  return { texto: b.vuelta ? `Vuelve ${FECHA_VUELTA.format(new Date(b.vuelta))}` : "Sin fecha", buena: false };
+}
+
+const CLASE_BUENA = "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300";
+const CLASE_NORMAL = "bg-superficie-2 text-texto-2";
+export const claseVuelta = (buena: boolean) => (buena ? CLASE_BUENA : CLASE_NORMAL);
 
 export const POSICION_ES: Record<string, string> = {
   Goalkeeper: "Portero",

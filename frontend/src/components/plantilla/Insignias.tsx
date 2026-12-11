@@ -3,7 +3,7 @@ import { apercibido } from "@/lib/jugadores";
 
 // Iconos pequeños sobre la foto: lesión, sanción o apercibido (4 amarillas)
 export default function Insignias({ j, className = "" }: { j: JugadorPlantilla; className?: string }) {
-  if (j.baja?.tipo === "lesion") {
+  if (j.baja?.tipo === "lesion" && j.baja.estado !== "alta") {
     return (
       <span
         title={j.baja.motivo}
