@@ -17,7 +17,7 @@ import httpx
 
 from clasificador import clasificar, es_fiable, es_otro_deporte
 from main import supabase
-from relevancia import es_del_sevilla, es_publicidad
+from relevancia import es_de_exsevillista, es_del_sevilla, es_publicidad
 
 # Por orden de prioridad: si dos medios cuentan lo mismo, nos quedamos con el primero.
 # Todas pasan por relevancia.py, que solo deja lo que habla del Sevilla.
@@ -256,6 +256,11 @@ def sync_noticias() -> dict:
                 descartadas += 1
                 continue
 
+            if es_de_exsevillista(titulo, it["resumen"], claves, nombres):
+                tipo = "general"
+            else:
+                tipo = _tipo(clasificar(titulo, it["resumen"] or "", claves), medio)
+
             vistos.append(palabras)
             urls.add(it["url"])
             nuevas.append(
@@ -263,7 +268,7 @@ def sync_noticias() -> dict:
                     "titulo": titulo,
                     "resumen": it["resumen"],
                     "imagen": imagen,
-                    "tipo": _tipo(clasificar(titulo, it["resumen"] or "", claves), medio),
+                    "tipo": tipo,
                     "fecha": fecha.astimezone(timezone.utc).isoformat(),
                     "fuente": medio,
                     "url": it["url"],
