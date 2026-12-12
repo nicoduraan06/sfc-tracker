@@ -4,6 +4,7 @@ import { motion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import BotonInstalar from "@/components/BotonInstalar";
 import BotonNotificaciones from "@/components/BotonNotificaciones";
 import EditorFoto from "@/components/EditorFoto";
 import ResumenLogros from "@/components/logros/ResumenLogros";
@@ -354,6 +355,8 @@ export default function PerfilPage() {
           </div>
         </section>
       </Aparecer>
+
+      <BotonInstalar />
 
       {/* Volver a ver el tutorial */}
       <Aparecer>

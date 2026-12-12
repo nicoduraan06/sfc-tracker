@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import PreferenciasAvisos from "@/components/PreferenciasAvisos";
+import { pedirInstalar } from "@/lib/instalar";
 import { getOneSignal, type OneSignalApi } from "@/lib/onesignal";
 import { supabase } from "@/lib/supabase";
 
@@ -151,12 +152,16 @@ export default function BotonNotificaciones({ conPreferencias = true }: { conPre
       )}
 
       {estado === "ios-instalar" && (
-        <p className="text-texto-2">
-          En iPhone los avisos solo funcionan con la app instalada: pulsa{" "}
-          <strong>Compartir</strong> y luego{" "}
-          <strong>Añadir a pantalla de inicio</strong>, abre la app desde su
-          icono y actívalos desde aquí.
-        </p>
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-texto-2">En iPhone los avisos solo funcionan con la app instalada.</p>
+          <button
+            type="button"
+            onClick={pedirInstalar}
+            className="shrink-0 rounded-full bg-sevilla px-4 py-2 font-bold text-white transition-transform active:scale-95"
+          >
+            Instalar
+          </button>
+        </div>
       )}
 
       {estado === "bloqueado" && (
