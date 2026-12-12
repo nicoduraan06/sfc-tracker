@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import Casilla from "@/components/cartas/Casilla";
 import Moneda from "@/components/ui/Moneda";
 import VistaCarta from "@/components/cartas/VistaCarta";
-import { PAGINAS, RAREZAS, getAlbum, type CartaAlbum, type Rareza } from "@/lib/cartas";
+import { PAGINAS, RAREZAS, getAlbum, tinta, type CartaAlbum, type Rareza } from "@/lib/cartas";
 import { useUsuario } from "@/lib/useUsuario";
 
 type Filtro = "todas" | "tengo" | "faltan";
@@ -19,7 +19,7 @@ function Anillo({ hechas, total }: { hechas: number; total: number }) {
   return (
     <div className="relative size-24 shrink-0">
       <svg viewBox="0 0 80 80" className="size-full -rotate-90">
-        <circle cx="40" cy="40" r={r} fill="none" strokeWidth="7" className="stroke-superficie-3" />
+        <circle cx="40" cy="40" r={r} fill="none" strokeWidth="7" className="stroke-white/20" />
         <motion.circle
           cx="40"
           cy="40"
@@ -42,7 +42,7 @@ function Anillo({ hechas, total }: { hechas: number; total: number }) {
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center leading-none">
         <span className="text-2xl font-black tabular-nums">{hechas}</span>
-        <span className="text-[11px] font-semibold text-texto-3">de {total}</span>
+        <span className="text-[11px] font-semibold text-white/65">de {total}</span>
       </div>
     </div>
   );
@@ -98,7 +98,7 @@ export default function CartasPage() {
 
   if (usuario === null) {
     return (
-      <div className="tarjeta mt-6 flex flex-col items-center gap-3 p-8 text-center">
+      <div className="tarjeta mx-4 mt-6 flex flex-col items-center gap-3 p-8 text-center">
         <span className="text-5xl">🃏</span>
         <h1 className="text-2xl font-black">Tu álbum de cartas</h1>
         <p className="text-texto-3">Entra con tu cuenta para coleccionar las cartas del Sevilla.</p>
@@ -118,7 +118,7 @@ export default function CartasPage() {
   const completa = totalPagina > 0 && hechasPagina === totalPagina;
 
   return (
-    <div className="flex flex-col gap-5 pb-4">
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 pt-6 pb-4">
       {/* Cabecera: progreso del álbum */}
       <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#1f1f1f] to-black p-5 text-white shadow-2xl">
         <div
@@ -213,7 +213,7 @@ export default function CartasPage() {
             />
             <header className="mb-4 flex items-end justify-between gap-3">
               <div>
-                <p className="text-[11px] font-bold tracking-[0.2em] uppercase" style={{ color: meta.color }}>
+                <p className="text-[11px] font-bold tracking-[0.2em] uppercase" style={{ color: tinta(meta.color) }}>
                   {meta.epoca}
                 </p>
                 <h2 className="text-2xl font-black tracking-tight">{meta.titulo}</h2>
