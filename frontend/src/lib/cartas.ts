@@ -49,6 +49,10 @@ export const RAREZAS: Record<
   mítica: { nombre: "Mítica", color: "#ff3d7f", brillo: "rgb(255 61 127 / 0.8)", holo: "arcoiris" },
 };
 
+// El color de una rareza o de una página para usarlo en textos: en modo claro se
+// oscurece, que el dorado o el turquesa sobre blanco no se leen
+export const tinta = (color: string) => `color-mix(in srgb, ${color} var(--tinte), #000)`;
+
 // Holograma de cada rareza: bandas finas de brillo que cruzan la carta (con
 // fusión "overlay", así realzan la foto y el texto sin taparlos)
 export const HOLO = {

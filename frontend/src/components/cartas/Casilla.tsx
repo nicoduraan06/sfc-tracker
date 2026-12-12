@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
-import { HOLO, HOLO_OPACIDAD, RAREZAS, aura, imagenCarta, numeroCarta, type CartaAlbum } from "@/lib/cartas";
+import { HOLO, HOLO_OPACIDAD, RAREZAS, aura, imagenCarta, numeroCarta, tinta, type CartaAlbum } from "@/lib/cartas";
 
 // Una casilla del álbum: la carta si la tienes o un hueco misterioso del color de su rareza
 export default function Casilla({
@@ -80,7 +80,7 @@ export default function Casilla({
           </span>
           <span
             className="text-[9px] font-bold tracking-wider uppercase"
-            style={{ color: rareza.color }}
+            style={{ color: tinta(rareza.color) }}
           >
             {rareza.nombre}
           </span>

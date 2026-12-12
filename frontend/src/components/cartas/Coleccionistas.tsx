@@ -3,7 +3,7 @@
 import { motion } from "motion/react";
 import Link from "next/link";
 import Avatar from "@/components/ui/Avatar";
-import { RAREZAS, aura, imagenCarta, type Coleccionista, type Joya } from "@/lib/cartas";
+import { RAREZAS, aura, imagenCarta, tinta, type Coleccionista, type Joya } from "@/lib/cartas";
 
 const MEDALLAS = ["🥇", "🥈", "🥉"];
 
@@ -88,7 +88,7 @@ export default function Coleccionistas({
                     {c.paginas > 0 && <>📖 {c.paginas} {c.paginas === 1 ? "página completa" : "páginas completas"} · </>}
                     {c.mejor && rareza ? (
                       <>
-                        Mejor: <b style={{ color: rareza.color }}>{c.mejor.nombre}</b>
+                        Mejor: <b style={{ color: tinta(rareza.color) }}>{c.mejor.nombre}</b>
                       </>
                     ) : (
                       "Sin cartas aún"
@@ -134,7 +134,7 @@ export default function Coleccionistas({
                     style={aura(j.carta.rareza, 0.45, true)}
                     loading="lazy"
                   />
-                  <p className="text-[10px] font-black tracking-wider uppercase" style={{ color: r.color }}>
+                  <p className="text-[10px] font-black tracking-wider uppercase" style={{ color: tinta(r.color) }}>
                     {r.nombre}
                   </p>
                   <p className="-mt-1 w-full truncate text-xs font-bold">{j.nombre}</p>

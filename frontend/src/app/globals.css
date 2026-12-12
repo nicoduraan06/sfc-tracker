@@ -10,17 +10,18 @@
   color-scheme: light;
   --fondo: #f5f5f7;
   --superficie: #ffffff;
-  --superficie-2: #f0f0f3;
-  --superficie-3: #e3e3e8;
+  --superficie-2: #eaeaee;
+  --superficie-3: #dcdce2;
   --texto: #1d1d1f;
   --texto-2: #3a3a3c;
-  --texto-3: #6e6e73;
-  --texto-4: #8e8e93;
+  --texto-3: #636368;
+  --texto-4: #737379;
   --borde: rgb(0 0 0 / 0.08);
   --borde-suave: rgb(0 0 0 / 0.05);
   --acento: #d70f1d;
   --acento-2: #c20d1a;
   --exito: #15803d;
+  --tinte: 62%; /* cuánto color llevan los textos de las rarezas (ver tinta) */
 }
 
 @media (prefers-color-scheme: dark) {
@@ -39,6 +40,7 @@
     --acento: #ef4444;
     --acento-2: #f87171;
     --exito: #4ade80;
+    --tinte: 100%;
   }
 }
 
