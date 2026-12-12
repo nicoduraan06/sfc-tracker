@@ -3,6 +3,7 @@
 
 import { filasAlineacion, textoVar, type Directo, type EventoDirecto } from "@/lib/directo";
 import { nombreCorto } from "@/lib/equipos";
+import { toca } from "@/lib/mvp";
 
 const SEVILLA = "243";
 
@@ -115,6 +116,15 @@ export function avisosDe(partidoId: string, d: Directo): Aviso[] {
       clave: `segunda:${partidoId}`,
       titulo: "▶️ ¡Empieza la segunda parte!",
       texto: `${marcador(d)}. El Descanso ya ha cerrado.`,
+    });
+  }
+
+  // Queda poco: se abre la votación del mejor del Sevilla
+  if (toca(d)) {
+    avisos.push({
+      clave: `mvp:${partidoId}`,
+      titulo: "🏅 ¡Vota al MVP del partido!",
+      texto: "Ya puedes elegir al mejor del Sevilla entre los más destacados.",
     });
   }
 

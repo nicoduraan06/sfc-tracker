@@ -23,6 +23,7 @@ import {
 import { buscarConvocatoria } from "@/lib/convocatoria";
 import { buscarPartidoEspn, getDirecto, type Directo } from "@/lib/directo";
 import { nombreCorto } from "@/lib/equipos";
+import { guardarCandidatos } from "@/lib/mvpServidor";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -227,6 +228,8 @@ async function revisar(sb: SupabaseClient, partido: Partido, evento: { id: strin
   if (!directo) return { directo: null };
 
   await guardarFinal(sb, partido, directo);
+  // Los candidatos a MVP, antes del aviso que abre la votación
+  await guardarCandidatos(sb, partido.id, directo).catch((e) => console.error("mvp", e));
 
   const avisos = [...(await golesAnulados(sb, partido.id, directo)), ...avisosDe(partido.id, directo)];
   if (avisos.length === 0) return { estado: directo.estado, enviados: [] };
@@ -263,7 +266,9 @@ async function revisar(sb: SupabaseClient, partido: Partido, evento: { id: strin
       ? `${pagina}?pestana=alineaciones`
       : aviso.clave.startsWith("descanso:")
         ? `${WEB}/descanso`
-        : pagina;
+        : aviso.clave.startsWith("mvp:")
+          ? `${pagina}#mvp`
+          : pagina;
     const ok = await enviar(aviso, destinatarios, url);
     if (ok) enviados.push(aviso.titulo);
     else await sb.from("notificaciones_enviadas").delete().eq("clave", aviso.clave);
