@@ -116,7 +116,23 @@ function PasosApple({ sitio }: { sitio: Sitio }) {
           ¿No sale? Toca <strong>Ver más</strong> y sigue bajando.
         </Nota>
       </Paso>
-      <Paso n={safari ? 4 : 3} titulo="Toca Añadir, arriba a la derecha" />
+      <Paso
+        n={safari ? 4 : 3}
+        titulo={
+          <span className="flex items-center justify-between gap-2">
+            Arriba a la derecha, toca
+            <span className="rounded-full bg-[#3d8bff] px-4 py-1.5 font-semibold text-white">Añadir</span>
+          </span>
+        }
+      >
+        <span className="mt-2 flex items-center justify-between gap-3 rounded-xl bg-superficie-3 px-3.5 py-2 font-semibold">
+          Abrir como app web
+          <span aria-hidden className="flex h-6 w-11 shrink-0 items-center justify-end rounded-full bg-[#34c759] p-0.5">
+            <span className="h-5 w-6 rounded-full bg-white" />
+          </span>
+        </span>
+        <Nota>Si te sale esto, déjalo en verde.</Nota>
+      </Paso>
     </ol>
   );
 }
@@ -204,7 +220,7 @@ export default function GuiaInstalar({
           <img src="/icons/apple-touch-icon.png" alt="" className="size-12 rounded-xl" />
           <div className="flex-1">
             <h2 className="text-lg leading-tight font-black">Instala PÍSALO</h2>
-            <p className="text-xs text-texto-3">Solo se hace una vez y son 10 segundos</p>
+            <p className="text-xs text-texto-3">Solo se hace una vez</p>
           </div>
           <button
             type="button"
