@@ -110,7 +110,15 @@ const claveAvisados = (usuarioId: string) => `logros-avisados:${usuarioId}`;
 
 export function logrosSinAvisar(usuarioId: string, logros: Logro[]): Logro[] {
   try {
-    const avisados: string[] = JSON.parse(localStorage.getItem(claveAvisados(usuarioId)) ?? "[]");
+    const guardados = localStorage.getItem(claveAvisados(usuarioId));
+    // Primera vez en este móvil o navegador: los que ya tenía se dan por
+    // avisados y vistos, que no son nuevos; solo se avisa de los siguientes
+    if (guardados === null) {
+      marcarAvisados(usuarioId, logros);
+      if (localStorage.getItem(clave(usuarioId)) === null) marcarVistos(usuarioId, logros);
+      return [];
+    }
+    const avisados: string[] = JSON.parse(guardados);
     return logros.filter((l) => l.conseguido && !avisados.includes(l.id));
   } catch {
     return []; // sin memoria donde apuntarlos, mejor no avisar que repetirlo siempre
