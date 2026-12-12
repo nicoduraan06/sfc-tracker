@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import Escudo from "@/components/Escudo";
+import { revisarLogros } from "@/lib/avisoLogro";
 import { nombreCompeticion, nombreCorto } from "@/lib/equipos";
 import { supabase } from "@/lib/supabase";
 
@@ -172,6 +173,7 @@ export default function TarjetaPorra({
     setRecienGuardada(true);
     setTimeout(() => setRecienGuardada(false), 2200);
     onGuardada();
+    revisarLogros();
   }
 
   return (

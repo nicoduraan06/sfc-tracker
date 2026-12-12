@@ -105,6 +105,27 @@ export async function getLogros(): Promise<Logro[]> {
   return logrosDe(data as Cuentas);
 }
 
+// Los que ya han salido en el cartel emergente (aparte de los vistos en su página)
+const claveAvisados = (usuarioId: string) => `logros-avisados:${usuarioId}`;
+
+export function logrosSinAvisar(usuarioId: string, logros: Logro[]): Logro[] {
+  try {
+    const avisados: string[] = JSON.parse(localStorage.getItem(claveAvisados(usuarioId)) ?? "[]");
+    return logros.filter((l) => l.conseguido && !avisados.includes(l.id));
+  } catch {
+    return []; // sin memoria donde apuntarlos, mejor no avisar que repetirlo siempre
+  }
+}
+
+export function marcarAvisados(usuarioId: string, logros: Logro[]) {
+  try {
+    const ids = logros.filter((l) => l.conseguido).map((l) => l.id);
+    localStorage.setItem(claveAvisados(usuarioId), JSON.stringify(ids));
+  } catch {
+    // modo privado: no pasa nada
+  }
+}
+
 // Los que ya ha visto conseguidos, para destacar los nuevos (se guarda en el móvil)
 const clave = (usuarioId: string) => `logros-vistos:${usuarioId}`;
 

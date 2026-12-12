@@ -1,3 +1,4 @@
+import { revisarLogros } from "@/lib/avisoLogro";
 import { getFotos } from "@/lib/fotos";
 import { supabase } from "@/lib/supabase";
 
@@ -102,6 +103,7 @@ export async function getRondaActual(): Promise<Ronda | null> {
 export async function crearLiga(nombre: string) {
   const { data, error } = await supabase.rpc("crear_liga", { p_nombre: nombre });
   if (error) throw error;
+  revisarLogros();
   return data as Omit<Liga, "miembros">;
 }
 
@@ -114,6 +116,7 @@ export async function unirseLiga(codigo: string) {
         : "No se pudo entrar en la liga.",
     );
   }
+  revisarLogros();
   return data as Omit<Liga, "miembros">;
 }
 

@@ -4,6 +4,7 @@ import InstalarApp from "@/components/InstalarApp";
 import Bienvenida from "@/components/tutorial/Bienvenida";
 import Pretemporada from "@/components/tutorial/Pretemporada";
 import Tutorial from "@/components/tutorial/Tutorial";
+import CartelLogro from "@/components/logros/CartelLogro";
 import Navegacion from "@/components/Navegacion";
 import OneSignalInit from "@/components/OneSignalInit";
 import Proveedores from "@/components/Proveedores";
@@ -57,6 +58,7 @@ export default function RootLayout({
           <Bienvenida />
           <Tutorial />
           <Pretemporada />
+          <CartelLogro />
           {children}
         </Proveedores>
         <OneSignalInit />

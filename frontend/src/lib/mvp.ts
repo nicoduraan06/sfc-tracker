@@ -1,6 +1,7 @@
 // MVP del partido: se abre en el minuto 80 y se vota entre los jugadores del
 // Sevilla que más han destacado, según las estadísticas de ESPN.
 
+import { yRevisarLogros } from "@/lib/avisoLogro";
 import type { Directo, JugadorAlineacion } from "@/lib/directo";
 import { supabase } from "@/lib/supabase";
 
@@ -115,4 +116,5 @@ async function llamar(partido: string, jugador?: string): Promise<EstadoMvp | nu
 }
 
 export const getMvp = (partido: string) => llamar(partido);
-export const votarMvp = (partido: string, jugador: string) => llamar(partido, jugador);
+export const votarMvp = (partido: string, jugador: string) =>
+  yRevisarLogros(llamar(partido, jugador));

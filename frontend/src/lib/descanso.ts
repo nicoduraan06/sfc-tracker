@@ -3,6 +3,7 @@
 // por partido con las rondas). El servidor (/api/descanso) comprueba en ESPN
 // que de verdad es el descanso antes de dejar empezar una ronda.
 
+import { yRevisarLogros } from "@/lib/avisoLogro";
 import { supabase } from "@/lib/supabase";
 
 export const JUEGOS = {
@@ -117,7 +118,7 @@ export const empezarTrivia = () =>
   llamar<{ partido: string; preguntas: PreguntaTrivia[] }>("POST", { accion: "trivia" });
 
 export const responderTrivia = (partido: string, respuestas: number[]) =>
-  llamar<ResultadoTrivia>("POST", { accion: "responder", partido, respuestas });
+  yRevisarLogros(llamar<ResultadoTrivia>("POST", { accion: "responder", partido, respuestas }));
 
 export const terminarRonda = (ronda: string, puntos: number) =>
-  llamar<ResultadoRonda>("POST", { accion: "terminar", ronda, puntos });
+  yRevisarLogros(llamar<ResultadoRonda>("POST", { accion: "terminar", ronda, puntos }));
