@@ -1,141 +1,120 @@
 "use client";
 
-import { useEffect, useState } from "react";
-
-type EventoInstalacion = Event & {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
-};
-
-type Modo = "oculto" | "android" | "android-manual" | "ios";
+import { AnimatePresence } from "motion/react";
+import Image from "next/image";
+import { usePathname } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import GuiaInstalar from "@/components/GuiaInstalar";
+import {
+  EVENTO_INSTALABLE,
+  EVENTO_INSTALAR,
+  avisoDeChrome,
+  dondeEstoy,
+  estaInstalada,
+  gastarAviso,
+  type Sitio,
+} from "@/lib/instalar";
 
 const CLAVE = "sfc-instalar-descartado";
+// Aquí no se ofrece: la sala va a pantalla completa
+const SIN_AVISO = ["/gachapon"];
 
+// Tarjeta "Instala PÍSALO" con un solo botón: en Android instala de verdad y en
+// el iPhone abre la guía. También atiende a los botones de otras pantallas.
 export default function InstalarApp() {
-  const [modo, setModo] = useState<Modo>("oculto");
-  const [evento, setEvento] = useState<EventoInstalacion | null>(null);
+  const ruta = usePathname();
+  const [visible, setVisible] = useState(false);
+  const [guia, setGuia] = useState<Sitio | null>(null);
+  // Chrome tarda unos segundos en dejar instalarla con el botón
+  const [conBoton, setConBoton] = useState(false);
 
-  useEffect(() => {
-    try {
-      if (localStorage.getItem(CLAVE)) return;
-    } catch {
-      /* sin almacenamiento disponible: seguimos igualmente */
-    }
-
-    const instalada =
-      window.matchMedia("(display-mode: standalone)").matches ||
-      (navigator as Navigator & { standalone?: boolean }).standalone === true;
-    if (instalada) return;
-
-    const ua = navigator.userAgent;
-    const esIos =
-      /iphone|ipad|ipod/i.test(ua) ||
-      (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-    const esAndroid = /android/i.test(ua);
-
-    // Chrome avisa cuando la app se puede instalar con un botón
-    const alPoderInstalar = (e: Event) => {
-      e.preventDefault();
-      setEvento(e as EventoInstalacion);
-      setModo("android");
-    };
-    window.addEventListener("beforeinstallprompt", alPoderInstalar);
-
-    const temporizadores: ReturnType<typeof setTimeout>[] = [];
-    if (esIos) {
-      temporizadores.push(setTimeout(() => setModo("ios"), 0));
-    } else if (esAndroid) {
-      // Si Chrome no ofrece el botón, enseñamos los pasos a mano
-      temporizadores.push(
-        setTimeout(
-          () => setModo((m) => (m === "oculto" ? "android-manual" : m)),
-          2500,
-        ),
-      );
-    }
-
-    return () => {
-      temporizadores.forEach(clearTimeout);
-      window.removeEventListener("beforeinstallprompt", alPoderInstalar);
-    };
-  }, []);
-
-  function cerrar() {
+  const cerrar = useCallback(() => {
     try {
       localStorage.setItem(CLAVE, "1");
     } catch {
       /* sin almacenamiento disponible */
     }
-    setModo("oculto");
-  }
+    setVisible(false);
+  }, []);
 
-  async function instalar() {
-    if (!evento) return;
-    await evento.prompt();
-    const { outcome } = await evento.userChoice;
-    setEvento(null);
-    if (outcome === "accepted") cerrar();
-  }
+  const instalar = useCallback(async () => {
+    const aviso = avisoDeChrome();
+    if (!aviso) {
+      setGuia(dondeEstoy());
+      return;
+    }
+    gastarAviso();
+    setConBoton(false);
+    setGuia(null);
+    await aviso.prompt();
+    if ((await aviso.userChoice).outcome === "accepted") cerrar();
+  }, [cerrar]);
 
-  if (modo === "oculto") return null;
+  useEffect(() => {
+    if (estaInstalada()) return;
+
+    let descartado = false;
+    try {
+      descartado = Boolean(localStorage.getItem(CLAVE));
+    } catch {
+      /* sin almacenamiento disponible: seguimos igualmente */
+    }
+    // En el ordenador solo se ofrece si el navegador deja instalarla con el botón
+    const mirar = () => {
+      setConBoton(avisoDeChrome() !== null);
+      if (!descartado && (dondeEstoy() !== "ordenador" || avisoDeChrome())) setVisible(true);
+    };
+    const t = setTimeout(mirar, 0);
+    const alInstalar = () => {
+      cerrar();
+      setGuia(null);
+    };
+
+    window.addEventListener(EVENTO_INSTALABLE, mirar);
+    window.addEventListener(EVENTO_INSTALAR, instalar);
+    window.addEventListener("appinstalled", alInstalar);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener(EVENTO_INSTALABLE, mirar);
+      window.removeEventListener(EVENTO_INSTALAR, instalar);
+      window.removeEventListener("appinstalled", alInstalar);
+    };
+  }, [instalar, cerrar]);
 
   return (
-    <div className="mx-auto mt-4 w-full max-w-2xl px-4">
-      <div className="tarjeta border-sevilla/30 p-4 text-sm">
-        <div className="flex items-start justify-between gap-3">
-          <p className="font-medium">Instala PÍSALO en tu móvil</p>
-          <button
-            type="button"
-            onClick={cerrar}
-            aria-label="Cerrar aviso"
-            className="text-texto-3 transition-colors hover:text-texto"
-          >
-            ✕
-          </button>
-        </div>
-
-        {modo === "android" && (
-          <>
-            <p className="mt-1 text-texto-2">
-              Ábrela como una app, a pantalla completa y con avisos de partido.
-            </p>
+    <>
+      {visible && !SIN_AVISO.some((r) => ruta.startsWith(r)) && (
+        <div className="mx-auto mt-4 w-full max-w-2xl px-4">
+          <div className="tarjeta flex items-center gap-3 p-3.5">
+            <Image src="/icons/icon-192.png" alt="" width={44} height={44} className="rounded-xl" />
+            <div className="min-w-0 flex-1">
+              <p className="leading-tight font-bold">Instala PÍSALO</p>
+              <p className="text-xs text-texto-3">Con avisos de goles y alineación</p>
+            </div>
             <button
               type="button"
               onClick={instalar}
-              className="mt-3 rounded-full bg-sevilla px-4 py-2 font-semibold text-white transition-transform active:scale-95"
+              className="shrink-0 rounded-full bg-sevilla px-4 py-2 text-sm font-bold text-white transition-transform active:scale-95"
             >
               Instalar
             </button>
-          </>
+            <button type="button" onClick={cerrar} aria-label="Cerrar aviso" className="-mr-1 p-1.5 text-texto-3">
+              ✕
+            </button>
+          </div>
+        </div>
+      )}
+      <AnimatePresence>
+        {guia && (
+          <GuiaInstalar
+            key="guia"
+            sitio={guia}
+            conBoton={conBoton}
+            onInstalar={instalar}
+            onCerrar={() => setGuia(null)}
+          />
         )}
-
-        {modo === "android-manual" && (
-          <ol className="mt-2 list-decimal space-y-1 pl-5 text-texto-2">
-            <li>
-              Abre el menú <strong>⋮</strong> del navegador (arriba a la
-              derecha).
-            </li>
-            <li>
-              Elige <strong>Instalar aplicación</strong> o{" "}
-              <strong>Añadir a pantalla de inicio</strong>.
-            </li>
-            <li>Abre PÍSALO desde el icono nuevo.</li>
-          </ol>
-        )}
-
-        {modo === "ios" && (
-          <ol className="mt-2 list-decimal space-y-1 pl-5 text-texto-2">
-            <li>
-              Pulsa el botón <strong>Compartir</strong> (el cuadrado con la
-              flecha hacia arriba) del navegador.
-            </li>
-            <li>
-              Elige <strong>Añadir a pantalla de inicio</strong>.
-            </li>
-            <li>Abre PÍSALO desde el icono nuevo.</li>
-          </ol>
-        )}
-      </div>
-    </div>
+      </AnimatePresence>
+    </>
   );
 }
