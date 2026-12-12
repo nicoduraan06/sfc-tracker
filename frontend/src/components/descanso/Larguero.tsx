@@ -2,7 +2,7 @@
 
 import { motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { Estadio, Intentos, Rotulo } from "@/components/descanso/Comun";
+import { Balon, Estadio, Intentos, Papelillos, Rotulo, vibrar } from "@/components/descanso/Comun";
 
 // Minijuego del larguero: 5 tiros. Una aguja sube y baja por la barra de la
 // derecha; toca para chutar y el balón va a esa altura. Hay que darle al
@@ -63,7 +63,10 @@ export default function Larguero({ onTerminar }: { onTerminar: (puntos: number) 
     const altura = valor.current;
     const tiro = { altura, lado, puntos: puntosDe(altura) };
     setVuelo(tiro);
-    setTimeout(() => setMensaje(textoDe(tiro)), 450);
+    setTimeout(() => {
+      setMensaje(textoDe(tiro));
+      if (tiro.puntos > 0) vibrar(tiro.puntos >= 17 ? [60, 30, 60] : 30);
+    }, 450);
     setTimeout(() => {
       setMensaje(null);
       setVuelo(null);
@@ -85,7 +88,7 @@ export default function Larguero({ onTerminar }: { onTerminar: (puntos: number) 
         onPointerDown={chutar}
         className="relative flex-1 touch-none overflow-hidden rounded-[1.6rem] select-none"
       >
-        <Estadio horizonte={42} />
+        <Estadio horizonte={34} />
 
         {/* Portería: el larguero brilla */}
         <div className="absolute top-[22%] left-[6%] aspect-[3/1] w-[74%]">
@@ -111,7 +114,7 @@ export default function Larguero({ onTerminar }: { onTerminar: (puntos: number) 
           {/* Balón */}
           <motion.div
             key={`balon-${n}`}
-            className="absolute z-[5] -mt-6 -ml-6 flex size-12 items-center justify-center text-[2.6rem] leading-none drop-shadow-[0_6px_6px_rgba(0,0,0,0.45)]"
+            className="absolute z-[5] -mt-6 -ml-6 size-12 drop-shadow-[0_6px_6px_rgba(0,0,0,0.45)]"
             initial={{ left: "50%", top: "330%", scale: 1.6, rotate: 0 }}
             animate={
               vuelo
@@ -138,7 +141,7 @@ export default function Larguero({ onTerminar }: { onTerminar: (puntos: number) 
                 : { duration: 0.3 }
             }
           >
-            ⚽
+            <Balon />
           </motion.div>
 
           {/* Dónde va a chutar */}
@@ -178,6 +181,18 @@ export default function Larguero({ onTerminar }: { onTerminar: (puntos: number) 
           </p>
         )}
 
+        {/* Puntos de cada tiro, para saber cuánto has afinado */}
+        {mensaje && vuelo && vuelo.puntos > 0 && (
+          <motion.p
+            className="pointer-events-none absolute inset-x-0 top-[58%] z-10 text-center text-2xl font-black text-amber-300 drop-shadow-[0_3px_6px_rgba(0,0,0,0.6)]"
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.15 }}
+          >
+            +{vuelo.puntos}
+          </motion.p>
+        )}
+        <Papelillos activo={Boolean(mensaje && golpea)} id={n} />
         <Rotulo texto={mensaje} bueno={(vuelo?.puntos ?? 0) >= 10} id={n} />
       </div>
     </div>

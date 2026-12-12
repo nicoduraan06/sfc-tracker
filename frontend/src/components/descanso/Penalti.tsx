@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { Estadio, Intentos, Rotulo } from "@/components/descanso/Comun";
+import { Balon, Estadio, Figura, Intentos, Papelillos, Rotulo, vibrar } from "@/components/descanso/Comun";
 
 // Minijuego del penalti: 5 tiros. Se desliza desde el balón hacia la portería:
 // la dirección marca el lado y lo largo del gesto, la altura. El portero se
@@ -99,7 +99,10 @@ export default function Penalti({ onTerminar }: { onTerminar: (puntos: number) =
     const y = p.bottom - vFinal * p.height - (b.top + b.height / 2);
     setEnVuelo({ tiro, x, y, ancho: p.width });
 
-    setTimeout(() => setMensaje(tiro.resultado), 420);
+    setTimeout(() => {
+      setMensaje(tiro.resultado);
+      vibrar(tiro.resultado === "gol" ? [40, 40, 80] : 30);
+    }, 420);
     setTimeout(() => {
       setTiros((t) => [...t, tiro]);
       setMensaje(null);
@@ -122,21 +125,27 @@ export default function Penalti({ onTerminar }: { onTerminar: (puntos: number) =
         onPointerCancel={() => (inicio.current = null)}
         className="relative flex-1 touch-none overflow-hidden rounded-[1.6rem] select-none"
       >
-        <Estadio />
+        <Estadio horizonte={25} />
 
         {/* Portería */}
         <div
           ref={porteria}
           className="absolute top-[14%] left-[10%] aspect-[3/1] w-[80%] rounded-t-sm border-x-[5px] border-t-[5px] border-white shadow-[0_0_14px_#fff5]"
-          style={{
-            backgroundColor: "#ffffff0d",
-            backgroundImage:
-              "repeating-linear-gradient(90deg, #ffffff30 0 1px, transparent 1px 12px), repeating-linear-gradient(0deg, #ffffff30 0 1px, transparent 1px 12px)",
-          }}
         >
+          {/* Red: se hincha cuando entra */}
+          <motion.div
+            className="absolute inset-0"
+            style={{
+              backgroundColor: "#ffffff0d",
+              backgroundImage:
+                "repeating-linear-gradient(90deg, #ffffff30 0 1px, transparent 1px 12px), repeating-linear-gradient(0deg, #ffffff30 0 1px, transparent 1px 12px)",
+            }}
+            animate={mensaje === "gol" ? { scaleY: [1, 0.93, 1.03, 1], skewX: [0, 4, -2, 0] } : {}}
+            transition={{ duration: 0.5 }}
+          />
           {/* Portero */}
           <motion.div
-            className="absolute bottom-0 left-1/2 flex h-[82%] w-[18%] -translate-x-1/2 flex-col items-center"
+            className="absolute bottom-0 left-1/2 h-[92%] w-[24%] -translate-x-1/2"
             animate={
               enVuelo
                 ? {
@@ -152,11 +161,7 @@ export default function Penalti({ onTerminar }: { onTerminar: (puntos: number) =
                 : { duration: 0.9, repeat: Infinity, repeatType: "mirror", ease: "easeInOut" }
             }
           >
-            <div className="size-[34%] shrink-0 rounded-full bg-[#e8b38a] ring-2 ring-black/20" style={{ aspectRatio: 1 }} />
-            <div className="relative mt-0.5 w-full flex-1 rounded-t-xl rounded-b-md bg-gradient-to-b from-lime-300 to-lime-500 ring-2 ring-black/15">
-              <span className="absolute -top-1 -left-3 text-lg">🧤</span>
-              <span className="absolute -top-1 -right-3 -scale-x-100 text-lg">🧤</span>
-            </div>
+            <Figura portero camiseta="#a3e635" pantalon="#3f6212" />
           </motion.div>
         </div>
 
@@ -165,7 +170,7 @@ export default function Penalti({ onTerminar }: { onTerminar: (puntos: number) =
         <motion.div
           ref={balon}
           key={tiros.length}
-          className="absolute bottom-[14%] left-1/2 -ml-6 flex size-12 items-center justify-center text-[2.6rem] leading-none drop-shadow-[0_6px_6px_rgba(0,0,0,0.45)]"
+          className="absolute bottom-[14%] left-1/2 -ml-6 size-12 drop-shadow-[0_6px_6px_rgba(0,0,0,0.45)]"
           initial={{ scale: 0.4, opacity: 0 }}
           animate={
             enVuelo
@@ -174,7 +179,7 @@ export default function Penalti({ onTerminar }: { onTerminar: (puntos: number) =
           }
           transition={enVuelo ? { duration: 0.45, ease: [0.2, 0.7, 0.3, 1] } : { duration: 0.3 }}
         >
-          ⚽
+          <Balon />
         </motion.div>
 
         {/* Ayuda del primer tiro */}
@@ -197,6 +202,7 @@ export default function Penalti({ onTerminar }: { onTerminar: (puntos: number) =
         </AnimatePresence>
 
         {/* Resultado del tiro */}
+        <Papelillos activo={mensaje === "gol"} id={tiros.length} />
         <Rotulo texto={mensaje && TEXTO[mensaje]} bueno={mensaje === "gol"} id={tiros.length} />
       </div>
     </div>

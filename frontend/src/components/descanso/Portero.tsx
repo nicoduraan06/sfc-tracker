@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { Estadio, Intentos, Rotulo } from "@/components/descanso/Comun";
+import { Balon, Estadio, Figura, Intentos, Papelillos, Rotulo, vibrar } from "@/components/descanso/Comun";
 
 // Minijuego del portero: ahora el portero eres tú. 5 penaltis, cada uno más
 // rápido. Cuando el rival chuta, toca la parte de la portería (izquierda,
@@ -50,6 +50,7 @@ export default function Portero({ onTerminar }: { onTerminar: (puntos: number) =
       const { salto, lado } = jugada.current;
       const para = salto !== null && salto === lado;
       setFase("fin");
+      vibrar(para ? [40, 40, 80] : 30);
       setMensaje(para ? "¡PARADÓN!" : salto === null ? "¡Ni te has movido!" : "Gol…");
       setTimeout(() => {
         setMensaje(null);
@@ -99,22 +100,17 @@ export default function Portero({ onTerminar }: { onTerminar: (puntos: number) =
         onPointerDown={tocar}
         className="relative flex-1 touch-none overflow-hidden rounded-[1.6rem] select-none"
       >
-        <Estadio horizonte={34} />
+        <Estadio horizonte={21} />
 
         {/* Rival: coge carrerilla y chuta */}
         <motion.div
           key={`rival-${n}`}
-          className="absolute top-[18%] left-1/2 flex w-12 -translate-x-1/2 flex-col items-center"
+          className="absolute top-[16%] left-1/2 h-[92px] w-[67px] -translate-x-1/2"
           initial={{ y: -30, scale: 0.8 }}
           animate={vuela ? { y: 6, scale: 1, rotate: [0, -14, 0] } : { y: 0, scale: 0.95 }}
           transition={{ duration: vuela ? 0.3 : 0.9, ease: "easeOut" }}
         >
-          <div className="size-5 rounded-full bg-[#c98c62] ring-2 ring-black/20" />
-          <div className="mt-0.5 h-9 w-10 rounded-t-lg rounded-b-md bg-gradient-to-b from-sky-400 to-sky-700 ring-2 ring-black/20" />
-          <div className="flex gap-1.5">
-            <div className="h-4 w-2 rounded-b bg-white" />
-            <div className="h-4 w-2 rounded-b bg-white" />
-          </div>
+          <Figura camiseta="#2563eb" pantalon="#f8fafc" piel="#b97a50" pelo="#1c1210" />
         </motion.div>
 
         {/* Tu portería, vista desde dentro: postes a los lados y larguero */}
@@ -137,7 +133,7 @@ export default function Portero({ onTerminar }: { onTerminar: (puntos: number) =
           {/* Balón */}
           <motion.div
             key={`balon-${n}`}
-            className="absolute z-[5] -mt-8 -ml-8 flex size-16 items-center justify-center text-[3.6rem] leading-none drop-shadow-[0_8px_8px_rgba(0,0,0,0.5)]"
+            className="absolute z-[5] -mt-8 -ml-8 size-16 drop-shadow-[0_8px_8px_rgba(0,0,0,0.5)]"
             initial={{ left: "50%", top: "-4%", scale: 0.25, rotate: 0 }}
             animate={
               vuela
@@ -157,7 +153,7 @@ export default function Portero({ onTerminar }: { onTerminar: (puntos: number) =
               scale: { duration: duracion(n) / 1000, ease: "easeIn" },
             }}
           >
-            ⚽
+            <Balon />
           </motion.div>
 
           {/* Tus guantes */}
@@ -196,6 +192,7 @@ export default function Portero({ onTerminar }: { onTerminar: (puntos: number) =
           </p>
         )}
 
+        <Papelillos activo={mensaje === "¡PARADÓN!"} id={n} />
         <Rotulo texto={mensaje} bueno={mensaje === "¡PARADÓN!"} id={n} />
       </div>
     </div>

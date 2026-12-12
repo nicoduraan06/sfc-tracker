@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { Estadio } from "@/components/descanso/Comun";
+import { Balon, Estadio, vibrar } from "@/components/descanso/Comun";
 
 // Minijuego de los toques: 30 segundos para dar todos los toques que puedas
 // sin que el balón toque el suelo. Se toca el balón: si le das por un lado, sale
@@ -12,6 +12,7 @@ import { Estadio } from "@/components/descanso/Comun";
 const SEGUNDOS = 30;
 const PUNTOS_TOQUE = 4;
 const RADIO = 34;
+const ANIMOS = ["¡Qué arte!", "¡Vaya control!", "¡Imparable!"];
 
 type Bola = { x: number; y: number; vx: number; vy: number; giro: number; cayendo: boolean };
 
@@ -26,6 +27,7 @@ export default function Toques({ onTerminar }: { onTerminar: (puntos: number) =>
   const [caidas, setCaidas] = useState(0);
   const [empezado, setEmpezado] = useState(false);
   const [fin, setFin] = useState(false);
+  const [golpe, setGolpe] = useState<{ x: number; y: number } | null>(null);
   const cuenta = useRef(0);
 
   // Bucle de física: gravedad, rebote en los lados y suelo
@@ -122,6 +124,8 @@ export default function Toques({ onTerminar }: { onTerminar: (puntos: number) =>
     b.vy = -r.height * 1.25;
     b.vx = ((b.x - x) / RADIO) * r.width * 0.9 + (Math.random() - 0.5) * 60;
     cuenta.current += 1;
+    vibrar(12);
+    setGolpe({ x: b.x, y: b.y });
     setToques(cuenta.current);
   }
 
@@ -160,13 +164,38 @@ export default function Toques({ onTerminar }: { onTerminar: (puntos: number) =>
           {caidas > 0 && <p className="mt-1 text-xs text-white/50">Al suelo: {caidas}</p>}
         </div>
 
+        {/* Onda de cada toque */}
+        {golpe && (
+          <motion.span
+            key={`onda-${toques}`}
+            className="pointer-events-none absolute rounded-full border-4 border-white/70"
+            style={{ left: golpe.x - RADIO, top: golpe.y - RADIO, width: RADIO * 2, height: RADIO * 2 }}
+            initial={{ scale: 0.9, opacity: 0.9 }}
+            animate={{ scale: 2, opacity: 0 }}
+            transition={{ duration: 0.4, ease: "easeOut" }}
+          />
+        )}
+
+        {/* Ánimos cada 10 toques */}
+        {toques >= 10 && !fin && (
+          <motion.p
+            key={`animo-${Math.floor(toques / 10)}`}
+            className="pointer-events-none absolute inset-x-0 top-[34%] text-center text-3xl font-black text-amber-300 drop-shadow-[0_3px_8px_rgba(0,0,0,0.6)]"
+            initial={{ scale: 0.4, opacity: 0 }}
+            animate={{ scale: [0.4, 1.1, 1, 1], opacity: [0, 1, 1, 0] }}
+            transition={{ duration: 1.3, times: [0, 0.2, 0.75, 1] }}
+          >
+            {ANIMOS[Math.min(ANIMOS.length, Math.floor(toques / 10)) - 1]}
+          </motion.p>
+        )}
+
         {/* Balón */}
         <div
           ref={balon}
-          className="pointer-events-none absolute top-0 left-0 flex items-center justify-center leading-none drop-shadow-[0_8px_6px_rgba(0,0,0,0.4)]"
-          style={{ width: RADIO * 2, height: RADIO * 2, fontSize: RADIO * 1.9 }}
+          className="pointer-events-none absolute top-0 left-0 drop-shadow-[0_8px_6px_rgba(0,0,0,0.4)]"
+          style={{ width: RADIO * 2, height: RADIO * 2 }}
         >
-          ⚽
+          <Balon />
         </div>
 
         <AnimatePresence>
