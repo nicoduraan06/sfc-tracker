@@ -3,8 +3,8 @@
 Ningún medio se da por bueno sin mirar: hasta los blogs sevillistas publican de
 la selección, de exjugadores o publicidad. Se mira, por este orden:
   1. el titular: si nombra al Sevilla o a alguien de la plantilla, vale
-  2. si va de un exsevillista en su nuevo equipo, también vale (pero no su vida
-     privada, ni si solo se le nombra de pasada)
+  2. si va de un exsevillista en su nuevo equipo, también vale, cotilleos
+     incluidos (pero no si solo se le nombra de pasada)
   3. la sección en la que la ha puesto el medio ("Sevilla FC", "Selecciones"...)
   4. cuánto habla del Sevilla el texto: una mención suelta no cuenta
 
@@ -44,11 +44,6 @@ EXSEVILLISTAS = (
     r"nyland|januzaj|azpilicueta|alexis sanchez|akor adams|batista mendy|bryan gil|oliver torres|"
     r"carlos fernandez|mariano diaz|luis fabiano|kanoute|dani alves)\b"
 )
-# De un exsevillista interesa el fútbol, no los cotilleos
-VIDA_PRIVADA = (
-    r"coches?\b|\blujos?\b|deportivo rojo|churros|mansion|vivienda|\bboda\b|\bnovia\b|"
-    r"\besposa\b|pilar rubio|vacaciones|tatuaje"
-)
 
 # Apellidos de la plantilla que también llevan otros futbolistas (o una carrera
 # popular): solos no bastan, el resto de la noticia tiene que confirmarlo
@@ -80,8 +75,6 @@ def _habla(texto: str) -> bool:
 def _va_de_un_ex(titulo: str, resumen: str, confirmado: bool) -> bool:
     """confirmado: si el medio o el texto relacionan la noticia con el Sevilla (hay
     demasiadas noticias de Koundé o Emery que no lo nombran)."""
-    if re.search(VIDA_PRIVADA, titulo):
-        return False
     if re.search(EX, titulo) or (re.search(EXSEVILLISTAS, titulo) and confirmado):
         return True
     # Al principio del resumen es el protagonista; más adelante, una mención de pasada

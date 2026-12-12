@@ -23,6 +23,7 @@ SI = [
     ("Vamos Mi Sevilla", "Dura sanción a Monchi tras su rajada sobre el VAR", "El Comité ha impuesto a Monchi dos…", ["Actualidad"], "publicado en vamos mi sevilla fc"),
     ("Muchodeporte", "Julen Lopetegui deja la selección de Qatar", "El exentrenador del Sevilla alcanza un acuerdo", ["Hoy es noticia..."], "el exentrenador del sevilla"),
     ("Estadio Deportivo", "Oficial: Míchel encuentra nuevo equipo", "El extécnico sevillista dirigirá al Shabab Al Ahli", [], None),
+    ("Estadio Deportivo", "Sergio Ramos y su colección de coches de lujo", "El ex del Sevilla y Real Madrid no oculta su gusto", ["Sergio Ramos"], "el ex del sevilla"),
 ]
 NO = [
     ("Estadio Deportivo", "Koundé apunta al once del Barcelona", "El lateral francés", ["Barcelona"], "barcelona"),
@@ -30,7 +31,6 @@ NO = [
     ("El Sevillista", "España arranca la defensa de su trono en el Grupo C frente a Australia, Malaui y Argentina", "La selección española ya tiene hoja de ruta", ["Selecciones"], "la jugadora del sevilla"),
     ("El Sevillista", "Se rompe la inversión de Pau Gasol en la Liga F", "", [], "liga f"),
     ("Muchodeporte", "Camas prepara su Carrera Nocturna Memorial J. M. Salas", "", ["Polideportivo"], "camas"),
-    ("Estadio Deportivo", "Sergio Ramos y su colección de coches de lujo", "El ex del Sevilla y Real Madrid no oculta su gusto", ["Sergio Ramos"], "el ex del sevilla"),
     ("Estadio Deportivo", "Mini crisis del Como: dos derrotas seguidas", "Caen en el derbi de la Lombardía", ["Real Betis"], "derbi"),
     ("Estadio Deportivo", "El primer derbi chico de la temporada ya tiene fecha", "Los verdiblancos ante el rival franjirrojo", ["Real Betis"], "derbi"),
     ("Estadio Deportivo", "Wesley Fofana vuelve con el Chelsea", "El central francés", ["Chelsea"], "chelsea"),
