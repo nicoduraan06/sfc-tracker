@@ -68,7 +68,7 @@ const Captcha = forwardRef<CaptchaRef, { onToken: (t: string | null) => void }>(
         id.current = t.render(caja.current, {
           sitekey: CLAVE_CAPTCHA,
           appearance: "interaction-only", // invisible salvo que haga falta
-          theme: "dark",
+          theme: "auto",
           language: "es",
           callback: (token: string) => aviso.current(token),
           "expired-callback": () => aviso.current(null),
