@@ -8,6 +8,7 @@ import CartelLogro from "@/components/logros/CartelLogro";
 import Navegacion from "@/components/Navegacion";
 import OneSignalInit from "@/components/OneSignalInit";
 import Proveedores from "@/components/Proveedores";
+import { GUION_INSTALAR } from "@/lib/instalar";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -52,6 +53,7 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} ${caveat.variable} min-h-screen bg-fondo pb-28 text-texto antialiased`}
       >
+        <script dangerouslySetInnerHTML={{ __html: GUION_INSTALAR }} />
         <Proveedores>
           <Navegacion />
           <InstalarApp />
