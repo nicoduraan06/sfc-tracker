@@ -41,6 +41,22 @@ export type JugadorAlineacion = {
   titular: boolean;
   // Puesto en la formación (1 portero ... 11) según Opta: fijo para cada formación
   puesto: number | null;
+  // Id en ESPN, si ha llegado a jugar y lo que ha hecho (para elegir al MVP)
+  id: string;
+  jugo: boolean;
+  stats: StatsJugador;
+};
+
+export type StatsJugador = {
+  goles: number;
+  asistencias: number;
+  tiros: number;
+  tirosPuerta: number;
+  paradas: number;
+  faltasRecibidas: number;
+  amarillas: number;
+  rojas: number;
+  propias: number;
 };
 
 export type Alineacion = {
@@ -183,6 +199,21 @@ function decisionVar(texto: string): { decision: DecisionVar; jugador: string | 
 }
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- respuesta externa sin tipos */
+function statsDe(stats: any[]): StatsJugador {
+  const de = (clave: string) => Number(stats.find((x) => x.abbreviation === clave)?.value ?? 0) || 0;
+  return {
+    goles: de("G"),
+    asistencias: de("A"),
+    tiros: de("SHOT"),
+    tirosPuerta: de("SOG"),
+    paradas: de("SV"),
+    faltasRecibidas: de("FA"),
+    amarillas: de("YC"),
+    rojas: de("RC"),
+    propias: de("OG"),
+  };
+}
+
 export async function getDirecto(id: string, liga: string): Promise<Directo | null> {
   // El resumen trae eventos y alineaciones; el marcador general de la
   // competición va algo por delante con el minuto y el resultado, así que de
@@ -289,6 +320,9 @@ export async function getDirecto(id: string, liga: string): Promise<Directo | nu
     .filter((ro: any) => (ro.roster ?? []).length > 0)
     .map((ro: any) => {
       const jugadores: JugadorAlineacion[] = ro.roster.map((p: any) => ({
+        id: `${p.athlete?.id ?? ""}`,
+        jugo: Boolean(p.starter || p.subbedIn),
+        stats: statsDe(p.stats ?? []),
         dorsal: p.jersey ?? null,
         nombre: p.athlete?.displayName ?? "",
         posicion: p.position?.abbreviation ?? "",
