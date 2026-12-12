@@ -14,6 +14,7 @@ Todo se compara sin tildes y en minúsculas.
 import re
 
 from clasificador import EX_SEVILLA, norm
+from exsevillistas import PATRON as EXSEVILLISTAS
 
 # Publicidad: apuestas y artículos patrocinados
 PUBLICIDAD = (
@@ -34,16 +35,6 @@ DEL_SEVILLA = (
 
 # Otras formas de decir "ex del Sevilla", además de las de clasificador.py
 EX = EX_SEVILLA + r"|\bex del sevilla\b"
-
-# Exsevillistas que se reconocen solo por el nombre en el titular. A los demás se
-# les reconoce porque el resumen empieza con "El exjugador del Sevilla..."
-EXSEVILLISTAS = (
-    r"\b(monchi|lopetegui|almeyda|mendilibar|sampaoli|garcia pimienta|unai emery|jesus navas|"
-    r"sergio ramos|rafa mir|joan jordan|nianzou|lukebakio|juanlu|loic bade|kounde|rakitic|banega|"
-    r"en-nesyri|ocampos|papu gomez|marcos acuna|erik lamela|diego carlos|djibril sow|gudelj|"
-    r"nyland|januzaj|azpilicueta|alexis sanchez|akor adams|batista mendy|bryan gil|oliver torres|"
-    r"carlos fernandez|mariano diaz|luis fabiano|kanoute|dani alves)\b"
-)
 
 # Apellidos de la plantilla que también llevan otros futbolistas (o una carrera
 # popular): solos no bastan, el resto de la noticia tiene que confirmarlo
