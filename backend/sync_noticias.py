@@ -216,6 +216,7 @@ def sync_noticias() -> dict:
     ]
 
     nuevas = []
+    descartadas = 0
     por_fuente = {}
     for fuente in FUENTES:
         nombre = fuente["nombre"]
@@ -248,13 +249,20 @@ def sync_noticias() -> dict:
             if any(_parecidas(palabras, v) for v in vistos):
                 continue
 
+            # Sin foto no se guarda (todas se ven con su imagen en la web). Se mira
+            # antes de darla por vista, para que pueda entrar la de otro medio
+            imagen = completar_imagen(it)
+            if not imagen:
+                descartadas += 1
+                continue
+
             vistos.append(palabras)
             urls.add(it["url"])
             nuevas.append(
                 {
                     "titulo": titulo,
                     "resumen": it["resumen"],
-                    "imagen": it["imagen"],
+                    "imagen": imagen,
                     "tipo": _tipo(clasificar(titulo, it["resumen"] or "", claves), medio),
                     "fecha": fecha.astimezone(timezone.utc).isoformat(),
                     "fuente": medio,
@@ -263,13 +271,6 @@ def sync_noticias() -> dict:
             )
             guardadas += 1
         por_fuente[nombre] = f"{guardadas} nuevas"
-
-    # Las que no traen foto en el RSS: la de su página. Sin foto no se guardan,
-    # para que todas las noticias de la web se vean con su imagen.
-    for n in nuevas:
-        n["imagen"] = completar_imagen(n)
-    descartadas = sum(1 for n in nuevas if not n["imagen"])
-    nuevas = [n for n in nuevas if n["imagen"]]
 
     if nuevas:
         supabase.table("noticias").upsert(nuevas, on_conflict="url", ignore_duplicates=True).execute()
