@@ -1,4 +1,5 @@
 import type React from "react";
+import { getFotos } from "@/lib/fotos";
 import { supabase } from "@/lib/supabase";
 
 export type Rareza = "común" | "rara" | "muy rara" | "épica" | "legendaria" | "mítica";
@@ -136,6 +137,7 @@ export async function tirar(modo: ModoTirada): Promise<Tirada> {
 export type Coleccionista = {
   id: string;
   nombre: string;
+  foto: string | null;
   cartas: number;
   total: number;
   paginas: number;
@@ -147,21 +149,22 @@ export type Coleccionista = {
 export async function getColeccionLiga(ligaId: string): Promise<Coleccionista[]> {
   const { data, error } = await supabase.rpc("coleccion_liga", { p_liga: ligaId });
   if (error) throw error;
-  const filas = (
-    (data ?? []) as {
-      usuario_id: string;
-      nombre: string;
-      cartas: number;
-      total: number;
-      paginas: number;
-      mejor_id: string | null;
-      mejor_nombre: string | null;
-      mejor_rareza: Rareza | null;
-      mejor_tipo: CartaAlbum["tipo"] | null;
-    }[]
-  ).map((f) => ({
+  const crudas = (data ?? []) as {
+    usuario_id: string;
+    nombre: string;
+    cartas: number;
+    total: number;
+    paginas: number;
+    mejor_id: string | null;
+    mejor_nombre: string | null;
+    mejor_rareza: Rareza | null;
+    mejor_tipo: CartaAlbum["tipo"] | null;
+  }[];
+  const fotos = await getFotos(crudas.map((f) => f.usuario_id));
+  const filas = crudas.map((f) => ({
     id: f.usuario_id,
     nombre: f.nombre,
+    foto: fotos.get(f.usuario_id) ?? null,
     cartas: Number(f.cartas),
     total: Number(f.total),
     paginas: Number(f.paginas),

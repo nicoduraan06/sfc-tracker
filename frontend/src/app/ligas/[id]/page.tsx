@@ -56,6 +56,7 @@ function Podio({ top, yo }: { top: Miembro[]; yo?: string }) {
             <span className="text-2xl">{MEDALLAS[m.posicion - 1] ?? ""}</span>
             <Avatar
               nombre={m.nombre}
+              foto={m.foto}
               tamano={i === 1 ? 64 : 52}
               className={m.id === yo ? "ring-4 ring-sevilla/50" : ""}
             />
@@ -231,7 +232,7 @@ export default function LigaPage() {
                 }`}
               >
                 <span className="w-6 text-center font-bold text-texto-3 tabular-nums">{m.posicion}</span>
-                <Avatar nombre={m.nombre} tamano={32} />
+                <Avatar nombre={m.nombre} foto={m.foto} tamano={32} />
                 <span className="flex-1 truncate font-semibold">{m.nombre}</span>
                 <span className="font-black tabular-nums">{m.puntos}</span>
                 <span className="text-xs text-texto-4">pts</span>
@@ -305,7 +306,11 @@ export default function LigaPage() {
                       key={x.nombre}
                       className="flex items-center gap-3 rounded-2xl bg-superficie-2 px-3 py-2 text-sm"
                     >
-                      <Avatar nombre={x.nombre} tamano={26} />
+                      <Avatar
+                        nombre={x.nombre}
+                        foto={ranking.find((m) => m.nombre === x.nombre)?.foto}
+                        tamano={26}
+                      />
                       <span className="flex-1 truncate font-medium">{x.nombre}</span>
                       <span className="font-mono font-bold">
                         {x.local}-{x.visitante}

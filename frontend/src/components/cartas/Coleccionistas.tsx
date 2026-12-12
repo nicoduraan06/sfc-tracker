@@ -67,7 +67,7 @@ export default function Coleccionistas({
                 <span className="w-6 text-center text-lg font-bold text-texto-3 tabular-nums">
                   {MEDALLAS[c.posicion - 1] ?? c.posicion}
                 </span>
-                <Avatar nombre={c.nombre} tamano={34} />
+                <Avatar nombre={c.nombre} foto={c.foto} tamano={34} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="truncate font-semibold">{c.nombre}</span>

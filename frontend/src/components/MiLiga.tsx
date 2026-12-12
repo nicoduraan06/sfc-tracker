@@ -157,7 +157,7 @@ export default function MiLiga({ usuarioId, version }: { usuarioId: string; vers
                 }`}
               >
                 <span className="w-6 text-center text-lg">{MEDALLAS[m.posicion - 1] ?? m.posicion}</span>
-                <Avatar nombre={m.nombre} tamano={32} />
+                <Avatar nombre={m.nombre} foto={m.foto} tamano={32} />
                 <span className="flex-1 truncate font-semibold">{m.nombre}</span>
                 <span className="font-black tabular-nums">{m.puntos}</span>
                 <span className="text-xs text-texto-4">pts</span>
@@ -166,7 +166,7 @@ export default function MiLiga({ usuarioId, version }: { usuarioId: string; vers
             {yo && yo.posicion > 3 && (
               <li className="flex items-center gap-3 rounded-2xl bg-sevilla/10 px-3 py-2.5 ring-1 ring-sevilla/30">
                 <span className="w-6 text-center font-bold text-texto-3">{yo.posicion}</span>
-                <Avatar nombre={yo.nombre} tamano={32} />
+                <Avatar nombre={yo.nombre} foto={yo.foto} tamano={32} />
                 <span className="flex-1 truncate font-semibold">{yo.nombre} (tú)</span>
                 <span className="font-black tabular-nums">{yo.puntos}</span>
                 <span className="text-xs text-texto-4">pts</span>

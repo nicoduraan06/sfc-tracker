@@ -1,4 +1,4 @@
-// Círculo con la inicial del usuario y un color fijo calculado a partir de su
+// Círculo con la foto del usuario o, si no ha puesto, su inicial y un color fijo calculado a partir de su
 // nombre, para que cada amigo tenga siempre el mismo.
 const COLORES = [
   "from-rose-500 to-red-700",
@@ -19,10 +19,12 @@ function colorDe(nombre: string) {
 
 export default function Avatar({
   nombre,
+  foto,
   tamano = 40,
   className = "",
 }: {
   nombre: string;
+  foto?: string | null;
   tamano?: number;
   className?: string;
 }) {
@@ -30,9 +32,14 @@ export default function Avatar({
     <span
       aria-hidden
       style={{ width: tamano, height: tamano, fontSize: tamano * 0.42 }}
-      className={`inline-flex shrink-0 items-center justify-center rounded-full bg-gradient-to-br font-bold text-white shadow-md ${colorDe(nombre)} ${className}`}
+      className={`relative inline-flex shrink-0 overflow-hidden items-center justify-center rounded-full bg-gradient-to-br font-bold text-white shadow-md ${colorDe(nombre)} ${className}`}
     >
       {(nombre.trim()[0] ?? "?").toUpperCase()}
+      {/* Encima de la inicial: si la foto no carga, se ve la inicial */}
+      {foto && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={foto} alt="" className="absolute inset-0 h-full w-full object-cover" />
+      )}
     </span>
   );
 }

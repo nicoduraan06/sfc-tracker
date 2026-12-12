@@ -5,11 +5,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import BotonNotificaciones from "@/components/BotonNotificaciones";
+import EditorFoto from "@/components/EditorFoto";
 import PreferenciasAvisos from "@/components/PreferenciasAvisos";
 import Avatar from "@/components/ui/Avatar";
 import { Boton, BotonEnlace } from "@/components/ui/Boton";
 import Aparecer from "@/components/ui/Aparecer";
 import { nombreCorto } from "@/lib/equipos";
+import { quitarFoto } from "@/lib/fotos";
 import { getClasificacionLiga, getMisLigas } from "@/lib/ligas";
 import { supabase } from "@/lib/supabase";
 import { iniciarTutorial } from "@/lib/tutorial";
@@ -79,6 +81,9 @@ export default function PerfilPage() {
   const [datos, setDatos] = useState<Awaited<ReturnType<typeof cargarPerfil>> | null>(null);
   const [editando, setEditando] = useState(false);
   const [nombreNuevo, setNombreNuevo] = useState("");
+  const [archivo, setArchivo] = useState<File | null>(null);
+  const [quitando, setQuitando] = useState(false);
+  const [errorFoto, setErrorFoto] = useState<string | null>(null);
   const [errorNombre, setErrorNombre] = useState<string | null>(null);
 
   useEffect(() => {
@@ -104,6 +109,8 @@ export default function PerfilPage() {
 
   const nombre = (usuario.user_metadata?.nombre as string | undefined) ?? usuario.email?.split("@")[0] ?? "";
 
+  const foto = usuario.user_metadata?.foto as string | null | undefined;
+
   async function guardarNombre(e: React.FormEvent) {
     e.preventDefault();
     setErrorNombre(null);
@@ -114,6 +121,13 @@ export default function PerfilPage() {
     }
     await supabase.auth.refreshSession(); // para que la cabecera muestre el nombre nuevo
     setEditando(false);
+  }
+
+  async function quitar() {
+    setQuitando(true);
+    setErrorFoto(null);
+    await quitarFoto().catch(() => setErrorFoto("No se ha podido quitar la foto."));
+    setQuitando(false);
   }
 
   async function salir() {
@@ -149,7 +163,30 @@ export default function PerfilPage() {
           style={{ backgroundImage: "repeating-linear-gradient(115deg, #fff 0 14px, transparent 14px 44px)" }}
         />
         <div className="relative flex items-center gap-4">
-          <Avatar nombre={nombre} tamano={84} className="ring-4 ring-white/80" />
+          {/* Se toca la foto para elegir otra de la galería */}
+          <label className="relative shrink-0 cursor-pointer rounded-full transition-transform active:scale-95">
+            <Avatar nombre={nombre} foto={foto} tamano={84} className="ring-4 ring-white/80" />
+            <span
+              aria-hidden
+              className="absolute -right-1 -bottom-1 flex size-8 items-center justify-center rounded-full bg-white text-sevilla shadow-lg"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-4.5">
+                <path d="M4 8h3l1.6-2.5h6.8L17 8h3a1 1 0 0 1 1 1v9.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z" />
+                <circle cx="12" cy="13.3" r="3.4" />
+              </svg>
+            </span>
+            <input
+              type="file"
+              accept="image/*"
+              aria-label="Cambiar la foto de perfil"
+              className="sr-only"
+              onChange={(e) => {
+                const elegido = e.target.files?.[0];
+                e.target.value = ""; // para poder elegir la misma otra vez
+                if (elegido) setArchivo(elegido);
+              }}
+            />
+          </label>
           <div className="min-w-0 flex-1">
             {editando ? (
               <form onSubmit={guardarNombre} className="flex flex-col gap-2">
@@ -177,21 +214,35 @@ export default function PerfilPage() {
                 <p className="mt-1 text-xs text-white/65 first-letter:uppercase">
                   Sevillista en PÍSALO desde {formatoMes.format(new Date(usuario.created_at))}
                 </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setNombreNuevo(nombre);
-                    setEditando(true);
-                  }}
-                  className="mt-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold ring-1 ring-white/25"
-                >
-                  ✏️ Cambiar nombre
-                </button>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNombreNuevo(nombre);
+                      setEditando(true);
+                    }}
+                    className="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold ring-1 ring-white/25"
+                  >
+                    ✏️ Cambiar nombre
+                  </button>
+                  {foto && (
+                    <button
+                      type="button"
+                      disabled={quitando}
+                      onClick={quitar}
+                      className="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold ring-1 ring-white/25 disabled:opacity-60"
+                    >
+                      Quitar foto
+                    </button>
+                  )}
+                </div>
+                {errorFoto && <p className="mt-1 text-xs">{errorFoto}</p>}
               </>
             )}
           </div>
         </div>
       </motion.section>
+      {archivo && <EditorFoto archivo={archivo} onCerrar={() => setArchivo(null)} />}
 
       {/* Estadísticas */}
       <Aparecer>

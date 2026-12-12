@@ -1,3 +1,4 @@
+import { getFotos } from "@/lib/fotos";
 import { supabase } from "@/lib/supabase";
 
 export type Liga = {
@@ -11,6 +12,7 @@ export type Liga = {
 export type Miembro = {
   id: string;
   nombre: string;
+  foto: string | null;
   puntos: number;
   exactos: number;
   posicion: number;
@@ -50,9 +52,15 @@ export async function getClasificacionLiga(ligaId: string): Promise<Miembro[]> {
   const { data, error } = await supabase.rpc("clasificacion_liga", { p_liga: ligaId });
   if (error) throw error;
 
-  const filas = ((data ?? []) as { usuario_id: string; nombre: string; puntos: number; exactos: number }[]).map(
-    (f) => ({ id: f.usuario_id, nombre: f.nombre, puntos: Number(f.puntos), exactos: Number(f.exactos) }),
-  );
+  const crudas = (data ?? []) as { usuario_id: string; nombre: string; puntos: number; exactos: number }[];
+  const fotos = await getFotos(crudas.map((f) => f.usuario_id));
+  const filas = crudas.map((f) => ({
+    id: f.usuario_id,
+    nombre: f.nombre,
+    foto: fotos.get(f.usuario_id) ?? null,
+    puntos: Number(f.puntos),
+    exactos: Number(f.exactos),
+  }));
   filas.sort((a, b) => b.puntos - a.puntos || a.nombre.localeCompare(b.nombre));
   return filas.map((f) => ({
     ...f,

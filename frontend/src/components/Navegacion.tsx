@@ -156,7 +156,7 @@ function Sesion() {
             : ""
         }`}
       >
-        <Avatar nombre={nombre} tamano={36} />
+        <Avatar nombre={nombre} foto={usuario.user_metadata?.foto as string | undefined} tamano={36} />
       </Link>
     </div>
   );
