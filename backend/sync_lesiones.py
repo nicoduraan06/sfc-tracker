@@ -185,7 +185,7 @@ def _fecha(texto: str) -> datetime:
 def _refrescar_transfermarkt(bajas: list[dict]) -> list[tuple[str, str]]:
     """Mira otra vez su lesión en Transfermarkt. Devuelve [(jugador_id, "alta")]
     para los que ya no da por lesionados; a los demás les pone su fecha al día."""
-    from sync_transfermarkt import _activa, tm  # aquí dentro: se importan entre sí
+    from sync_transfermarkt import _activa, tm, traducir_lesion  # aquí dentro: se importan entre sí
 
     hoy = date.today().isoformat()
     altas = []
@@ -205,10 +205,13 @@ def _refrescar_transfermarkt(bajas: list[dict]) -> list[tuple[str, str]]:
                 "tipo", "lesion"
             ).execute()
             altas.append((b["jugador_id"], "alta"))
-        elif esta.get("untilDate") != b.get("fecha_estimada_vuelta"):
-            supabase.table("lesiones").update({"fecha_estimada_vuelta": esta.get("untilDate")}).eq(
-                "jugador_id", b["jugador_id"]
-            ).eq("tipo", "lesion").execute()
+            continue
+        al_dia = {
+            "fecha_estimada_vuelta": esta.get("untilDate"),
+            "motivo": traducir_lesion(esta.get("injury") or ""),
+        }
+        if any(b.get(k) != v for k, v in al_dia.items()):
+            supabase.table("lesiones").update(al_dia).eq("jugador_id", b["jugador_id"]).eq("tipo", "lesion").execute()
     return altas
 
 
@@ -301,7 +304,7 @@ def sync_lesiones() -> dict:
     ahora = datetime.now(timezone.utc)
     bajas = (
         supabase.table("lesiones")
-        .select("jugador_id, desde, fecha_estimada_vuelta, jugadores(nombre, tm_id)")
+        .select("jugador_id, desde, motivo, fecha_estimada_vuelta, jugadores(nombre, tm_id)")
         .eq("activa", True)
         .eq("tipo", "lesion")
         .execute()

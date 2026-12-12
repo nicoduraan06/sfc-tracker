@@ -10,6 +10,7 @@ mercado (y su historial), trayectoria, estadísticas de la temporada por
 competición y bajas actuales (lesiones y sanciones).
 """
 
+import re
 import time
 import unicodedata
 from datetime import date
@@ -127,8 +128,89 @@ def _coincide(nombre_tm: str, nombre_bd: str) -> bool:
     return bool(pa & pb) and (a.split()[-1] == b.split()[-1] or a.split()[0] == b.split()[0])
 
 
-def _traducir(texto: str, diccionario: dict) -> str:
-    return diccionario.get(texto.strip().lower(), texto)
+# Para las lesiones que no están en LESIONES: se traduce por piezas (qué tiene y
+# dónde). El orden importa: gana la primera que aparece.
+QUE_TIENE = [
+    (r"rupture|torn|tear", "Rotura"),
+    (r"fractur|broken", "Fractura"),
+    (r"dislocat", "Luxación"),
+    (r"sprain", "Esguince"),
+    (r"strain|stretch|pulled", "Distensión"),
+    (r"inflammation|tendinitis|tendonitis|bursitis", "Inflamación"),
+    (r"bruis|contusion|knock|dead leg", "Contusión"),
+    (r"surgery|operation", "Operación"),
+    (r"problem|pain|discomfort|fatigue|irritation|tight", "Molestias"),
+]
+DONDE = [
+    (r"syndesmo", "de la sindesmosis"),
+    (r"cruciate", "del ligamento cruzado"),
+    (r"(collateral|medial|inner|lateral|outer).*ligament", "del ligamento lateral"),
+    (r"ligament", "de ligamentos"),
+    (r"achilles", "en el tendón de Aquiles"),
+    (r"patella", "en la rótula"),
+    (r"menisc", "de menisco"),
+    (r"hip flexor", "en el flexor de la cadera"),
+    (r"hamstring|biceps femoris", "en los isquiotibiales"),
+    (r"quadriceps|rectus femoris", "en el cuádriceps"),
+    (r"thigh", "en el muslo"),
+    (r"calf|soleus", "en el gemelo"),
+    (r"adductor", "en el aductor"),
+    (r"groin|pubi", "en el pubis"),
+    (r"abdom|oblique", "en el abdomen"),
+    (r"knee", "en la rodilla"),
+    (r"ankle", "en el tobillo"),
+    (r"metatars", "en el metatarso"),
+    (r"toe", "en el dedo del pie"),
+    (r"foot|heel|plantar", "en el pie"),
+    (r"tibia|shin", "en la tibia"),
+    (r"fibula", "en el peroné"),
+    (r"\bleg\b", "en la pierna"),
+    (r"hip\b", "en la cadera"),
+    (r"lumbar|back|spine|disc\b", "en la espalda"),
+    (r"\brib", "en las costillas"),
+    (r"shoulder", "en el hombro"),
+    (r"collarbone|clavicle", "en la clavícula"),
+    (r"elbow", "en el codo"),
+    (r"wrist", "en la muñeca"),
+    (r"finger|thumb", "en el dedo de la mano"),
+    (r"hand\b", "en la mano"),
+    (r"\barm\b", "en el brazo"),
+    (r"nose|nasal", "en la nariz"),
+    (r"jaw", "en la mandíbula"),
+    (r"cheek|facial|face", "en la cara"),
+    (r"\beye", "en el ojo"),
+    (r"head|skull", "en la cabeza"),
+    (r"neck|cervical", "en el cuello"),
+    (r"muscle fib", "de fibras"),
+    (r"muscular|muscle", "muscular"),
+]
+ENFERMEDADES = [
+    (r"corona|covid", "Covid-19"),
+    (r"flu\b|influenza", "Gripe"),
+    (r"stomach|gastro", "Problemas de estómago"),
+    (r"heart|cardiac", "Problemas cardíacos"),
+    (r"appendi", "Apendicitis"),
+    (r"virus|viral|infection|fever|ill|sick", "Enfermedad"),
+]
+
+
+def traducir_lesion(texto: str) -> str:
+    """El motivo de la baja, siempre en español: nunca se deja el texto en inglés.
+    Lo que no se reconoce se queda en "Lesión"."""
+    t = " ".join((texto or "").strip().lower().split())
+    if t in LESIONES:
+        return LESIONES[t]
+    donde = next((es for patron, es in DONDE if re.search(patron, t)), "")
+    que = next((es for patron, es in QUE_TIENE if re.search(patron, t)), "")
+    if not donde and not que:
+        return next((es for patron, es in ENFERMEDADES if re.search(patron, t)), "Lesión")
+    que = que or "Lesión"
+    if donde == "muscular" and que == "Molestias":
+        return "Molestias musculares"
+    # "torn thigh muscle": lo roto es el músculo, no el muslo
+    if donde.startswith("en ") and que == "Rotura" and "achilles" not in t:
+        return f"Rotura muscular {donde}"
+    return f"{que} {donde}".strip()
 
 
 def _activa(desde: str | None, hasta: str | None, hoy: str) -> bool:
@@ -247,7 +329,7 @@ def sync_transfermarkt() -> dict:
                     {
                         "jugador_id": jugador_id,
                         "tipo": "lesion",
-                        "motivo": _traducir(l["injury"], LESIONES),
+                        "motivo": traducir_lesion(l["injury"]),
                         "desde": l.get("fromDate"),
                         "fecha_estimada_vuelta": l.get("untilDate"),
                         "activa": True,
@@ -259,7 +341,7 @@ def sync_transfermarkt() -> dict:
                     {
                         "jugador_id": jugador_id,
                         "tipo": "sancion",
-                        "motivo": _traducir(a["reason"], SANCIONES)
+                        "motivo": SANCIONES.get(a["reason"].strip().lower(), "Sancionado")
                         + (f" ({a['competitionName']})" if a.get("competitionName") else ""),
                         "desde": a.get("fromDate"),
                         "fecha_estimada_vuelta": a.get("untilDate"),
