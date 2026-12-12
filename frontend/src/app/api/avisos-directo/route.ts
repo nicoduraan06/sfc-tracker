@@ -13,6 +13,7 @@ import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import {
   anuladosVar,
+  avisoFinDescanso,
   avisosDe,
   claveAnulado,
   claveGol,
@@ -33,6 +34,7 @@ const REVISIONES = 3; // por llamada
 const PAUSA = 20_000; // entre revisiones
 const VENTANA_CONVOCATORIA = 30 * 3600_000; // sale 24-25 h antes del partido
 const VENTANA_PORRA = 60; // minutos antes del partido: aviso de porra sin hacer
+const AVISO_FIN_DESCANSO = 10 * 60_000; // desde que empieza el descanso, que dura unos 15 min
 // La alineación sale 1 h - 1 h 30 antes: se vigila desde 2 h antes
 
 type Partido = { id: string; fecha: string; es_local: boolean; estado: string };
@@ -229,6 +231,16 @@ async function revisar(sb: SupabaseClient, partido: Partido, evento: { id: strin
   await guardarFinal(sb, partido, directo);
 
   const avisos = [...(await golesAnulados(sb, partido.id, directo)), ...avisosDe(partido.id, directo)];
+  if (directo.estado === "descanso") {
+    // Cuando al descanso le quedan unos 5 minutos
+    const { data: empezo } = await sb
+      .from("notificaciones_enviadas")
+      .select("enviada_en")
+      .eq("clave", `descanso:${partido.id}`)
+      .maybeSingle();
+    if (empezo && Date.now() - new Date(empezo.enviada_en).getTime() >= AVISO_FIN_DESCANSO)
+      avisos.push(avisoFinDescanso(partido.id, directo));
+  }
   if (avisos.length === 0) return { estado: directo.estado, enviados: [] };
 
   // Si esta es la primera vez que vemos el partido ya empezado (p. ej. se acaba de
@@ -261,7 +273,7 @@ async function revisar(sb: SupabaseClient, partido: Partido, evento: { id: strin
     // y el del descanso, los minijuegos
     const url = aviso.clave.startsWith("alineacion:")
       ? `${pagina}?pestana=alineaciones`
-      : aviso.clave.startsWith("descanso:")
+      : aviso.clave.startsWith("descanso:") || aviso.clave.startsWith("fin-descanso:")
         ? `${WEB}/descanso`
         : pagina;
     const ok = await enviar(aviso, destinatarios, url);

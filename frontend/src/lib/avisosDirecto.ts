@@ -28,6 +28,14 @@ export const claveAnulado = (partidoId: string, sevilla: boolean, n: number) =>
 export const anuladosVar = (d: Directo, sevilla: boolean) =>
   d.var.filter((v) => v.decision === "anulado" && (v.equipoId === SEVILLA) === sevilla).length;
 
+// Últimos minutos del descanso: lo decide /api/avisos-directo, que sabe a qué
+// hora se avisó de que empezaba
+export const avisoFinDescanso = (partidoId: string, d: Directo): Aviso => ({
+  clave: `fin-descanso:${partidoId}`,
+  titulo: "⏳ El descanso se acaba",
+  texto: `${marcador(d)}. Quedan unos minutos para jugar a los minijuegos: la segunda parte está al caer.`,
+});
+
 // Todo lo que habría que avisar con el estado actual del partido
 export function avisosDe(partidoId: string, d: Directo): Aviso[] {
   const avisos: Aviso[] = [];
@@ -107,6 +115,14 @@ export function avisosDe(partidoId: string, d: Directo): Aviso[] {
       clave: `descanso:${partidoId}`,
       titulo: "☕ ¡Descanso! Juega y gana Bilardines",
       texto: `${marcador(d)}. Rondas de minijuegos hasta que empiece la segunda parte.`,
+    });
+  }
+
+  if (d.estado === "en_juego" && d.reloj?.periodo === 2) {
+    avisos.push({
+      clave: `segunda:${partidoId}`,
+      titulo: "▶️ ¡Empieza la segunda parte!",
+      texto: `${marcador(d)}. El Descanso ya ha cerrado.`,
     });
   }
 
