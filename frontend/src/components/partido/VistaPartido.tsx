@@ -3,10 +3,11 @@
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import Competicion from "@/components/Competicion";
 import Escudo from "@/components/Escudo";
 import CampoAlineacion from "@/components/partido/CampoAlineacion";
 import type { EquipoDirecto, EventoDirecto } from "@/lib/directo";
-import { nombreCompeticion, nombreCorto } from "@/lib/equipos";
+import { nombreCorto } from "@/lib/equipos";
 import { useDirecto } from "@/lib/useDirecto";
 import RelojDirecto from "@/components/partido/RelojDirecto";
 
@@ -116,9 +117,7 @@ export default function VistaPartido({
           style={{ backgroundImage: "repeating-linear-gradient(115deg, #fff 0 14px, transparent 14px 44px)" }}
         />
         <div className="relative flex items-center justify-between">
-          <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">
-            {nombreCompeticion(partido.competicion)}
-          </span>
+          <Competicion competicion={partido.competicion} />
           {estado === "en_juego" && (
             <span className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-black text-sevilla">
               <span className="size-2 rounded-full bg-sevilla" style={{ animation: "latido 1.2s ease-in-out infinite" }} />

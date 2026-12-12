@@ -3,8 +3,9 @@
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import Competicion from "@/components/Competicion";
 import Escudo from "@/components/Escudo";
-import { nombreCompeticion, nombreCorto } from "@/lib/equipos";
+import { nombreCorto } from "@/lib/equipos";
 import { useDirecto } from "@/lib/useDirecto";
 import RelojDirecto from "@/components/partido/RelojDirecto";
 
@@ -141,9 +142,7 @@ export default function ProximoPartido({ partido }: { partido: Partido }) {
 
       <div className="relative">
         <div className="flex items-center justify-between gap-2">
-          <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold backdrop-blur">
-            {nombreCompeticion(partido.competicion)}
-          </span>
+          <Competicion competicion={partido.competicion} />
           {enDirecto ? (
             <span className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-bold text-sevilla">
               <span
