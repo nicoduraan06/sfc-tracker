@@ -3,6 +3,7 @@
 Sin tildes y en minúsculas. Si el apellido solo ya es inconfundible ("rakitic") va
 solo; si hay más gente que se llama igual ("navas", "sarabia"), va con el nombre.
 Para añadir a alguien basta con ponerlo en su grupo, separado por comas.
+Isco y Simeone no están a propósito: traerían a diario noticias del Betis y el Atlético.
 """
 
 import re
@@ -20,7 +21,7 @@ jesus navas, sergio ramos, rafa mir, joan jordan, nianzou, lukebakio, juanlu, lo
 kounde, rakitic, en-nesyri, ocampos, papu gomez, marcos acuna, huevo acuna, erik lamela,
 lamela, diego carlos, djibril sow, gudelj, nyland, januzaj, azpilicueta, alexis sanchez,
 akor adams, batista mendy, bryan gil, oliver torres, carlos fernandez, mariano diaz, suso,
-yassine bounou, bounou, dmitrovic, fernando reges, thomas delaney, isco, kasper dolberg,
+yassine bounou, bounou, dmitrovic, fernando reges, thomas delaney, kasper dolberg,
 dolberg, alex telles, karim rekik, rekik, gonzalo montiel, ludwig augustinsson, augustinsson,
 anthony martial, tecatito, jesus corona, munir el haddadi, munir, luuk de jong, aleix vidal,
 sergio escudero, sergi gomez, tomas vaclik, vaclik, pape gueye, loic remy, boubakary soumare,
@@ -65,7 +66,7 @@ luis alberto, carlos marchena, antonio notario, paco gallardo
 """
 
 HISTORICOS = """
-diego armando maradona, maradona, davor suker, suker, bebeto, diego simeone, cholo simeone,
+diego armando maradona, maradona, davor suker, suker, bebeto,
 ivan zamorano, toni polster, polster, rinat dasaev, dasaev, juan carlos unzue, unzue,
 robert prosinecki, prosinecki, rafa paz, enrique montero, hector scotta, scotta,
 daniel bertoni, francisco lopez alfaro, marcelo otero, vassilis tsiartas, tsiartas,
