@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from "react";
 // Cara del jugador recortada en círculo. Hay dos tipos de foto en Transfermarkt:
 //  - retratos de estudio (300x390, fondo blanco, la cara ocupa todo el ancho):
 //    si llenan el círculo se cortan la barbilla y las orejas, así que van algo
-//    más estrechos y centrados en la cabeza, sobre blanco;
+//    más estrechos y centrados en la cabeza, sobre blanco (en modo claro el
+//    blanco se tiñe de gris para que el círculo se vea en las tarjetas blancas);
 //  - fotos de partido (fondo del estadio): esas llenan el círculo entero, porque
 //    sobre blanco se notaría el corte.
 // Al cargar se miran las esquinas de la foto para saber de qué tipo es.
@@ -121,7 +122,7 @@ export default function FotoJugador({
   }
 
   return (
-    <span style={estilo} className={`relative block shrink-0 overflow-hidden rounded-full bg-white ${className}`}>
+    <span style={estilo} className={`relative block shrink-0 isolate overflow-hidden rounded-full bg-[#e6e7ec] dark:bg-white ${className}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={url}
@@ -133,7 +134,7 @@ export default function FotoJugador({
         onLoad={(e) => analizar(e.currentTarget)}
         className={
           tipo === "estudio"
-            ? "absolute top-[-2%] left-[7.5%] h-auto w-[85%] max-w-none"
+            ? "absolute top-[-2%] left-[7.5%] h-auto w-[85%] max-w-none mix-blend-multiply dark:mix-blend-normal"
             : "absolute inset-0 size-full object-cover object-[50%_25%]"
         }
       />
