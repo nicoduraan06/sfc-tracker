@@ -38,6 +38,7 @@ export type Juego = keyof typeof JUEGOS;
 // Los que ya están hechos (se van sumando)
 export const JUEGOS_LISTOS: Juego[] = ["penalti", "portero", "toques", "larguero", "alineacion"];
 export const POR_RONDA = 3;
+export const MINUTOS_DESCANSO = 15;
 export const PUNTOS_POR_JUEGO = 100;
 export const TOPE_RONDAS = 7;
 
@@ -72,6 +73,8 @@ export type Once = { formacion: string | null; filas: { nombre: string; dorsal: 
 export type EstadoDescanso = {
   // abierto = es el descanso ahora mismo
   abierto: boolean;
+  // A qué hora empezó el descanso (si se sabe): dura unos 15 minutos
+  desde: string | null;
   partido: PartidoDescanso | null;
   once: Once | null;
   yo: {

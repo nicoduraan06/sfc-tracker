@@ -76,8 +76,19 @@ export async function GET(req: Request) {
     const { data } = await sb.rpc("estado_descanso", { p_usuario: yo, p_partido: actual.partido.id });
     estado = data;
   }
+  // La hora a la que se avisó del descanso (la apunta /api/avisos-directo)
+  let desde: string | null = null;
+  if (actual?.abierto) {
+    const { data } = await sb
+      .from("notificaciones_enviadas")
+      .select("enviada_en")
+      .eq("clave", `descanso:${actual.partido.id}`)
+      .maybeSingle();
+    desde = data?.enviada_en ?? null;
+  }
   const r: EstadoDescanso = {
     abierto: actual?.abierto ?? false,
+    desde,
     partido: actual?.partido ?? null,
     once: actual?.once ?? null,
     yo: estado,

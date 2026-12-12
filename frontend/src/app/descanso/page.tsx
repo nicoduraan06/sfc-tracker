@@ -18,6 +18,7 @@ import {
   responderTrivia,
   getDescanso,
   JUEGOS,
+  MINUTOS_DESCANSO,
   PUNTOS_POR_JUEGO,
   premioRonda,
   terminarRonda,
@@ -35,8 +36,17 @@ const quiereProbar = () =>
   process.env.NODE_ENV === "development" &&
   new URLSearchParams(window.location.search).has("probar");
 
+// ?probar=penalti,portero,toques juega justo esos minijuegos
+const juegosDePrueba = () => {
+  const lista = (new URLSearchParams(window.location.search).get("probar") ?? "")
+    .split(",")
+    .filter((j): j is Juego => j in JUEGOS);
+  return lista.length ? lista : null;
+};
+
 const ESTADO_PRUEBA: EstadoDescanso = {
   abierto: true,
+  desde: null,
   partido: {
     id: "prueba",
     local: "Sevilla FC",
@@ -116,7 +126,12 @@ type Fase =
       puntos: number[];
     }
   | { tipo: "enviando" }
-  | { tipo: "resultado"; resultado: ResultadoRonda }
+  | {
+      tipo: "resultado";
+      resultado: ResultadoRonda;
+      desglose: { juego: Juego; puntos: number }[];
+      record: boolean; // mejora su mejor ronda del partido
+    }
   | { tipo: "trivia"; partido: string; preguntas: PreguntaTrivia[] }
   | {
       tipo: "trivia-resultado";
@@ -124,6 +139,30 @@ type Fase =
       respuestas: number[];
       resultado: ResultadoTrivia;
     };
+
+// Cuánto falta, más o menos, para la segunda parte
+function CuentaAtras({ desde }: { desde: string }) {
+  const [quedan, setQuedan] = useState<number | null>(null);
+  useEffect(() => {
+    const mirar = () =>
+      setQuedan(Math.ceil(MINUTOS_DESCANSO - (Date.now() - new Date(desde).getTime()) / 60_000));
+    const t0 = setTimeout(mirar, 0);
+    const t = setInterval(mirar, 5000);
+    return () => {
+      clearTimeout(t0);
+      clearInterval(t);
+    };
+  }, [desde]);
+  if (quedan === null) return null;
+  return (
+    <p className={`rounded-full px-4 py-1.5 text-sm font-bold ${quedan <= 3 ? "bg-amber-300 text-amber-950" : "bg-black/20"}`}>
+      ⏳{" "}
+      {quedan > 1
+        ? `La 2ª parte empieza en unos ${quedan} min`
+        : "¡La 2ª parte está a punto de empezar!"}
+    </p>
+  );
+}
 
 export default function DescansoPage() {
   const usuario = useUsuario();
@@ -137,7 +176,9 @@ export default function DescansoPage() {
   const cargar = useCallback(async () => {
     if (quiereProbar()) {
       setPrueba(true);
-      setEstado((e) => e ?? ESTADO_PRUEBA);
+      setEstado(
+        (e) => e ?? { ...ESTADO_PRUEBA, desde: new Date(Date.now() - 8 * 60_000).toISOString() },
+      );
       return;
     }
     try {
@@ -165,7 +206,7 @@ export default function DescansoPage() {
       const { ronda, juegos } = PRUEBA
         ? {
             ronda: `prueba-${++rondaPrueba.current}`,
-            juegos: elegirJuegos(true),
+            juegos: juegosDePrueba() ?? elegirJuegos(true),
           }
         : await empezarRonda();
       setFase({ tipo: "presentando", ronda, juegos, indice: 0, puntos: [] });
@@ -289,7 +330,13 @@ export default function DescansoPage() {
           if (resultado.pagado > 0) avisarCambioSaldo();
           cargar();
         }
-        setFase({ tipo: "resultado", resultado });
+        const antes = estado?.yo?.mejor ?? null;
+        setFase({
+          tipo: "resultado",
+          resultado,
+          desglose: fase.juegos.map((juego, i) => ({ juego, puntos: todos[i] })),
+          record: antes !== null && total > antes,
+        });
       } catch (e) {
         setError(
           e instanceof Error ? e.message : "No se ha podido guardar la ronda",
@@ -336,7 +383,22 @@ export default function DescansoPage() {
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 1.2 }}
+              onClick={() => setFase({ ...fase, tipo: "jugando" })}
             >
+              {/* Lo que se acaba de sacar en el anterior */}
+              {fase.indice > 0 && (
+                <motion.p
+                  className="rounded-full bg-superficie-2 px-4 py-1.5 text-sm font-bold"
+                  initial={{ y: -16, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  transition={{ delay: 0.15 }}
+                >
+                  {JUEGOS[fase.juegos[fase.indice - 1]].emoji}{" "}
+                  <span className={fase.puntos[fase.indice - 1] >= 60 ? "text-exito" : "text-texto-2"}>
+                    +{fase.puntos[fase.indice - 1]} puntos
+                  </span>
+                </motion.p>
+              )}
               <motion.span
                 className="text-7xl"
                 animate={{ rotate: [0, -12, 12, 0] }}
@@ -350,6 +412,7 @@ export default function DescansoPage() {
               <p className="max-w-xs text-sm text-texto-2">
                 {juego.instrucciones}
               </p>
+              <p className="text-xs text-texto-4">Toca para empezar ya</p>
             </motion.div>
           ) : (
             <motion.div
@@ -466,6 +529,7 @@ export default function DescansoPage() {
                 {yo?.rondas ? "Otra ronda" : "¡A jugar!"}
               </motion.button>
             )}
+            {estado.desde && <CuentaAtras desde={estado.desde} />}
             <p className="text-xs text-white/70">
               Juega las rondas que quieras hasta que empiece la segunda parte:
               cuenta la mejor.
@@ -586,9 +650,33 @@ export default function DescansoPage() {
                       /{fase.resultado.maximo}
                     </span>
                   </p>
+                  {fase.record && (
+                    <p className="mt-1 text-sm font-bold text-exito">🔥 ¡Tu mejor ronda!</p>
+                  )}
+                  {/* Cuánto ha dado cada minijuego */}
+                  <ul className="mt-4 flex flex-col gap-2.5 rounded-2xl bg-superficie-2 p-4 text-left">
+                    {fase.desglose.map((d, i) => (
+                      <li key={d.juego}>
+                        <div className="flex justify-between gap-2 text-sm">
+                          <span className="truncate font-semibold">
+                            {JUEGOS[d.juego].emoji} {JUEGOS[d.juego].nombre}
+                          </span>
+                          <span className="font-black tabular-nums">{d.puntos}</span>
+                        </div>
+                        <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-superficie-3">
+                          <motion.div
+                            className="h-full rounded-full bg-gradient-to-r from-amber-300 to-amber-500"
+                            initial={{ width: 0 }}
+                            animate={{ width: `${(d.puntos / PUNTOS_POR_JUEGO) * 100}%` }}
+                            transition={{ delay: 0.25 + i * 0.2, duration: 0.6 }}
+                          />
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
                   {fase.resultado.pagado > 0 ? (
                     <motion.p
-                      className="mt-3 flex items-center justify-center gap-2 text-2xl font-black text-amber-500"
+                      className="mt-4 flex items-center justify-center gap-2 text-2xl font-black text-amber-500"
                       initial={{ y: 20, opacity: 0 }}
                       animate={{ y: 0, opacity: 1 }}
                       transition={{ delay: 0.3 }}
@@ -597,7 +685,9 @@ export default function DescansoPage() {
                     </motion.p>
                   ) : (
                     <p className="mt-3 text-sm text-texto-3">
-                      No mejora tu mejor ronda. ¡Inténtalo otra vez!
+                      {yo && yo.ganado >= yo.tope
+                        ? "Ya has ganado todo lo que se puede en este descanso."
+                        : "Para ganar más Bilardines tienes que mejorar tu mejor ronda."}
                     </p>
                   )}
                   <button
