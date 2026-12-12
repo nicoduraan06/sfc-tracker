@@ -90,10 +90,11 @@ export type EstadoMvp = {
   }[];
 };
 
-// Cuándo puede haber votación: del minuto 80 (unos 95 reales) a 26 h después
-export function horaDeVotar(fecha: string, ahora = Date.now()) {
+// Desde cuándo puede haber votación (minuto 80, unos 95 reales). Cierra la base
+// de datos, 5 h después de empezar; en Inicio el ganador se ve hasta las 24 h
+export function horaDeMvp(fecha: string, ahora = Date.now()) {
   const desde = ahora - new Date(fecha).getTime();
-  return desde > 80 * 60_000 && desde < 26 * 3600_000;
+  return desde > 80 * 60_000 && desde < 24 * 3600_000;
 }
 
 async function llamar(partido: string, jugador?: string): Promise<EstadoMvp | null> {

@@ -1,8 +1,8 @@
 -- 024: MVP del partido
 --
 -- Cuando queda poco para el final (minuto 80) se abre la votación del mejor
--- jugador del Sevilla, y se cierra 26 h después de la hora del partido. Los
--- candidatos los elige el servidor de la web con las estadísticas de ESPN
+-- jugador del Sevilla, y se cierra 5 h después de empezar el partido (unas 3
+-- tras el final). Los candidatos los elige el servidor de la web con las estadísticas de ESPN
 -- (lib/mvp.ts): los más destacados y todos los que marcan.
 --
 -- Un voto por persona y partido; se puede cambiar mientras esté abierta. Todo
@@ -47,8 +47,8 @@ set search_path = public
 as $$
   with base as (
     select
-      now() < p.fecha + interval '26 hours' as abierta,
-      p.fecha + interval '26 hours' as cierra,
+      now() < p.fecha + interval '5 hours' as abierta,
+      p.fecha + interval '5 hours' as cierra,
       (select jugador from mvp_votos where usuario_id = p_usuario and partido_id = p.id) as mi_voto
     from partidos p
     where p.id = p_partido
@@ -85,7 +85,7 @@ set search_path = public
 as $$
 begin
   if not exists (
-    select 1 from partidos where id = p_partido and now() < fecha + interval '26 hours'
+    select 1 from partidos where id = p_partido and now() < fecha + interval '5 hours'
   ) then
     raise exception 'La votación ya está cerrada';
   end if;

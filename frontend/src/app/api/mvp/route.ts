@@ -4,7 +4,7 @@
 
 import { createClient } from "@supabase/supabase-js";
 import { buscarPartidoEspn, getDirecto } from "@/lib/directo";
-import { horaDeVotar, type EstadoMvp } from "@/lib/mvp";
+import { horaDeMvp, type EstadoMvp } from "@/lib/mvp";
 import { guardarCandidatos } from "@/lib/mvpServidor";
 
 export const dynamic = "force-dynamic";
@@ -45,7 +45,7 @@ export async function GET(req: Request) {
     // Normalmente ya los ha guardado el vigilante del directo; si no, ahora
     if (e && e.candidatos.length === 0 && e.abierta) {
       const { data: p } = await sb.from("partidos").select("fecha").eq("id", id).maybeSingle();
-      if (p && horaDeVotar(p.fecha)) {
+      if (p && horaDeMvp(p.fecha)) {
         const evento = await buscarPartidoEspn(p.fecha).catch(() => null);
         const d = evento ? await getDirecto(evento.id, evento.liga).catch(() => null) : null;
         if (d && (await guardarCandidatos(sb, id, d))) e = await estado();

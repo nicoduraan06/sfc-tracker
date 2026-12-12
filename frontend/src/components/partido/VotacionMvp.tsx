@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import FotoJugador from "@/components/plantilla/FotoJugador";
 import { Boton, BotonEnlace } from "@/components/ui/Boton";
-import { getMvp, horaDeVotar, votarMvp, type EstadoMvp } from "@/lib/mvp";
+import { getMvp, horaDeMvp, votarMvp, type EstadoMvp } from "@/lib/mvp";
 import { useUsuario } from "@/lib/useUsuario";
 
 const REFRESCO = 10_000;
@@ -225,13 +225,14 @@ export default function VotacionMvp({ partidoId, activa }: { partidoId: string; 
   );
 }
 
-// En Inicio: lleva a la votación del partido que se está acabando o del último
+// En Inicio: lleva a la votación del partido que se está acabando o, ya cerrada,
+// enseña quién ha ganado
 export function AccesoMvp({ partidos }: { partidos: { id: string; fecha: string }[] }) {
   const usuario = useUsuario();
   const [id, setId] = useState<string | null>(null);
 
   useEffect(() => {
-    const mirar = () => setId(partidos.find((p) => horaDeVotar(p.fecha))?.id ?? null);
+    const mirar = () => setId(partidos.find((p) => horaDeMvp(p.fecha))?.id ?? null);
     const primero = setTimeout(mirar, 0);
     const cada = setInterval(mirar, 60_000);
     return () => {
@@ -241,8 +242,9 @@ export function AccesoMvp({ partidos }: { partidos: { id: string; fecha: string 
   }, [partidos]);
 
   const [mvp] = useMvp(id, usuario === undefined ? undefined : (usuario?.id ?? null));
-  if (!id || !mvp?.abierta) return null;
+  if (!id || !mvp || (!mvp.abierta && mvp.total === 0)) return null;
   const primeros = ganadores(mvp);
+  const nombres = primeros.map((c) => c.nombre).join(" y ");
 
   return (
     <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
@@ -256,11 +258,13 @@ export function AccesoMvp({ partidos }: { partidos: { id: string; fecha: string 
           ))}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block font-bold">{mvp.miVoto ? "Así va el MVP" : "Vota al MVP del partido"}</span>
+          <span className="block font-bold">{!mvp.abierta ? `🏅 ${nombres}` : mvp.miVoto ? "Así va el MVP" : "Vota al MVP del partido"}</span>
           <span className="block truncate text-sm text-texto-3">
-            {primeros.length
-              ? `Gana ${primeros.map((c) => c.nombre).join(" y ")}`
-              : `${cierre(mvp.cierra)}${mvp.total ? ` · ${votos(mvp.total)}` : ""}`}
+            {!mvp.abierta
+              ? `MVP del último partido · ${votos(mvp.total)}`
+              : primeros.length
+                ? `Va ganando ${nombres}`
+                : `${cierre(mvp.cierra)}${mvp.total ? ` · ${votos(mvp.total)}` : ""}`}
           </span>
         </span>
         <span aria-hidden className="text-xl text-texto-4">
