@@ -7,7 +7,6 @@ import PresentacionBilardin from "@/components/PresentacionBilardin";
 import Moneda from "@/components/ui/Moneda";
 import { avisarCambioSaldo } from "@/lib/bilardines";
 import { cobrarRegaloBienvenida, marcarTutorial } from "@/lib/pretemporada";
-import { supabase } from "@/lib/supabase";
 import { apuntarTutorialEnCurso, EVENTO_TUTORIAL } from "@/lib/tutorial";
 
 // El tutorial: va por las páginas de verdad, oscurece la pantalla salvo lo que
@@ -234,10 +233,6 @@ export default function Tutorial() {
     if (!paso?.regalo || regalo !== "nada") return;
     let vivo = true;
     (async () => {
-      const { data } = await supabase.auth.getSession();
-      const id = data.session?.user.id;
-      // La moneda ya se presenta aquí: que no salga también la presentación normal
-      if (id) localStorage.setItem(`bilardin-visto:${id}`, "1");
       const dado = await cobrarRegaloBienvenida();
       if (!vivo) return;
       setRegalo(dado ? "dado" : "ya");
