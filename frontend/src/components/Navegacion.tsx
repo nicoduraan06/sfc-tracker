@@ -284,21 +284,31 @@ export default function Navegacion() {
   return (
     <>
       <header className="sticky top-0 z-40 pt-[env(safe-area-inset-top)]">
-        <div className="cristal mx-auto flex max-w-2xl items-center justify-between border-x-0 border-t-0 px-4 py-2.5 sm:mt-2 sm:rounded-full sm:border">
-          <Link href="/" className="flex items-center gap-2.5 active:scale-95">
+        <div className="cristal relative mx-auto flex max-w-2xl items-center justify-between border-x-0 border-t-0 px-4 py-2 sm:mt-2 sm:rounded-full sm:border">
+          {/* Brillo rojo detrás del nombre */}
+          <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
+            <div className="absolute top-1/2 -left-10 size-40 -translate-y-1/2 rounded-full bg-sevilla/20 blur-2xl dark:bg-sevilla/35" />
+          </div>
+          <Link href="/" className="relative flex items-center gap-2.5 active:scale-95">
             <Image
               src="/icons/icon-192.png"
               alt=""
-              width={34}
-              height={34}
-              className="rounded-[10px] shadow-md"
+              width={42}
+              height={42}
+              className="rounded-[11px] shadow-lg shadow-black/30"
               priority
             />
-            <span className="text-xl font-black italic tracking-tight">
-              PÍSALO
+            <span className="relative">
+              <span className="block bg-gradient-to-b from-[#ef1b2a] to-sevilla-oscuro bg-clip-text pr-1 text-2xl leading-none font-black tracking-tight text-transparent italic dark:from-white dark:via-white dark:to-[#ff9aa2]">
+                PÍSALO
+              </span>
+              <span
+                aria-hidden
+                className="absolute -bottom-1.5 left-0 h-[3px] w-full -skew-x-[30deg] bg-gradient-to-r from-sevilla to-transparent"
+              />
             </span>
           </Link>
-          <div className="flex items-center gap-2">
+          <div className="relative flex items-center gap-2">
             <BotonPlantilla activo={pathname.startsWith("/plantilla")} />
             <Sesion />
           </div>
