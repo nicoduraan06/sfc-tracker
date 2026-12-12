@@ -13,6 +13,7 @@ import {
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { Vigia3D } from "@/components/ui/Vigia3D";
 import { RAREZAS, type Rareza } from "@/lib/cartas";
 
 // sala: vista de lejos · moneda: entra el Bilardín · acercando: espera a que gires
@@ -1041,14 +1042,23 @@ export default function Escena({
   rareza,
   colorBola,
   onListo,
+  onPerdida,
+  ligera = false,
   ...avisos
-}: { fase: FaseSala; rareza: Rareza | null; colorBola: ColorBola; onListo?: () => void } & Avisos) {
+}: {
+  fase: FaseSala;
+  rareza: Rareza | null;
+  colorBola: ColorBola;
+  onListo?: () => void;
+  onPerdida: () => void; // el móvil ha dejado la escena sin gráfica
+  ligera?: boolean; // empezar ya en calidad baja
+} & Avisos) {
   const orbita = useRef<Orbita>({ az: 0, el: 0, velAz: 0, arrastrando: false });
   const dedo = useRef<{ x: number; y: number; t: number } | null>(null);
   // Calidad automática: si el móvil no llega a ir fluido, se baja (sin suelo espejo,
   // menos resolución y menos partículas)
-  const [baja, setBaja] = useState(false);
-  const [dpr, setDpr] = useState(1.5);
+  const [baja, setBaja] = useState(ligera);
+  const [dpr, setDpr] = useState(ligera ? 1 : 1.5);
   const enSala = fase === "sala";
   // Bajar la calidad cambia el suelo, las partículas y la resolución: eso da un
   // tirón. En mitad de una tirada (justo cuando la bola se acerca, que es lo más
@@ -1069,6 +1079,15 @@ export default function Escena({
     }, 600);
     return () => clearTimeout(t);
   }, [enSala, bajaPendiente]);
+
+  // Con la carta ya delante, la sala se para: así el móvil no mueve dos escenas
+  // 3D a la vez (se espera a que el fondo la tape)
+  const [parada, setParada] = useState(false);
+  const revelado = fase === "revelado";
+  useEffect(() => {
+    const t = setTimeout(() => setParada(revelado), revelado ? 900 : 0);
+    return () => clearTimeout(t);
+  }, [revelado]);
 
   return (
     <div
@@ -1103,10 +1122,12 @@ export default function Escena({
     >
     <Canvas
       dpr={dpr}
+      frameloop={parada ? "never" : "always"}
       camera={{ fov: 30, position: [0, 2.4, 20], near: 0.1, far: 60 }}
       gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.25, powerPreference: "high-performance" }}
       onCreated={() => onListo?.()}
     >
+      <Vigia3D activo={!parada} onPerdida={onPerdida} />
       <PerformanceMonitor
         onDecline={pedirBaja}
         flipflops={2}

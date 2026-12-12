@@ -4,6 +4,7 @@ import { animate, motion, useMotionTemplate, useMotionValue, useSpring, useTrans
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import type { Control } from "@/components/cartas/CartaWebGL";
+import { Barrera3D } from "@/components/ui/Vigia3D";
 import {
   HOLO,
   HOLO_OPACIDAD,
@@ -62,6 +63,11 @@ export default function Carta3D({
     return () => clearTimeout(t);
   }, [real]);
   const en3D = real && montar3D && listo;
+  // Si el móvil se queda sin gráfica, se vuelve a la versión ligera
+  const sin3D = () => {
+    setListo(false);
+    setMontar3D(false);
+  };
 
   // Posición del dedo sobre la carta, de 0 a 1 (0,5 = centro)
   const px = useMotionValue(0.5);
@@ -161,7 +167,16 @@ export default function Carta3D({
           className="pointer-events-none absolute inset-0"
           style={{ opacity: listo ? 1 : 0, transition: "opacity .35s" }}
         >
-          <CartaWebGL carta={carta} ancho={ancho} control={control} flotar={flotar} onListo={() => setListo(true)} />
+          <Barrera3D onFallo={sin3D}>
+            <CartaWebGL
+              carta={carta}
+              ancho={ancho}
+              control={control}
+              flotar={flotar}
+              onListo={() => setListo(true)}
+              onPerdida={sin3D}
+            />
+          </Barrera3D>
         </div>
       )}
       {!en3D && (carta.rareza === "legendaria" || carta.rareza === "mítica") &&

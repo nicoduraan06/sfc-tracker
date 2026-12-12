@@ -4,6 +4,7 @@ import { Environment, Lightformer, Sparkles, useTexture } from "@react-three/dre
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { Vigia3D } from "@/components/ui/Vigia3D";
 import { RAREZAS, dorsoCarta, imagenCarta, numeroCarta, type CartaAlbum, type Rareza } from "@/lib/cartas";
 
 // Carta en 3D de verdad (Three.js): cara y dorso con sus imágenes, canto metálico
@@ -168,12 +169,14 @@ export default function CartaWebGL({
   control,
   flotar = true,
   onListo,
+  onPerdida,
 }: {
   carta: CartaVista;
   ancho: number;
   control: React.RefObject<Control>;
   flotar?: boolean;
   onListo?: () => void;
+  onPerdida: () => void; // el móvil ha dejado el lienzo sin gráfica
 }) {
   const alto = ancho * 1.5;
   const fov = 30;
@@ -194,6 +197,7 @@ export default function CartaWebGL({
         gl={{ alpha: true, antialias: true }}
         style={{ background: "transparent" }}
       >
+        <Vigia3D onPerdida={onPerdida} />
         <Environment resolution={64} frames={1}>
           <Lightformer form="rect" intensity={3} color="#ffffff" position={[0, 3, 2]} scale={[4, 1, 1]} rotation-x={Math.PI / 3} />
           <Lightformer form="rect" intensity={2} color={rareza.color} position={[-3, 0, 2]} scale={[1, 4, 1]} rotation-y={Math.PI / 3} />
