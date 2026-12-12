@@ -4,11 +4,13 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Revelado from "@/components/cartas/Revelado";
 import type { ColorBola, FaseSala } from "@/components/gachapon/Escena";
 import Hoja from "@/components/ui/Hoja";
 import Moneda from "@/components/ui/Moneda";
+import { Barrera3D } from "@/components/ui/Vigia3D";
+import { revisarLogros } from "@/lib/avisoLogro";
 import { avisarCambioSaldo } from "@/lib/bilardines";
 import {
   PROBABILIDADES,
@@ -29,6 +31,21 @@ type Fase = FaseSala;
 // La escena 3D solo se carga en el navegador (Three.js no funciona en el servidor)
 const Escena = dynamic(() => import("@/components/gachapon/Escena"), { ssr: false });
 
+// Veces que se vuelve a montar la sala 3D antes de seguir sin ella
+const REINTENTOS = 2;
+const TOPE_MONEDA = 5000; // la moneda tarda 1,8 s en entrar
+const TOPE_TIRADA = 20_000;
+
+// Si a este móvil ya se le ha caído el 3D alguna vez, la sala empieza en ligera
+const CLAVE_LIGERA = "gachapon-ligera";
+const esLigera = () => {
+  try {
+    return localStorage.getItem(CLAVE_LIGERA) === "1";
+  } catch {
+    return false;
+  }
+};
+
 export default function SalaGachapon() {
   const usuario = useUsuario();
   const router = useRouter();
@@ -41,6 +58,28 @@ export default function SalaGachapon() {
   const [listo, setListo] = useState(false); // la escena 3D ya está pintada
   // Sale una bola roja o blanca al azar, como las que hay dentro de la máquina
   const [colorBola, setColorBola] = useState<ColorBola>("roja");
+
+  // El móvil puede quedarse sin gráfica para el 3D: en la sala se vuelve a montar
+  // y, si no hay manera o pasa en plena tirada, se sigue con la bola normal
+  const [intento, setIntento] = useState(0);
+  const [sin3D, setSin3D] = useState(false);
+  const porRemontar = useRef(false);
+  const girando = useRef(false);
+
+  function remontar() {
+    if (intento >= REINTENTOS) return setSin3D(true);
+    setListo(false);
+    setIntento(intento + 1);
+  }
+
+  function perdida() {
+    try {
+      localStorage.setItem(CLAVE_LIGERA, "1");
+    } catch {}
+    if (fase === "sala") remontar();
+    else if (fase === "revelado") porRemontar.current = true; // ya se ve la carta: luego
+    else setSin3D(true);
+  }
 
   const cargar = useCallback(() => {
     getEstadoGachapon()
@@ -66,10 +105,28 @@ export default function SalaGachapon() {
   useEffect(() => {
     if (!cerca) return;
     document.body.dataset.tirando = "1";
+    // Con la carta ya vista pueden salir los logros (ver CartelLogro); antes no,
+    // que "Consigue una legendaria" chafaría la sorpresa
+    const t = fase === "revelado" ? setTimeout(() => (document.body.dataset.tirando = "carta"), 3500) : undefined;
     return () => {
+      clearTimeout(t);
       delete document.body.dataset.tirando;
     };
-  }, [cerca]);
+  }, [cerca, fase]);
+
+  // Por si la moneda no llega a entrar (el 3D no pinta o no ha cargado)
+  useEffect(() => {
+    if (fase !== "moneda" || sin3D) return;
+    const t = setTimeout(() => setSin3D(true), TOPE_MONEDA);
+    return () => clearTimeout(t);
+  }, [fase, sin3D]);
+
+  // Sin 3D no hay moneda ni manivela que esperar: se tira directamente
+  useEffect(() => {
+    if (!sin3D || (fase !== "moneda" && fase !== "acercando")) return;
+    const t = setTimeout(girar, 600);
+    return () => clearTimeout(t);
+  });
 
   function empezar() {
     if (!modo) return;
@@ -79,13 +136,17 @@ export default function SalaGachapon() {
   }
 
   async function girar() {
-    if (!modo || fase !== "acercando") return;
+    if (!modo || girando.current || (fase !== "acercando" && !sin3D)) return;
+    girando.current = true;
     setFase("girando");
     // La mejorada saca la bola dorada; las demás, roja o blanca al azar
     setColorBola(modo === "mejorada" ? "dorada" : Math.random() < 0.5 ? "roja" : "blanca");
     const espera = new Promise((r) => setTimeout(r, 1200));
     try {
-      const [t] = await Promise.all([tirar(modo), espera]);
+      const tope = new Promise<never>((_, no) =>
+        setTimeout(() => no(new Error("La conexión va lenta. Si la carta ha salido, está en tu álbum.")), TOPE_TIRADA),
+      );
+      const [t] = await Promise.all([Promise.race([tirar(modo), tope]), espera]);
       avisarCambioSaldo();
       avisarLigaDeCarta(t.rareza);
       setTirada(t);
@@ -93,6 +154,7 @@ export default function SalaGachapon() {
       navigator.vibrate?.([20, 60, 30]);
       await new Promise((r) => setTimeout(r, 1300));
       setFase("bola");
+      revisarLogros();
     } catch (e) {
       setError(
         e instanceof Error
@@ -101,11 +163,17 @@ export default function SalaGachapon() {
       );
       setFase("sala");
       cargar();
+    } finally {
+      girando.current = false;
     }
   }
 
   function otra() {
     setTirada(null);
+    if (porRemontar.current) {
+      porRemontar.current = false;
+      remontar();
+    }
     setFase("sala");
     cargar();
   }
@@ -123,18 +191,45 @@ export default function SalaGachapon() {
           animate={{ opacity: listo ? 1 : 0 }}
           transition={{ duration: 1.2 }}
         >
-          <Escena
-            fase={fase}
-            rareza={tirada?.rareza ?? null}
-            colorBola={colorBola}
-            onListo={() => setListo(true)}
-            onGirar={girar}
-            onMonedaDentro={() => setFase((f) => (f === "moneda" ? "acercando" : f))}
-            onAbrir={() => setFase((f) => (f === "bola" ? "abriendo" : f))}
-            onAbierta={() => setFase((f) => (f === "abriendo" ? "revelado" : f))}
-          />
+          {!sin3D && (
+            <Barrera3D key={intento} onFallo={perdida}>
+              <Escena
+                ligera={intento > 0 || esLigera()}
+                onPerdida={perdida}
+                fase={fase}
+                rareza={tirada?.rareza ?? null}
+                colorBola={colorBola}
+                onListo={() => setListo(true)}
+                onGirar={girar}
+                onMonedaDentro={() => setFase((f) => (f === "moneda" ? "acercando" : f))}
+                onAbrir={() => setFase((f) => (f === "bola" ? "abriendo" : f))}
+                onAbierta={() => setFase((f) => (f === "abriendo" ? "revelado" : f))}
+              />
+            </Barrera3D>
+          )}
         </motion.div>
-        {!listo && (
+        {/* Sin 3D: la bola del gachapón, para que la sala no se quede a oscuras */}
+        {sin3D && (
+          <div
+            className="absolute inset-0 flex items-center justify-center"
+            style={{ background: "radial-gradient(ellipse 60% 45% at 50% 45%, rgba(255,205,130,.22), transparent 70%)" }}
+          >
+            <motion.div
+              className="flex size-44 items-center justify-center rounded-full"
+              style={{
+                background:
+                  "radial-gradient(circle at 32% 26%, rgba(255,255,255,.85) 0 6%, rgba(255,255,255,.2) 16%, transparent 32%), radial-gradient(circle at 50% 55%, #d0141f 0%, #9e0b15 60%, #4a0408 100%)",
+                boxShadow: "inset -12px -16px 32px rgba(0,0,0,.45), 0 0 70px rgba(245,180,80,.25)",
+              }}
+              animate={cerca ? { rotate: [0, -16, 14, -10, 0] } : { y: [0, -8, 0] }}
+              transition={{ duration: cerca ? 0.7 : 3, repeat: Infinity, ease: "easeInOut" }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/escudo-gachapon.webp" alt="" className="w-[42%] drop-shadow-md" />
+            </motion.div>
+          </div>
+        )}
+        {!listo && !sin3D && (
           <div className="absolute inset-0 flex items-center justify-center">
             <motion.span
               className="size-3 rounded-full bg-amber-200"
@@ -205,7 +300,7 @@ export default function SalaGachapon() {
 
       {/* Indicación para girar la manivela */}
       <AnimatePresence>
-        {fase === "acercando" && (
+        {fase === "acercando" && !sin3D && (
           <motion.div
             className="pointer-events-none absolute inset-x-0 bottom-[12%] flex flex-col items-center gap-2 text-center"
             initial={{ opacity: 0, y: 20 }}
@@ -236,7 +331,7 @@ export default function SalaGachapon() {
             Metiendo el Bilardín…
           </motion.p>
         )}
-        {fase === "bola" && (
+        {fase === "bola" && !sin3D && (
           <motion.p
             key="bola"
             className="pointer-events-none absolute inset-x-0 bottom-[12%] text-center text-lg font-black tracking-wide"
@@ -435,9 +530,9 @@ export default function SalaGachapon() {
       </Hoja>
 
       <AnimatePresence>
-        {tirada && fase === "revelado" && (
+        {tirada && (sin3D || fase === "revelado") && (
           <Revelado
-            directo
+            directo={!sin3D}
             tirada={tirada}
             onOtra={otra}
             onAlbum={() => router.push("/cartas")}
