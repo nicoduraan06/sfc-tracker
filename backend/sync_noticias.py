@@ -17,46 +17,23 @@ import httpx
 
 from clasificador import clasificar, es_fiable, es_otro_deporte
 from main import supabase
+from relevancia import es_del_sevilla, es_publicidad
 
 # Por orden de prioridad: si dos medios cuentan lo mismo, nos quedamos con el primero.
-# filtrar=True: el canal mezcla temas y solo guardamos lo que habla del Sevilla.
+# Todas pasan por relevancia.py, que solo deja lo que habla del Sevilla.
 # Solo medios con RSS propio: dan el enlace real a la noticia y su foto. (Google
 # Noticias se quitó porque sus enlaces no llevan al artículo y no hay foto.)
 FUENTES = [
-    {"nombre": "JaviSFC", "url": "https://feeds.feedburner.com/Javisfc", "filtrar": False},
-    {"nombre": "Marca", "url": "https://e00-marca.uecdn.es/rss/futbol/sevilla.xml", "filtrar": True},
-    {"nombre": "Vamos Mi Sevilla", "url": "https://www.vamosmisevillafc.com/feed/", "filtrar": False},
-    {"nombre": "Muchodeporte", "url": "https://www.muchodeporte.com/rss/sevilla_fc/", "filtrar": True},
-    {
-        "nombre": "Mundo Deportivo",
-        "url": "https://www.mundodeportivo.com/feed/rss/futbol/sevilla",
-        "filtrar": True,
-    },
-    {
-        "nombre": "El Sevillista",
-        "url": "https://www.elsevillista.es/feeds/posts/default?alt=rss",
-        "filtrar": False,
-    },
-    {
-        "nombre": "Estadio Deportivo",
-        "url": "https://www.estadiodeportivo.com/sitemaps/rss.xml",
-        "filtrar": True,
-    },
+    {"nombre": "JaviSFC", "url": "https://feeds.feedburner.com/Javisfc"},
+    {"nombre": "Marca", "url": "https://e00-marca.uecdn.es/rss/futbol/sevilla.xml"},
+    {"nombre": "Vamos Mi Sevilla", "url": "https://www.vamosmisevillafc.com/feed/"},
+    {"nombre": "Muchodeporte", "url": "https://www.muchodeporte.com/rss/sevilla_fc/"},
+    {"nombre": "Mundo Deportivo", "url": "https://www.mundodeportivo.com/feed/rss/futbol/sevilla"},
+    {"nombre": "El Sevillista", "url": "https://www.elsevillista.es/feeds/posts/default?alt=rss"},
+    {"nombre": "Estadio Deportivo", "url": "https://www.estadiodeportivo.com/sitemaps/rss.xml"},
 ]
 
 CABECERAS = {"User-Agent": "Mozilla/5.0 (compatible; PISALO/1.0; uso personal)"}
-
-# Palabras que descartan una noticia (publicidad de casas de apuestas)
-BLOQUEO = ("bet365", "apuestas", "pronostico", "cuotas", "predicciones")
-
-# Expresiones que indican que la noticia es del Sevilla FC (y no de la ciudad,
-# del Betis o de otro club con "Sevilla" en el nombre). Sobre el texto sin tildes.
-DEL_SEVILLA = (
-    r"sevilla fc|sevilla f\.c|sevillista|nervion|pizjuan|sevilla atletico|"
-    r"sevilla ?[-–:]|[-–:] ?sevilla\b|\bsevilla (cf|y (el )?betis)\b|(betis|derbi) y (el )?sevilla|"
-    r"derbi|del nido|garcia plaza|sevilla vs|(un|una|este|ese|su|nuevo|gran|aspirante) sevilla\b|\bsevilla (quiere|busca|gana|pierde|empata|se pone|suma|cae)|"
-    r"\b(el|del|al|ante el|contra el|para el|con el|que el|y el) sevilla\b"
-)
 
 APELLIDOS_COMUNES = {
     "gonzalez", "sanchez", "diaz", "romero", "fernandez", "garcia", "rodriguez", "martinez",
@@ -67,8 +44,6 @@ APELLIDOS_COMUNES = {
     "mendy", "adams", "bueno", "sierra",
 }
 
-# Fuentes que solo hablan del Sevilla: no hace falta comprobarlo
-FUENTES_SEVILLISTAS = {"javisfc", "javisfc.com", "vamos mi sevilla", "sevilla fc", "el sevillista"}
 
 def _norm(texto: str) -> str:
     t = unicodedata.normalize("NFD", texto.lower())
@@ -83,11 +58,6 @@ def _parecidas(a: set[str], b: set[str]) -> bool:
     """Dos titulares que comparten casi todas sus palabras cuentan la misma noticia."""
     comunes = len(a & b)
     return bool(a and b) and comunes >= 3 and comunes / min(len(a), len(b)) >= 0.6
-
-
-def _es_del_sevilla(titulo: str, resumen: str, claves: set[str]) -> bool:
-    texto = _norm(f"{titulo} {resumen}")
-    return bool(re.search(DEL_SEVILLA, texto)) or bool(_palabras(titulo) & claves)
 
 
 def _limpiar_html(texto: str) -> str:
@@ -158,6 +128,9 @@ def _leer_items(contenido: bytes) -> list[dict]:
                 "fuente": fuente,
                 "resumen": _resumen(descripcion),
                 "imagen": _imagen(it),
+                # Para saber si de verdad va del Sevilla (no se guardan)
+                "secciones": [c.text or "" for c in it.findall("category")],
+                "cuerpo": _limpiar_html(f"{descripcion} {it.findtext(CONTENIDO) or ''}"),
             }
         )
     return salida
@@ -205,19 +178,25 @@ def _tipo(tipo: str, medio: str) -> str:
     return "rumor" if tipo == "fichaje" and not es_fiable(medio) else tipo
 
 
-def _claves_plantilla() -> set[str]:
-    """Apellidos de la plantilla, para reconocer noticias que hablan de nuestros jugadores."""
+def _plantilla() -> tuple[set[str], set[str]]:
+    """Apellidos y nombres completos de la plantilla, para reconocer noticias que
+    hablan de nuestros jugadores."""
     filas = supabase.table("jugadores").select("nombre").eq("activo", True).execute().data
-    claves = {_norm(f["nombre"]).split()[-1] for f in filas if f["nombre"].strip()}
-    # Apellidos muy comunes (González, Sánchez...) meterían noticias de cualquiera
-    return {c for c in claves if len(c) >= 4 and c not in APELLIDOS_COMUNES}
+    nombres = {_norm(f["nombre"]).strip() for f in filas if f["nombre"].strip()}
+    claves = {n.split()[-1] for n in nombres}
+    # Apellidos muy comunes (González, Sánchez...) meterían noticias de cualquiera:
+    # a esos se les reconoce por el nombre completo ("rubén vargas")
+    return (
+        {c for c in claves if len(c) >= 4 and c not in APELLIDOS_COMUNES},
+        {n for n in nombres if " " in n},
+    )
 
 
 def sync_noticias() -> dict:
     ahora = datetime.now(timezone.utc)
     limite = ahora - timedelta(days=30)
     formato = "%Y-%m-%dT%H:%M:%SZ"
-    claves = _claves_plantilla()
+    claves, nombres = _plantilla()
 
     # Lo que ya guardamos en el último mes: sus enlaces, para no repetir ninguna noticia,
     # y los titulares de los últimos 3 días, para detectar la misma noticia en otro medio
@@ -258,16 +237,12 @@ def sync_noticias() -> dict:
             fecha = it["fecha"] or ahora
             if fecha < limite:
                 continue
-            if any(b in _norm(f"{titulo} {it['fuente']}") for b in BLOQUEO):
-                continue
-            if es_otro_deporte(titulo):
+            if es_publicidad(titulo) or es_otro_deporte(titulo):
                 continue
             palabras = _palabras(titulo)
             medio = it["fuente"] or nombre
-            if (
-                fuente["filtrar"]
-                and _norm(medio) not in FUENTES_SEVILLISTAS
-                and not _es_del_sevilla(titulo, it["resumen"] or "", claves)
+            if not es_del_sevilla(
+                titulo, it["resumen"], medio, claves, nombres, it["secciones"], it["cuerpo"]
             ):
                 continue
             if any(_parecidas(palabras, v) for v in vistos):
