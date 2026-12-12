@@ -10,6 +10,8 @@ import type { EquipoDirecto, EventoDirecto } from "@/lib/directo";
 import { nombreCorto } from "@/lib/equipos";
 import { useDirecto } from "@/lib/useDirecto";
 import RelojDirecto from "@/components/partido/RelojDirecto";
+import VotacionMvp from "@/components/partido/VotacionMvp";
+import { toca } from "@/lib/mvp";
 
 export type PartidoFicha = {
   id: string;
@@ -164,6 +166,8 @@ export default function VistaPartido({
           {formatoDia.format(new Date(partido.fecha))}
         </p>
       </section>
+
+      <VotacionMvp partidoId={partido.id} activa={estado === "final" || Boolean(directo && toca(directo))} />
 
       {convocatoria && estado === "previa" && (
         <Link

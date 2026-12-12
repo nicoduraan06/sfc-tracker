@@ -1,4 +1,5 @@
 import Bajas from "@/components/Bajas";
+import { AccesoMvp } from "@/components/partido/VotacionMvp";
 import TarjetaPartido from "@/components/calendario/TarjetaPartido";
 import ProximoPartido from "@/components/ProximoPartido";
 import Racha from "@/components/Racha";
@@ -48,6 +49,10 @@ export default async function Home() {
             No hay partidos próximos.
           </div>
         )}
+        {/* Votación del partido que se acaba o del último */}
+        <AccesoMvp
+          partidos={[partido, resultados[0]].flatMap((p) => (p ? [{ id: p.id, fecha: p.fecha }] : []))}
+        />
       </div>
 
       {siguientes.length > 0 && (
