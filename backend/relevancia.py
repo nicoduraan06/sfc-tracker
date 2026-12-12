@@ -3,9 +3,10 @@
 Ningún medio se da por bueno sin mirar: hasta los blogs sevillistas publican de
 la selección, de exjugadores o publicidad. Se mira, por este orden:
   1. el titular: si nombra al Sevilla o a alguien de la plantilla, vale
-  2. la sección en la que la ha puesto el medio ("Sevilla FC", "Selecciones"...)
-  3. cuánto habla del Sevilla el texto: una mención suelta no cuenta, y "el
-     exjugador del Sevilla" tampoco
+  2. si va de un exsevillista en su nuevo equipo, también vale (pero no su vida
+     privada, ni si solo se le nombra de pasada)
+  3. la sección en la que la ha puesto el medio ("Sevilla FC", "Selecciones"...)
+  4. cuánto habla del Sevilla el texto: una mención suelta no cuenta
 
 Todo se compara sin tildes y en minúsculas.
 """
@@ -34,6 +35,21 @@ DEL_SEVILLA = (
 # Otras formas de decir "ex del Sevilla", además de las de clasificador.py
 EX = EX_SEVILLA + r"|\bex del sevilla\b"
 
+# Exsevillistas que se reconocen solo por el nombre en el titular. A los demás se
+# les reconoce porque el resumen empieza con "El exjugador del Sevilla..."
+EXSEVILLISTAS = (
+    r"\b(monchi|lopetegui|almeyda|mendilibar|sampaoli|garcia pimienta|unai emery|jesus navas|"
+    r"sergio ramos|rafa mir|joan jordan|nianzou|lukebakio|juanlu|loic bade|kounde|rakitic|banega|"
+    r"en-nesyri|ocampos|papu gomez|marcos acuna|erik lamela|diego carlos|djibril sow|gudelj|"
+    r"nyland|januzaj|azpilicueta|alexis sanchez|akor adams|batista mendy|bryan gil|oliver torres|"
+    r"carlos fernandez|mariano diaz|luis fabiano|kanoute|dani alves)\b"
+)
+# De un exsevillista interesa el fútbol, no los cotilleos
+VIDA_PRIVADA = (
+    r"coches?\b|\blujos?\b|deportivo rojo|churros|mansion|vivienda|\bboda\b|\bnovia\b|"
+    r"\besposa\b|pilar rubio|vacaciones|tatuaje"
+)
+
 # Apellidos de la plantilla que también llevan otros futbolistas (o una carrera
 # popular): solos no bastan, el resto de la noticia tiene que confirmarlo
 COMPARTIDOS = {"fofana", "cardoso", "salas", "correia", "suazo", "guillen"}
@@ -59,6 +75,27 @@ def _sin_ex(texto: str) -> str:
 
 def _habla(texto: str) -> bool:
     return re.search(DEL_SEVILLA, texto) is not None
+
+
+def _va_de_un_ex(titulo: str, resumen: str, confirmado: bool) -> bool:
+    """confirmado: si el medio o el texto relacionan la noticia con el Sevilla (hay
+    demasiadas noticias de Koundé o Emery que no lo nombran)."""
+    if re.search(VIDA_PRIVADA, titulo):
+        return False
+    if re.search(EX, titulo) or (re.search(EXSEVILLISTAS, titulo) and confirmado):
+        return True
+    # Al principio del resumen es el protagonista; más adelante, una mención de pasada
+    m = re.search(EX, resumen)
+    return m is not None and m.start() < 15
+
+
+def es_de_exsevillista(titulo: str, resumen: str | None, claves: set[str], nombres: set[str]) -> bool:
+    """Si la noticia va de un ex y no del Sevilla: se guarda como "general", para que
+    un fichaje o un partido suyo no parezca nuestro."""
+    t = norm(titulo)
+    if _habla(_sin_ex(t)) or any(n in t for n in nombres) or set(re.findall(r"[a-z0-9]+", t)) & claves:
+        return False
+    return _va_de_un_ex(t, norm(resumen or ""), True)
 
 
 def es_del_sevilla(
@@ -90,7 +127,11 @@ def es_del_sevilla(
     if apellidos:
         return bool(apellidos - COMPARTIDOS) or blog or en_seccion or menciones > 0
 
-    # 2. La sección
+    # 2. Exsevillistas en su nuevo equipo
+    if _va_de_un_ex(t, r, blog or en_seccion or re.search(EX + r"|sevilla\b", texto) is not None):
+        return True
+
+    # 3. La sección
     if ajena:
         return _habla(_sin_ex(r))
     solo_ex = re.search(EX, r) is not None and not _habla(_sin_ex(r))
@@ -104,7 +145,7 @@ def es_del_sevilla(
     if en_seccion:
         return True
 
-    # 3. El texto
+    # 4. El texto
     if _habla(_sin_ex(r)) or any(n in r for n in nombres):
         return True
     return blog and ("derbi" in t or menciones >= 2)
