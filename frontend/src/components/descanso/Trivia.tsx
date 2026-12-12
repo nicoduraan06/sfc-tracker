@@ -65,7 +65,7 @@ export default function Trivia({
         <p className="text-sm font-bold">
           Pregunta {i + 1} de {preguntas.length}
         </p>
-        <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/10">
+        <div className="h-2 flex-1 overflow-hidden rounded-full bg-superficie-3">
           <div
             className={`h-full rounded-full transition-[width] duration-100 ${quedan < 5 ? "bg-sevilla" : "bg-emerald-500"}`}
             style={{ width: `${(quedan / SEGUNDOS) * 100}%` }}

@@ -17,7 +17,7 @@ export function Intentos({ total, hechos }: { total: number; hechos: boolean[] }
             animate={hecho ? { scale: [1.5, 1] } : {}}
             className={`flex size-7 items-center justify-center rounded-full text-sm font-black ring-2 ${
               !hecho
-                ? "bg-white/5 ring-white/15"
+                ? "bg-superficie-2 ring-superficie-3"
                 : ok
                   ? "bg-emerald-500 text-white ring-emerald-300"
                   : "bg-sevilla text-white ring-red-300"

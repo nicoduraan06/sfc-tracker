@@ -563,7 +563,7 @@ export default function DescansoPage() {
       )}
 
       {error && (
-        <p className="rounded-2xl bg-sevilla/15 px-4 py-3 text-center text-sm text-red-200 ring-1 ring-sevilla/40">
+        <p className="rounded-2xl bg-sevilla/15 px-4 py-3 text-center text-sm text-acento-2 ring-1 ring-sevilla/40">
           {error}
         </p>
       )}

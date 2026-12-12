@@ -133,7 +133,7 @@ export default function Toques({ onTerminar }: { onTerminar: (puntos: number) =>
     <div className="flex h-full flex-col">
       {/* Tiempo */}
       <div className="flex items-center gap-3 px-2 py-3">
-        <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/10">
+        <div className="h-2 flex-1 overflow-hidden rounded-full bg-superficie-3">
           <div
             className={`h-full rounded-full transition-[width] duration-100 ${quedan < 8 ? "bg-sevilla" : "bg-emerald-500"}`}
             style={{ width: `${(quedan / SEGUNDOS) * 100}%` }}

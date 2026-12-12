@@ -106,7 +106,7 @@ export default function Alineacion({
         </p>
         {fase !== "corregir" && (
           <>
-            <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/10">
+            <div className="h-2 flex-1 overflow-hidden rounded-full bg-superficie-3">
               <div
                 className={`h-full rounded-full transition-[width] duration-100 ${
                   fase === "colocar" && quedan < 10
