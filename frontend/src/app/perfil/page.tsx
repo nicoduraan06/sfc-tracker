@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import BotonNotificaciones from "@/components/BotonNotificaciones";
 import EditorFoto from "@/components/EditorFoto";
+import ResumenLogros from "@/components/logros/ResumenLogros";
 import PreferenciasAvisos from "@/components/PreferenciasAvisos";
 import Avatar from "@/components/ui/Avatar";
 import { Boton, BotonEnlace } from "@/components/ui/Boton";
@@ -258,6 +259,8 @@ export default function PerfilPage() {
           </div>
         </section>
       </Aparecer>
+
+      <ResumenLogros usuarioId={usuario.id} />
 
       {/* Ligas */}
       <Aparecer>
