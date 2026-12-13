@@ -12,6 +12,7 @@ from sync_bilardines import sync_bilardines
 from sync_lesiones import sync_lesiones
 from sync_noticias import sync_noticias
 from sync_otras import sync_otras_competiciones
+from sync_porra_temporada import sync_porra_temporada
 from sync_puntos import sync_puntos
 from sync_rondas import sync_rondas
 
@@ -23,6 +24,7 @@ PASOS = [
     ("rondas", sync_rondas),
     ("cuotas", sync_cuotas),
     ("bilardines", sync_bilardines),
+    ("porra de temporada", sync_porra_temporada),
     ("avisos", sync_avisos),
     ("noticias", sync_noticias),
     ("lesiones", sync_lesiones),
