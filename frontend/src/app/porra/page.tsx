@@ -33,7 +33,7 @@ async function cargarPorra(usuarioId: string) {
 
   const { data: porra } = await supabase
     .from("porras")
-    .select("partido_id, goles_local, goles_visitante, goleador_id, respuestas, comodin, boletos(selecciones, apuesta, cuota, ganado, aciertos, creado_en)")
+    .select("partido_id, goles_local, goles_visitante, goleador_id, respuestas, comodin, boletos(selecciones, apuesta, cuota, ganado, aciertos, directo, creado_en)")
     .eq("usuario_id", usuarioId)
     .eq("partido_id", partido.id)
     .maybeSingle();

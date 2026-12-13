@@ -16,18 +16,31 @@ import {
   type BoletoApostado,
   type Seleccion,
 } from "@/lib/cuotas";
+import type { DirectoBoleto } from "@/lib/boletosDirecto";
 import { supabase } from "@/lib/supabase";
 
 export type BoletoConResultado = BoletoApostado & {
   ganado?: number | null;
   aciertos?: (boolean | null)[] | null;
+  // Cómo va durante el partido (se rellena cada minuto en el servidor)
+  directo?: DirectoBoleto | null;
 };
+
+// La cuota que vale: la recalculada si alguna parte no cuenta (un suplente)
+export const cuotaFinal = (b: BoletoConResultado) => b.directo?.cuota ?? b.cuota;
 
 const formatoDia = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short", timeZone: "Europe/Madrid" });
 
 function estado(b: BoletoConResultado) {
-  if (b.ganado === null || b.ganado === undefined) return "pendiente" as const;
-  if (b.aciertos?.includes(null)) return "anulado" as const;
+  if (b.ganado === null || b.ganado === undefined) {
+    // Aún sin resolver: lo que se sabe en directo
+    if (b.directo?.sel.some((x) => x.v === false)) return "perdido" as const;
+    if (b.directo?.ganado_desde) return "ya_ganado" as const;
+    return "pendiente" as const;
+  }
+  // Si alguna parte no contó y solo se devuelve lo apostado, está anulado; si
+  // se ganó lo demás con la cuota recalculada, ganado
+  if (b.aciertos?.includes(null) && b.ganado <= b.apuesta) return "anulado" as const;
   return b.ganado > 0 ? ("ganado" as const) : ("perdido" as const);
 }
 
@@ -41,9 +54,12 @@ export function Ticket({
   indice?: number;
 }) {
   const e = estado(b);
-  const premio = ganancia(b.apuesta, b.cuota);
+  const resuelto = b.ganado !== null && b.ganado !== undefined;
+  const cuotaVale = cuotaFinal(b);
+  const premio = ganancia(b.apuesta, cuotaVale);
   const color = {
     pendiente: "bg-superficie-2 text-texto-2",
+    ya_ganado: "bg-emerald-500 text-white",
     ganado: "bg-emerald-500 text-white",
     perdido: "bg-superficie-3 text-texto-3",
     anulado: "bg-superficie-3 text-texto-3",
@@ -55,20 +71,24 @@ export function Ticket({
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ delay: (indice ?? 0) * 0.05, ease: [0.22, 1, 0.36, 1] }}
       className={`relative overflow-hidden rounded-2xl bg-superficie ring-1 ${
-        e === "ganado" ? "ring-emerald-500/50" : "ring-borde-suave"
+        e === "ganado" || e === "ya_ganado" ? "ring-emerald-500/50" : "ring-borde-suave"
       } ${e === "perdido" ? "opacity-70" : ""}`}
     >
       <div className="flex items-center justify-between gap-2 px-4 pt-3.5">
         <p className="text-[11px] font-bold tracking-wide text-texto-4 uppercase">
           {b.selecciones.length > 1 ? `Combinada · ${b.selecciones.length}` : "Simple"}
         </p>
-        <span className="rounded-full bg-superficie-2 px-2.5 py-0.5 text-xs font-black tabular-nums">
-          {textoCuota(b.cuota)}
+        <span className="flex items-center gap-1.5 rounded-full bg-superficie-2 px-2.5 py-0.5 text-xs font-black tabular-nums">
+          {cuotaVale !== b.cuota && <s className="font-medium text-texto-4">{textoCuota(b.cuota)}</s>}
+          {textoCuota(cuotaVale)}
         </span>
       </div>
       <ul className="flex flex-col gap-1 px-4 pt-2 pb-3">
         {b.selecciones.map((s, i) => {
-          const ok = b.aciertos?.[i];
+          // Resuelto: null es que no contó. En directo: lo que se sabe ya
+          const vivo = b.directo?.sel[i];
+          const ok = resuelto ? (b.aciertos?.[i] ?? "nula") : vivo?.v;
+          const nota = resuelto ? (ok === "nula" ? "No cuenta" : undefined) : vivo?.n;
           return (
             <li key={i} className="flex items-start gap-2 text-sm">
               <span
@@ -81,9 +101,22 @@ export function Ticket({
                       : "bg-superficie-3 text-texto-4"
                 }`}
               >
-                {ok === true ? "✓" : ok === false ? "✕" : "•"}
+                {ok === true ? "✓" : ok === false ? "✕" : ok === "nula" ? "–" : "•"}
               </span>
-              <span className={`font-medium ${ok === false ? "text-texto-3 line-through" : ""}`}>{texto(s)}</span>
+              <span className="min-w-0">
+                <span
+                  className={`font-medium transition-colors ${
+                    ok === false || ok === "nula"
+                      ? "text-texto-3 line-through"
+                      : ok === true
+                        ? "text-emerald-600 dark:text-emerald-400"
+                        : ""
+                  }`}
+                >
+                  {texto(s)}
+                </span>
+                {nota && <span className="block text-[11px] text-texto-4">{nota}</span>}
+              </span>
             </li>
           );
         })}
@@ -99,12 +132,16 @@ export function Ticket({
         </p>
         <span className={`rounded-full px-3 py-1 text-xs font-black ${color}`}>
           {e === "pendiente" && `Si sale +${premio}`}
+          {e === "ya_ganado" && `¡Ganado! +${premio}`}
           {e === "ganado" && `Ganado +${b.ganado}`}
           {e === "perdido" && "No salió"}
           {e === "anulado" && `Anulado · +${b.ganado}`}
         </span>
       </div>
-      {b.cuota >= CUOTA_PREMIO && e !== "perdido" && e !== "anulado" && (
+      {e === "ya_ganado" && (
+        <p className="-mt-1 px-4 pb-3 text-right text-[11px] font-bold text-exito">Los puntos se suman al acabar el partido</p>
+      )}
+      {cuotaVale >= CUOTA_PREMIO && e !== "perdido" && e !== "anulado" && (
         <p className="-mt-1 px-4 pb-3 text-right text-[11px] font-bold text-amber-600 dark:text-amber-400">
           {e === "ganado" ? `+${BILARDINES_PREMIO} Bilardines 🪙` : `y +${BILARDINES_PREMIO} Bilardines 🪙`}
         </p>

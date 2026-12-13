@@ -13,7 +13,7 @@ import { useEffect, useMemo, useState } from "react";
 import CabeceraPartido from "@/components/porra/CabeceraPartido";
 import ComoFunciona from "@/components/porra/ComoFunciona";
 import { Comodin } from "@/components/porra/ExtrasPorra";
-import { BoletosAnteriores, Ticket, type BoletoConResultado } from "@/components/porra/MisBoletos";
+import { BoletosAnteriores, cuotaFinal, Ticket, type BoletoConResultado } from "@/components/porra/MisBoletos";
 import ResultadoExacto from "@/components/porra/ResultadoExacto";
 import type { PartidoPorra } from "@/components/TarjetaPorra";
 import Hoja from "@/components/ui/Hoja";
@@ -180,6 +180,36 @@ export default function BoletoPorra({
   // Los boletos ya apostados (fijos) y el que se está montando
   const [boletos, setBoletos] = useState<BoletoConResultado[]>(mio?.boletos ?? []);
   const [boleto, setBoleto] = useState<Seleccion[]>([]);
+
+  // Durante el partido los boletos se van actualizando (verde lo que ya ha
+  // salido, tachado lo que no): se miran cada 30 s mientras quede alguno sin resolver
+  const sinResolver = !abierta && boletos.some((b) => b.ganado === null || b.ganado === undefined);
+  useEffect(() => {
+    if (!sinResolver) return;
+    let cancelado = false;
+    const mirar = async () => {
+      if (document.hidden) return;
+      const { data } = await supabase
+        .from("porras")
+        .select("boletos(selecciones, apuesta, cuota, ganado, aciertos, directo, creado_en)")
+        .eq("usuario_id", usuarioId)
+        .eq("partido_id", partido.id)
+        .maybeSingle();
+      const lista = (data?.boletos ?? []) as (BoletoConResultado & { creado_en: string })[];
+      if (cancelado || lista.length === 0) return;
+      setBoletos(
+        [...lista].sort((x, y) => x.creado_en.localeCompare(y.creado_en)).map((x) => ({ ...x, cuota: Number(x.cuota) })),
+      );
+    };
+    mirar();
+    const cada = setInterval(mirar, 30_000);
+    document.addEventListener("visibilitychange", mirar);
+    return () => {
+      cancelado = true;
+      clearInterval(cada);
+      document.removeEventListener("visibilitychange", mirar);
+    };
+  }, [sinResolver, usuarioId, partido.id]);
   const [apuesta, setApuesta] = useState(PUNTOS_POR_PARTIDO);
   // Comodín ya activado en el servidor (no se puede quitar) o elegido para la próxima apuesta
   const [comodinFijo, setComodinFijo] = useState(mio?.comodin ?? false);
@@ -248,7 +278,7 @@ export default function BoletoPorra({
   const apostado = boletos.reduce((s, b) => s + b.apuesta, 0);
   const quedan = PUNTOS_POR_PARTIDO - apostado;
   const enJuego = Math.max(1, Math.min(apuesta, quedan));
-  const maximo = boletos.reduce((s, b) => s + ganancia(b.apuesta, b.cuota), 0) * (comodin ? 2 : 1);
+  const maximo = boletos.reduce((s, b) => s + ganancia(b.apuesta, cuotaFinal(b)), 0) * (comodin ? 2 : 1);
   const nombres = useMemo(() => new Map(jugadores.map((j) => [j.id, j.nombre])), [jugadores]);
   const puedeApostar = abierta && quedan > 0 && boletos.length < MAX_BOLETOS;
 
