@@ -154,13 +154,14 @@ def _aviso_puntos(p, porras, porra_ok) -> int:
     """Tras el partido, los puntos que ha sumado cada uno (el marcador final ya lo
     manda al momento el aviso en directo)."""
     marcador = _marcador(p)
-    por_puntos: dict[int, list[str]] = {}
+    por_puntos: dict[tuple[int, bool], list[str]] = {}
     for x in porras:
         if x["usuario_id"] in porra_ok:
-            por_puntos.setdefault(x["puntos_obtenidos"] or 0, []).append(x["usuario_id"])
+            clave = (x["puntos_obtenidos"] or 0, bool(x.get("exacto")))
+            por_puntos.setdefault(clave, []).append(x["usuario_id"])
     grupos = []
-    for puntos, ids in por_puntos.items():
-        titulo = "🎯 ¡Resultado exacto! +3" if puntos == 3 else f"🎯 Porra: +{puntos}"
+    for (puntos, exacto), ids in por_puntos.items():
+        titulo = f"🎯 ¡Resultado exacto! +{puntos}" if exacto else f"🎯 Porra: +{puntos}"
         texto = (
             f"{marcador}. Has sumado {puntos} {'punto' if puntos == 1 else 'puntos'} en tus ligas."
             if puntos
@@ -408,7 +409,7 @@ def sync_avisos() -> dict:
 
         porras = (
             supabase.table("porras")
-            .select("usuario_id, puntos_obtenidos")
+            .select("usuario_id, puntos_obtenidos, exacto")
             .eq("partido_id", p["id"])
             .execute()
             .data
