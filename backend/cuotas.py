@@ -377,14 +377,17 @@ def sync_cuotas(rehacer: bool = False) -> dict:
         return {"modelo": "sin porra abierta"}
     p = (
         supabase.table("partidos")
-        .select("id, fecha, es_local, rival, modelo")
+        .select("id, fecha, es_local, rival, competicion, modelo")
         .eq("id", abierta)
         .single()
         .execute()
         .data
     )
-    if (p["modelo"] and not rehacer) or p["fecha"] < APUESTAS_DESDE:
-        return {"modelo": "ya estaba" if p["modelo"] else "porra de antes"}
+    if p["fecha"] < APUESTAS_DESDE:
+        return {"modelo": "porra de antes"}
+    if p["modelo"] and not rehacer:
+        # Ya hecho: solo se ajusta con las casas de apuestas cuando toca
+        return {"modelo": "ya estaba", "mercado": _con_mercado(p, p["modelo"])}
 
     jugadores = (
         supabase.table("jugadores").select("id, nombre, posicion, dorsal").eq("activo", True).execute().data
@@ -418,4 +421,22 @@ def sync_cuotas(rehacer: bool = False) -> dict:
     )
     modelo = modelo_partido(p, jugadores, stats, jugados or 1, fuerzas())
     supabase.table("partidos").update({"modelo": modelo}).eq("id", p["id"]).execute()
-    return {"modelo": f"{p['rival']}: {modelo['sevilla']}-{modelo['rival']}"}
+    return {"modelo": f"{p['rival']}: {modelo['sevilla']}-{modelo['rival']}", "mercado": _con_mercado(p, modelo)}
+
+
+def _con_mercado(partido: dict, modelo: dict) -> str:
+    """Ajusta los goles esperados con las casas de apuestas (cuotas_mercado.py)."""
+    from cuotas_mercado import ajustar_con_mercado
+    from main import supabase
+
+    try:
+        nuevo = ajustar_con_mercado(partido, modelo)
+    except Exception as e:  # noqa: BLE001 - sin casas, se queda el modelo propio
+        return f"error: {e.__class__.__name__}"
+    if nuevo is None:
+        return "no toca"
+    supabase.table("partidos").update({"modelo": nuevo}).eq("id", partido["id"]).execute()
+    m = nuevo.get("mercado", {})
+    if "casas" not in m:
+        return f"sin el partido en las casas (créditos: {m.get('creditos')})"
+    return f"{m['casas']} casas: {nuevo['sevilla']}-{nuevo['rival']} (créditos: {m.get('creditos')})"
