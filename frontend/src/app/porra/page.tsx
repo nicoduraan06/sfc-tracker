@@ -7,6 +7,7 @@ import TarjetaPorra, { type MiPorra, type PartidoPorra } from "@/components/Tarj
 import { BotonEnlace } from "@/components/ui/Boton";
 import Seccion from "@/components/ui/Seccion";
 import { supabase } from "@/lib/supabase";
+import { PUNTOS } from "@/lib/porraExtra";
 import { useUsuario } from "@/lib/useUsuario";
 
 // La porra es siempre del siguiente partido oficial (los amistosos no tienen) y
@@ -29,12 +30,23 @@ async function cargarPorra(usuarioId: string) {
 
   const { data: porra } = await supabase
     .from("porras")
-    .select("partido_id, goles_local, goles_visitante")
+    .select("partido_id, goles_local, goles_visitante, goleador_id, respuestas, comodin")
     .eq("usuario_id", usuarioId)
     .eq("partido_id", partido.id)
     .maybeSingle();
   return { partido, mia: (porra ?? undefined) as MiPorra | undefined };
 }
+
+const VERDE = "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300";
+const AZUL = "bg-sky-500/15 text-sky-700 dark:text-sky-300";
+const REGLAS: [string, string][] = [
+  [`🎯 Resultado exacto · +${PUNTOS.exacto}`, VERDE],
+  [`📏 Diferencia de goles · +${PUNTOS.diferencia}`, VERDE],
+  [`✓ Quién gana · +${PUNTOS.ganador}`, AZUL],
+  [`⚽ Goleador · +${PUNTOS.goleador}`, AZUL],
+  [`❓ Cada pregunta · +${PUNTOS.pregunta}`, AZUL],
+  ["🃏 Comodín · ×2", "bg-amber-500/15 text-amber-700 dark:text-amber-300"],
+];
 
 // Mientras se juega el partido: tu porra a la vista y aviso de cuándo se abre la siguiente
 function PorraEnJuego({ partido, mia }: { partido: PartidoPorra; mia?: MiPorra }) {
@@ -55,6 +67,7 @@ function PorraEnJuego({ partido, mia }: { partido: PartidoPorra; mia?: MiPorra }
           <span className="font-mono text-2xl font-black text-texto">
             {mia.goles_local}-{mia.goles_visitante}
           </span>
+          {mia.comodin && <span className="ml-2 text-sm font-bold text-amber-600">🃏 ×2</span>}
         </p>
       ) : (
         <p className="mt-2 text-sm text-texto-3">No hiciste porra en este partido.</p>
@@ -104,15 +117,14 @@ export default function PorraPage() {
       <div className="px-1">
         <h1 className="text-3xl font-black tracking-tight">La porra</h1>
         <p className="mt-1 text-sm text-texto-3">
-          Pronostica el resultado antes de que empiece el partido.
+          Pronostica el resultado, el goleador y las preguntas antes de que empiece el partido.
         </p>
         <div className="mt-3 flex flex-wrap gap-2 text-xs font-semibold">
-          <span className="rounded-full bg-emerald-500/15 px-3 py-1.5 text-emerald-700 dark:text-emerald-300">
-            🎯 Resultado exacto · +3
-          </span>
-          <span className="rounded-full bg-sky-500/15 px-3 py-1.5 text-sky-700 dark:text-sky-300">
-            ✓ Aciertas quién gana · +1
-          </span>
+          {REGLAS.map(([texto, color]) => (
+            <span key={texto} className={`rounded-full px-3 py-1.5 ${color}`}>
+              {texto}
+            </span>
+          ))}
         </div>
       </div>
 

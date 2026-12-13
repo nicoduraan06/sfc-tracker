@@ -1,10 +1,20 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Escudo from "@/components/Escudo";
+import { Comodin, ElegirGoleador, PreguntasRapidas } from "@/components/porra/ExtrasPorra";
 import { revisarLogros } from "@/lib/avisoLogro";
 import { nombreCompeticion, nombreCorto } from "@/lib/equipos";
+import {
+  cargarJugadores,
+  cargarPreguntas,
+  comodinGastado,
+  maximo,
+  type JugadorPorra,
+  type Pregunta,
+  type Respuestas,
+} from "@/lib/porraExtra";
 import { supabase } from "@/lib/supabase";
 
 export type PartidoPorra = {
@@ -20,7 +30,13 @@ export type MiPorra = {
   partido_id: string;
   goles_local: number;
   goles_visitante: number;
+  goleador_id: string | null;
+  respuestas: Respuestas;
+  comodin: boolean;
 };
+
+const mismas = (a: Respuestas, b: Respuestas) =>
+  Object.keys(a).length === Object.keys(b).length && Object.entries(a).every(([k, v]) => b[k] === v);
 
 const formatoDia = new Intl.DateTimeFormat("es-ES", {
   weekday: "long",
@@ -96,6 +112,12 @@ function Selector({
   );
 }
 
+function mensajeError(texto: string) {
+  if (texto.includes("comodin_usado")) return "Ya has usado el comodín en esta ronda.";
+  if (texto.includes("goleador_no_valido")) return "Ese jugador ya no está en la plantilla.";
+  return "No se pudo guardar.";
+}
+
 function Equipo({ nombre, escudo }: { nombre: string; escudo?: string | null }) {
   return (
     <div className="flex w-20 flex-col items-center gap-2 text-center">
@@ -125,13 +147,41 @@ export default function TarjetaPorra({
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [recienGuardada, setRecienGuardada] = useState(false);
+  const [goleador, setGoleador] = useState<string | null>(mia?.goleador_id ?? null);
+  const [respuestas, setRespuestas] = useState<Respuestas>(mia?.respuestas ?? {});
+  const [comodin, setComodin] = useState(mia?.comodin ?? false);
+  const [jugadores, setJugadores] = useState<JugadorPorra[]>([]);
+  const [preguntas, setPreguntas] = useState<Pregunta[]>([]);
+  const [gastado, setGastado] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelado = false;
+    Promise.all([cargarJugadores(), cargarPreguntas(partido.id), comodinGastado(usuarioId, partido.id)]).then(
+      ([j, p, g]) => {
+        if (cancelado) return;
+        setJugadores(j);
+        setPreguntas(p);
+        setGastado(g);
+      },
+    );
+    return () => {
+      cancelado = true;
+    };
+  }, [partido.id, usuarioId]);
 
   const fecha = new Date(partido.fecha);
   const horaPorConfirmar = fecha.getUTCHours() === 0 && fecha.getUTCMinutes() === 0;
   const equipoLocal = partido.es_local ? "Sevilla FC" : partido.rival;
   const equipoVisitante = partido.es_local ? partido.rival : "Sevilla FC";
 
-  const cambiada = !mia || mia.goles_local !== local || mia.goles_visitante !== visitante;
+  const cambiada =
+    !mia ||
+    mia.goles_local !== local ||
+    mia.goles_visitante !== visitante ||
+    (mia.goleador_id ?? null) !== goleador ||
+    !mismas(mia.respuestas ?? {}, respuestas) ||
+    mia.comodin !== comodin;
+  const extras = { goleador_id: goleador, respuestas, comodin };
   const golesSevilla = partido.es_local ? local : visitante;
   const golesRival = partido.es_local ? visitante : local;
   const lectura =
@@ -147,11 +197,11 @@ export default function TarjetaPorra({
       // ninguna fila y la respuesta llega vacía
       const { data, error } = await supabase
         .from("porras")
-        .update({ goles_local: local, goles_visitante: visitante })
+        .update({ goles_local: local, goles_visitante: visitante, ...extras })
         .eq("usuario_id", usuarioId)
         .eq("partido_id", partido.id)
         .select();
-      if (error) fallo = "No se pudo guardar.";
+      if (error) fallo = mensajeError(error.message);
       else if (!data?.length) fallo = "La porra de este partido ya está cerrada.";
     } else {
       const { error } = await supabase.from("porras").insert({
@@ -159,9 +209,10 @@ export default function TarjetaPorra({
         partido_id: partido.id,
         goles_local: local,
         goles_visitante: visitante,
+        ...extras,
       });
       if (error) {
-        fallo = error.code === "42501" ? "La porra de este partido ya está cerrada." : "No se pudo guardar.";
+        fallo = error.code === "42501" ? "La porra de este partido ya está cerrada." : mensajeError(error.message);
       }
     }
 
@@ -222,6 +273,25 @@ export default function TarjetaPorra({
       </div>
 
       <p className="mt-4 text-center text-sm font-semibold text-texto-2">{lectura}</p>
+
+      <div className="mt-5 flex flex-col gap-5 border-t border-black/5 pt-5 dark:border-white/10">
+        {jugadores.length > 0 && (
+          <ElegirGoleador jugadores={jugadores} valor={goleador} onCambio={setGoleador} />
+        )}
+        <PreguntasRapidas
+          preguntas={preguntas}
+          rival={partido.rival}
+          valor={respuestas}
+          onCambio={setRespuestas}
+        />
+        <Comodin activo={comodin} gastadoContra={comodin ? null : gastado} onCambio={setComodin} />
+        <p className="text-center text-xs text-texto-3">
+          Si lo aciertas todo:{" "}
+          <span className="font-black text-texto">
+            {maximo(goleador !== null, Object.keys(respuestas).length, comodin)} puntos
+          </span>
+        </p>
+      </div>
 
       {error && <p className="mt-3 text-center text-sm text-acento">{error}</p>}
 
