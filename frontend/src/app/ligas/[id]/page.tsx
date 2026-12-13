@@ -20,10 +20,19 @@ import {
   type Miembro,
   type Ronda,
 } from "@/lib/ligas";
+import { textoDetalle, type Detalle } from "@/lib/porraExtra";
 import { supabase } from "@/lib/supabase";
 import { useUsuario } from "@/lib/useUsuario";
 
-type PorraMiembro = { nombre: string; local: number; visitante: number; puntos: number | null };
+type PorraMiembro = {
+  nombre: string;
+  local: number;
+  visitante: number;
+  puntos: number | null;
+  goleador: string | null;
+  comodin: boolean;
+  detalle: Detalle | null;
+};
 
 type PartidoJugado = {
   id: string;
@@ -136,9 +145,14 @@ export default function LigaPage() {
       const lista = ps ?? [];
       const { data: pr } = await supabase
         .from("porras")
-        .select("usuario_id, partido_id, goles_local, goles_visitante, puntos_obtenidos")
+        .select("usuario_id, partido_id, goles_local, goles_visitante, puntos_obtenidos, goleador_id, comodin, detalle")
         .in("partido_id", lista.map((p) => p.id))
         .in("usuario_id", [...nombres.keys()]);
+      const ids = [...new Set((pr ?? []).map((x) => x.goleador_id).filter(Boolean))] as string[];
+      const { data: js } = ids.length
+        ? await supabase.from("jugadores").select("id, nombre").in("id", ids)
+        : { data: [] };
+      const goleadores = new Map((js ?? []).map((j) => [j.id as string, j.nombre as string]));
 
       if (cancelado) return;
       setPartidos(
@@ -151,6 +165,9 @@ export default function LigaPage() {
               local: x.goles_local,
               visitante: x.goles_visitante,
               puntos: x.puntos_obtenidos,
+              goleador: x.goleador_id ? (goleadores.get(x.goleador_id) ?? null) : null,
+              comodin: x.comodin,
+              detalle: x.detalle as Detalle | null,
             }))
             .sort((a, b) => (b.puntos ?? -1) - (a.puntos ?? -1) || a.nombre.localeCompare(b.nombre)),
         })),
@@ -311,7 +328,20 @@ export default function LigaPage() {
                         foto={ranking.find((m) => m.nombre === x.nombre)?.foto}
                         tamano={26}
                       />
-                      <span className="flex-1 truncate font-medium">{x.nombre}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-medium">{x.nombre}</span>
+                        {(x.goleador || x.comodin || x.detalle) && (
+                          <span className="block truncate text-[11px] text-texto-4">
+                            {[
+                              x.goleador && `⚽ ${x.goleador}`,
+                              x.comodin && "🃏 ×2",
+                              x.detalle && textoDetalle(x.detalle),
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </span>
+                        )}
+                      </span>
                       <span className="font-mono font-bold">
                         {x.local}-{x.visitante}
                       </span>
