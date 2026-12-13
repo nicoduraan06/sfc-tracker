@@ -4,9 +4,9 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import Avatar from "@/components/ui/Avatar";
-import { BotonEnlace } from "@/components/ui/Boton";
 import RondaProgreso from "@/components/RondaProgreso";
 import {
+  compartirLiga,
   getClasificacionLiga,
   getMisLigas,
   getRondaActual,
@@ -17,14 +17,30 @@ import {
 
 const CLAVE = "pisalo.liga";
 const MEDALLAS = ["🥇", "🥈", "🥉"];
+const MAX_FILAS = 8;
 
-// Clasificación de una de tus ligas, bien visible en la página de la porra.
-// Si estás en varias, se cambia con las pestañas y se recuerda la elegida.
+// Cómo vas respecto a los demás, en una frase
+function frase(yo: Miembro, ranking: Miembro[]) {
+  if (ranking.length === 1) return "Estás tú solo. ¡Invita a alguien!";
+  if (yo.posicion === 1) {
+    const segundo = ranking.find((m) => m.posicion > 1);
+    if (!segundo) return "Empatados en cabeza";
+    const v = yo.puntos - segundo.puntos;
+    return `Líder con ${v} ${v === 1 ? "punto" : "puntos"} de ventaja`;
+  }
+  const delante = [...ranking].reverse().find((m) => m.puntos > yo.puntos)!;
+  const d = delante.puntos - yo.puntos;
+  return `A ${d} ${d === 1 ? "punto" : "puntos"} del ${delante.posicion}º`;
+}
+
+// Clasificación de una de tus ligas, en la pestaña Liga de la porra.
+// Si estás en varias, se cambia con los chips y se recuerda la elegida.
 export default function MiLiga({ usuarioId, version }: { usuarioId: string; version: number }) {
   const [ligas, setLigas] = useState<Liga[] | null>(null);
   const [elegida, setElegida] = useState<string | null>(null);
   const [ranking, setRanking] = useState<Miembro[] | null>(null);
   const [ronda, setRonda] = useState<Ronda | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelado = false;
@@ -67,48 +83,72 @@ export default function MiLiga({ usuarioId, version }: { usuarioId: string; vers
   }
 
   if (ligas === null) {
-    return <div className="tarjeta h-56 animate-pulse" />;
+    return <div className="tarjeta h-72 animate-pulse" />;
   }
 
   if (ligas.length === 0) {
     return (
-      <div className="relative overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-[#ef1b2a] via-sevilla to-sevilla-oscuro p-6 text-white shadow-xl shadow-sevilla/25">
-        <span aria-hidden className="absolute -right-4 -top-6 text-8xl opacity-20">🏆</span>
-        <p className="text-lg font-black">Juega contra tus amigos</p>
-        <p className="mt-1 text-sm text-white/80">
-          Crea una liga e invítalos, o únete a la suya con su código.
-        </p>
-        <Link
-          href="/ligas"
-          className="mt-4 inline-flex rounded-full bg-white px-5 py-3 text-sm font-bold text-sevilla shadow-lg transition-transform active:scale-[0.97]"
+      <div className="tarjeta flex flex-col items-center p-7 text-center">
+        <motion.span
+          className="text-6xl"
+          animate={{ rotate: [0, -8, 8, -4, 0] }}
+          transition={{ duration: 1.2, delay: 0.2 }}
         >
-          Crear o unirme a una liga
-        </Link>
+          🏆
+        </motion.span>
+        <p className="mt-3 text-lg font-black">Juega contra tus amigos</p>
+        <p className="mt-1 text-sm text-texto-3">
+          En una liga compites con tus puntos de cada partido. Tus apuestas siguen siendo privadas.
+        </p>
+        <div className="mt-5 grid w-full grid-cols-2 gap-2">
+          <Link
+            href="/ligas?nueva=crear"
+            className="rounded-full bg-gradient-to-b from-[#ef1b2a] to-sevilla py-3.5 text-sm font-bold text-white shadow-lg shadow-sevilla/30 transition-transform active:scale-[0.97]"
+          >
+            ＋ Crear liga
+          </Link>
+          <Link
+            href="/ligas?nueva=unirse"
+            className="rounded-full bg-superficie-2 py-3.5 text-sm font-bold transition-transform active:scale-[0.97]"
+          >
+            Tengo un código
+          </Link>
+        </div>
       </div>
     );
   }
 
   const liga = ligas.find((l) => l.id === elegida);
   const yo = ranking?.find((m) => m.id === usuarioId);
-  const top = ranking?.slice(0, 3) ?? [];
+  const filas = (ranking ?? []).slice(0, MAX_FILAS);
+  const max = Math.max(1, ...(ranking ?? []).map((m) => m.puntos));
+
+  async function invitar() {
+    if (!liga) return;
+    const r = await compartirLiga(liga.nombre, liga.codigo);
+    if (r === "copiado") {
+      setAviso("Invitación copiada. Pégala en WhatsApp.");
+      setTimeout(() => setAviso(null), 2500);
+    }
+  }
 
   return (
-    <div className="tarjeta overflow-hidden">
+    <div className="flex flex-col gap-3">
       {ligas.length > 1 && (
-        <div className="carrusel gap-1.5 border-b border-borde-suave p-2">
+        <div className="carrusel -mx-4 gap-1.5 px-4">
           {ligas.map((l) => (
             <button
               key={l.id}
               type="button"
               onClick={() => elegir(l.id)}
-              className={`relative rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
-                l.id === elegida ? "text-white" : "text-texto-3"
+              className={`relative shrink-0 rounded-full px-4 py-2 text-sm font-bold transition-colors ${
+                l.id === elegida ? "text-white" : "bg-superficie-2 text-texto-3"
               }`}
             >
               {l.id === elegida && (
                 <motion.span
                   layoutId="liga-elegida"
-                  className="absolute inset-0 rounded-full bg-sevilla"
+                  className="absolute inset-0 rounded-full bg-sevilla shadow-md shadow-sevilla/30"
                   transition={{ type: "spring", stiffness: 500, damping: 38 }}
                 />
               )}
@@ -118,22 +158,29 @@ export default function MiLiga({ usuarioId, version }: { usuarioId: string; vers
         </div>
       )}
 
-      <div className="p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="etiqueta">Tu liga</p>
-            <p className="truncate text-xl font-black tracking-tight">{liga?.nombre}</p>
+      <div className="tarjeta overflow-hidden">
+        {/* Tu posición */}
+        <div className="flex items-center gap-4 p-5">
+          <div className="flex size-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-gradient-to-b from-[#ef1b2a] to-sevilla text-white shadow-lg shadow-sevilla/30">
+            <span className="text-2xl leading-none font-black tabular-nums">{yo ? `${yo.posicion}º` : "–"}</span>
+            <span className="text-[10px] font-semibold text-white/75">de {ranking?.length ?? "–"}</span>
           </div>
-          {yo && (
-            <div className="text-right">
-              <p className="text-3xl font-black leading-none text-acento tabular-nums">{yo.posicion}º</p>
-              <p className="mt-1 text-xs font-semibold text-texto-3 tabular-nums">{yo.puntos} pts</p>
-            </div>
-          )}
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-lg font-black tracking-tight">{liga?.nombre}</p>
+            <p className="text-sm text-texto-3">
+              {yo && ranking ? (
+                <>
+                  <b className="text-texto tabular-nums">{yo.puntos} pts</b> · {frase(yo, ranking)}
+                </>
+              ) : (
+                "Cargando…"
+              )}
+            </p>
+          </div>
         </div>
 
         {ronda && (
-          <div className="mt-4">
+          <div className="px-5 pb-4">
             <RondaProgreso ronda={ronda} />
           </div>
         )}
@@ -144,46 +191,87 @@ export default function MiLiga({ usuarioId, version }: { usuarioId: string; vers
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.25 }}
-            className="mt-4 flex flex-col gap-1.5"
+            transition={{ duration: 0.2 }}
+            className="flex flex-col gap-1 border-t border-borde-suave p-3"
           >
             {ranking === null &&
               [0, 1, 2].map((i) => <li key={i} className="h-12 animate-pulse rounded-2xl bg-superficie-2" />)}
-            {top.map((m) => (
-              <li
+            {filas.map((m, i) => (
+              <motion.li
                 key={m.id}
-                className={`flex items-center gap-3 rounded-2xl px-3 py-2.5 ${
-                  m.id === usuarioId ? "bg-sevilla/10 ring-1 ring-sevilla/30" : "bg-superficie-2"
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: i * 0.04 }}
+                className={`relative flex items-center gap-3 overflow-hidden rounded-2xl px-3 py-2.5 ${
+                  m.id === usuarioId ? "bg-sevilla/10 ring-1 ring-sevilla/30" : ""
                 }`}
               >
-                <span className="w-6 text-center text-lg">{MEDALLAS[m.posicion - 1] ?? m.posicion}</span>
-                <Avatar nombre={m.nombre} foto={m.foto} tamano={32} />
-                <span className="flex-1 truncate font-semibold">{m.nombre}</span>
-                <span className="font-black tabular-nums">{m.puntos}</span>
-                <span className="text-xs text-texto-4">pts</span>
-              </li>
+                {/* Barra de puntos al fondo */}
+                <motion.span
+                  aria-hidden
+                  className="absolute inset-y-1 left-0 rounded-r-xl bg-superficie-2"
+                  initial={{ width: 0 }}
+                  animate={{ width: `${(m.puntos / max) * 100}%` }}
+                  transition={{ delay: 0.15 + i * 0.05, duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+                />
+                <span className="relative w-6 text-center text-lg font-bold text-texto-3 tabular-nums">
+                  {MEDALLAS[m.posicion - 1] ?? m.posicion}
+                </span>
+                <Avatar nombre={m.nombre} foto={m.foto} tamano={32} className="relative" />
+                <span className="relative flex-1 truncate font-semibold">
+                  {m.nombre}
+                  {m.id === usuarioId && <span className="text-texto-4"> (tú)</span>}
+                </span>
+                <span className="relative font-black tabular-nums">{m.puntos}</span>
+              </motion.li>
             ))}
-            {yo && yo.posicion > 3 && (
+            {yo && yo.posicion > MAX_FILAS && (
               <li className="flex items-center gap-3 rounded-2xl bg-sevilla/10 px-3 py-2.5 ring-1 ring-sevilla/30">
                 <span className="w-6 text-center font-bold text-texto-3">{yo.posicion}</span>
                 <Avatar nombre={yo.nombre} foto={yo.foto} tamano={32} />
                 <span className="flex-1 truncate font-semibold">{yo.nombre} (tú)</span>
                 <span className="font-black tabular-nums">{yo.puntos}</span>
-                <span className="text-xs text-texto-4">pts</span>
               </li>
             )}
           </motion.ol>
         </AnimatePresence>
 
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          <BotonEnlace href={`/ligas/${elegida}`} variante="secundario" className="py-3">
-            Ver la liga
-          </BotonEnlace>
-          <BotonEnlace href="/ligas" variante="secundario" className="py-3">
-            Mis ligas
-          </BotonEnlace>
+        <div className="grid grid-cols-2 gap-2 border-t border-borde-suave p-3">
+          <Link
+            href={`/ligas/${elegida}`}
+            className="rounded-full bg-superficie-2 py-3 text-center text-sm font-bold transition-transform active:scale-[0.97]"
+          >
+            Ver la liga ›
+          </Link>
+          <button
+            type="button"
+            onClick={invitar}
+            className="rounded-full bg-superficie-2 py-3 text-sm font-bold transition-transform active:scale-[0.97]"
+          >
+            Invitar amigos
+          </button>
         </div>
       </div>
+
+      <AnimatePresence>
+        {aviso && (
+          <motion.p
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            className="text-center text-sm font-medium text-exito"
+          >
+            {aviso}
+          </motion.p>
+        )}
+      </AnimatePresence>
+
+      <p className="px-2 text-center text-xs text-texto-4">
+        🔒 En la liga solo se ven los puntos de cada uno, nunca sus apuestas.{" "}
+        <Link href="/ligas" className="font-semibold text-texto-3 underline">
+          Mis ligas
+        </Link>
+      </p>
     </div>
   );
 }
