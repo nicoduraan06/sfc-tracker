@@ -166,7 +166,7 @@ export function mercados(rival: string, jugadores: { id: string; nombre: string 
 // ---------------------------------------------------------------------------
 // Probabilidad
 
-const factorial = (n: number) => (n <= 1 ? 1 : n * factorial(n - 1));
+const factorial = (n: number): number => (n <= 1 ? 1 : n * factorial(n - 1));
 const poisson = (k: number, l: number) => (Math.exp(-l) * l ** k) / factorial(k);
 const binomial = (k: number, n: number, p: number) =>
   (factorial(n) / (factorial(k) * factorial(n - k))) * p ** k * (1 - p) ** (n - k);
