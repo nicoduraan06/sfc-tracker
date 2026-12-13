@@ -10,7 +10,8 @@ Desde que hay cuotas (Cartagena, 15/12/2026), cada usuario tiene 10 puntos por p
 repartir entre los boletos que quiera. Cada boleto ganado suma lo apostado ×
 la cuota; los perdidos, nada; el comodín duplica lo ganado en el partido. Todo
 se mira a los 90 minutos, como en las casas de apuestas. Un boleto que no se
-puede resolver (faltan datos) se anula y devuelve lo apostado.
+puede resolver porque ninguna fuente da el dato en 7 días se anula y devuelve
+lo apostado.
 """
 
 from datetime import datetime, timedelta, timezone
@@ -28,8 +29,9 @@ PUNTOS_PREGUNTA = 1
 # los anteriores la diferencia de goles no daba 2 puntos: no se les cambia la nota
 REGLAS_NUEVAS = "2026-12-14"
 
-# Hasta cuándo se vuelve a mirar en ESPN un partido sin datos completos
-DIAS_REVISAR = 3
+# Hasta cuándo se vuelven a mirar las fuentes (ESPN, LiveScore, football-data)
+# en un partido al que aún le falta algún dato
+DIAS_REVISAR = 7
 
 # Competiciones sin prórroga: ahí el marcador final ya es el de los 90 minutos
 SIN_PRORROGA = ("LaLiga", "Primera", "Liga", "Segunda")
@@ -107,10 +109,9 @@ def resolver(sel: dict, partido: dict, hechos: dict) -> bool | None:
         if m == "ambos":
             return (s > 0 and r > 0) == (o == "si")
         return (r == 0) == (o == "si")
-    if not hechos.get("espn"):
-        return None
     if m == "goleador":
-        return o in hechos.get("goleadores_90", hechos.get("goleadores", []))
+        g = hechos.get("goleadores_90")
+        return None if g is None else o in g
     if m == "amarillas":
         n = hechos.get("amarillas")
         return None if n is None else _mas_menos(o, n)
@@ -177,7 +178,7 @@ def _actualizar_hechos(partidos: list[dict]) -> None:
         p
         for p in partidos
         if p.get("competicion") != "Amistoso"
-        and not (p.get("hechos") or {}).get("espn")
+        and not (p.get("hechos") or {}).get("completo")
         and datetime.fromisoformat(p["fecha"].replace("Z", "+00:00")) > ahora - timedelta(days=DIAS_REVISAR)
     ]
     if not pendientes:
