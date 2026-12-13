@@ -31,10 +31,10 @@ export const cuotaFinal = (b: BoletoConResultado) => b.directo?.cuota ?? b.cuota
 
 const formatoDia = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short", timeZone: "Europe/Madrid" });
 
-function estado(b: BoletoConResultado) {
+export function estado(b: BoletoConResultado) {
   if (b.ganado === null || b.ganado === undefined) {
     // Aún sin resolver: lo que se sabe en directo
-    if (b.directo?.sel.some((x) => x.v === false)) return "perdido" as const;
+    if (b.directo?.sel?.some((x) => x.v === false)) return "perdido" as const;
     if (b.directo?.ganado_desde) return "ya_ganado" as const;
     return "pendiente" as const;
   }
@@ -86,7 +86,7 @@ export function Ticket({
       <ul className="flex flex-col gap-1 px-4 pt-2 pb-3">
         {b.selecciones.map((s, i) => {
           // Resuelto: null es que no contó. En directo: lo que se sabe ya
-          const vivo = b.directo?.sel[i];
+          const vivo = b.directo?.sel?.[i];
           const ok = resuelto ? (b.aciertos?.[i] ?? "nula") : vivo?.v;
           const nota = resuelto ? (ok === "nula" ? "No cuenta" : undefined) : vivo?.n;
           return (
