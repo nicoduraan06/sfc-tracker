@@ -263,3 +263,34 @@ body {
 body[data-tirando] [data-tutorial="pretemporada"] {
   display: none;
 }
+
+/* Resumen de temporada: barra de cada historia y entrada de su contenido */
+@keyframes progreso-resumen {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+@keyframes entrar-resumen {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.animar-resumen > * {
+  animation: entrar-resumen 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.animar-resumen > *:nth-child(2) { animation-delay: 0.12s; }
+.animar-resumen > *:nth-child(3) { animation-delay: 0.24s; }
+.animar-resumen > *:nth-child(4) { animation-delay: 0.36s; }
+.animar-resumen > *:nth-child(5) { animation-delay: 0.48s; }
+.animar-resumen > *:nth-child(n + 6) { animation-delay: 0.6s; }
+@media (prefers-reduced-motion: reduce) {
+  .animar-resumen > * { animation: none; }
+}
