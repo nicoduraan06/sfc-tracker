@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import Avatar from "@/components/ui/Avatar";
 import { Boton, BotonEnlace } from "@/components/ui/Boton";
 import Hoja from "@/components/ui/Hoja";
-import { crearLiga, getMisLigas, unirseLiga, type Liga } from "@/lib/ligas";
+import { crearLiga, getClasificacionLiga, getMisLigas, unirseLiga, type Liga, type Miembro } from "@/lib/ligas";
 import { useUsuario } from "@/lib/useUsuario";
 
 function FormCrear({ onHecho }: { onHecho: (id: string) => void }) {
@@ -97,6 +97,8 @@ export default function LigasPage() {
   const usuario = useUsuario();
   const router = useRouter();
   const [ligas, setLigas] = useState<Liga[] | null>(null);
+  // Tu puesto en cada liga
+  const [puestos, setPuestos] = useState<Map<string, Miembro & { de: number }> | null>(null);
   const [error, setError] = useState(false);
   const [hoja, setHoja] = useState<"crear" | "unirse" | null>(null);
   const cerrar = useCallback(() => setHoja(null), []);
@@ -105,7 +107,21 @@ export default function LigasPage() {
     if (!usuario) return;
     let cancelado = false;
     getMisLigas()
-      .then((l) => !cancelado && setLigas(l))
+      .then(async (l) => {
+        if (cancelado) return;
+        setLigas(l);
+        // Desde la porra se puede llegar con la hoja ya abierta (?nueva=crear|unirse)
+        const nueva = new URLSearchParams(window.location.search).get("nueva");
+        if (nueva === "crear" || nueva === "unirse") setHoja(nueva);
+        const rs = await Promise.all(l.map((x) => getClasificacionLiga(x.id).catch(() => [] as Miembro[])));
+        if (cancelado) return;
+        const m = new Map<string, Miembro & { de: number }>();
+        l.forEach((x, i) => {
+          const yo = rs[i].find((r) => r.id === usuario.id);
+          if (yo) m.set(x.id, { ...yo, de: rs[i].length });
+        });
+        setPuestos(m);
+      })
       .catch(() => !cancelado && setError(true));
     return () => {
       cancelado = true;
@@ -125,10 +141,18 @@ export default function LigasPage() {
         </Link>
         <h1 className="mt-2 text-3xl font-black tracking-tight">Tus ligas</h1>
         <p className="mt-1 text-sm text-texto-3">
-          Compite en la porra con tu gente. Puedes estar en varias ligas: tu
-          porra de cada partido cuenta en todas.
+          Compite en la porra con tu gente. Puedes estar en varias: tus puntos de cada partido cuentan en todas.
         </p>
       </div>
+
+      {usuario && (
+        <div data-tutorial="ligas" className="grid grid-cols-2 gap-3">
+          <Boton onClick={() => setHoja("crear")}>＋ Crear liga</Boton>
+          <Boton variante="secundario" onClick={() => setHoja("unirse")}>
+            Tengo un código
+          </Boton>
+        </div>
+      )}
 
       {usuario === null && (
         <div className="tarjeta flex flex-col items-center gap-4 p-8 text-center">
@@ -181,6 +205,18 @@ export default function LigasPage() {
                         {l.creador_id === usuario.id && " · la creaste tú"}
                       </p>
                     </div>
+                    {puestos?.get(l.id) ? (
+                      <div className="flex flex-col items-center rounded-2xl bg-superficie-2 px-3 py-1.5">
+                        <span className="text-lg leading-tight font-black tabular-nums">
+                          {["🥇", "🥈", "🥉"][puestos!.get(l.id)!.posicion - 1] ?? `${puestos!.get(l.id)!.posicion}º`}
+                        </span>
+                        <span className="text-[11px] font-semibold text-texto-3 tabular-nums">
+                          {puestos!.get(l.id)!.puntos} pts
+                        </span>
+                      </div>
+                    ) : (
+                      puestos === null && <span className="h-12 w-14 animate-pulse rounded-2xl bg-superficie-2" />
+                    )}
                     <span aria-hidden className="text-2xl text-texto-4">›</span>
                   </Link>
                 </motion.li>
@@ -188,12 +224,6 @@ export default function LigasPage() {
             </ul>
           )}
 
-          <div data-tutorial="ligas" className="grid grid-cols-2 gap-3">
-            <Boton onClick={() => setHoja("crear")}>＋ Crear liga</Boton>
-            <Boton variante="secundario" onClick={() => setHoja("unirse")}>
-              Unirme con código
-            </Boton>
-          </div>
         </>
       )}
 
