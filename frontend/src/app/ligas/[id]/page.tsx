@@ -218,19 +218,60 @@ export default function LigaPage() {
   }
 
   const top = ranking.slice(0, 3);
+  const yo = ranking.find((m) => m.id === usuario?.id);
   const resto = ranking.slice(3);
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 pt-6">
-      <div className="px-1">
-        <Link href="/ligas" className="text-sm font-medium text-acento">
-          ← Tus ligas
-        </Link>
-        <h1 className="mt-2 text-3xl font-black tracking-tight">{liga?.nombre ?? " "}</h1>
-        <p className="mt-1 text-sm text-texto-3">
-          {ranking.length} {ranking.length === 1 ? "miembro" : "miembros"}
-        </p>
-      </div>
+      <Link href="/ligas" className="px-1 text-sm font-medium text-acento">
+        ← Tus ligas
+      </Link>
+
+      {/* Cabecera: la liga, tu puesto y la invitación */}
+      <section className="relative -mt-3 overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-[#ef1b2a] via-sevilla to-sevilla-oscuro p-5 text-white shadow-xl shadow-sevilla/25">
+        <span aria-hidden className="pointer-events-none absolute -right-10 -top-16 size-52 rounded-full bg-white/10" />
+        <div className="relative flex items-end justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="truncate text-3xl font-black tracking-tight">{liga?.nombre ?? " "}</h1>
+            <p className="mt-0.5 text-sm text-white/75">
+              {ranking.length} {ranking.length === 1 ? "miembro" : "miembros"}
+            </p>
+          </div>
+          {yo && (
+            <div className="shrink-0 rounded-2xl bg-black/20 px-3.5 py-2 text-center">
+              <p className="text-2xl leading-none font-black tabular-nums">{yo.posicion}º</p>
+              <p className="mt-0.5 text-[11px] font-semibold text-white/75 tabular-nums">{yo.puntos} pts</p>
+            </div>
+          )}
+        </div>
+        {liga && (
+          <div className="relative mt-5 flex items-center gap-3 rounded-2xl bg-black/20 p-2 pl-4">
+            <div className="min-w-0 flex-1">
+              <p className="text-[10px] font-semibold tracking-[0.14em] text-white/70 uppercase">Código</p>
+              <p className="font-mono text-xl font-black tracking-[0.25em]">{liga.codigo}</p>
+            </div>
+            <button
+              type="button"
+              onClick={compartir}
+              className="rounded-full bg-white px-4 py-3 text-sm font-bold text-sevilla shadow-lg transition-transform active:scale-[0.97]"
+            >
+              Invitar amigos
+            </button>
+          </div>
+        )}
+        <AnimatePresence>
+          {aviso && (
+            <motion.p
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              className="relative mt-3 text-center text-sm font-medium"
+            >
+              {aviso}
+            </motion.p>
+          )}
+        </AnimatePresence>
+      </section>
 
       {/* Clasificación */}
       <section className="tarjeta overflow-hidden p-4">
@@ -278,90 +319,74 @@ export default function LigaPage() {
       {/* Ranking de coleccionistas de cartas */}
       <Coleccionistas lista={coleccion} joyas={joyas} yo={usuario?.id} />
 
-      {/* Invitación */}
-      {liga && (
-        <section className="relative overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-[#ef1b2a] via-sevilla to-sevilla-oscuro p-5 text-white shadow-xl shadow-sevilla/25">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/70">
-            Código de la liga
-          </p>
-          <p className="mt-1 font-mono text-4xl font-black tracking-[0.3em]">{liga.codigo}</p>
-          <p className="mt-2 text-sm text-white/80">
-            Compártelo o manda el enlace: quien lo abra podrá unirse.
-          </p>
-          <button
-            type="button"
-            onClick={compartir}
-            className="mt-4 w-full rounded-full bg-white py-3.5 text-sm font-bold text-sevilla shadow-lg transition-transform active:scale-[0.97]"
-          >
-            Invitar amigos
-          </button>
-          <AnimatePresence>
-            {aviso && (
-              <motion.p
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0 }}
-                className="mt-3 text-center text-sm font-medium"
-              >
-                {aviso}
-              </motion.p>
-            )}
-          </AnimatePresence>
-        </section>
-      )}
-
-      {/* Porras de la liga en los últimos partidos */}
+      {/* Puntos de cada uno en los últimos partidos */}
       {partidos.some((p) => p.porras.length > 0) && (
-        <section className="tarjeta p-4">
-          <p className="etiqueta px-1">Porras de la liga</p>
+        <section>
+          <p className="etiqueta px-1">Últimos partidos</p>
           <p className="mt-1 px-1 text-xs text-texto-4">
-            Se destapan cuando empieza el partido. Los boletos 🎟️ son privados: solo se ven los puntos.
+            🔒 Las apuestas 🎟️ son privadas: aquí solo se ven los puntos de cada uno.
           </p>
-          {partidos
-            .filter((p) => p.porras.length > 0)
-            .map((p) => (
-              <div key={p.id} className="mt-4">
-                <p className="px-1 font-bold">{titulo(p)}</p>
-                <ul className="mt-2 flex flex-col gap-1.5">
-                  {p.porras.map((x) => (
-                    <li
-                      key={x.nombre}
-                      className="flex items-center gap-3 rounded-2xl bg-superficie-2 px-3 py-2 text-sm"
-                    >
-                      <Avatar
-                        nombre={x.nombre}
-                        foto={ranking.find((m) => m.nombre === x.nombre)?.foto}
-                        tamano={26}
-                      />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate font-medium">{x.nombre}</span>
-                        {!x.privada && (x.goleador || x.comodin || x.detalle) && (
-                          <span className="block truncate text-[11px] text-texto-4">
-                            {[
-                              x.goleador && `⚽ ${x.goleador}`,
-                              x.comodin && "🃏 ×2",
-                              x.detalle && textoDetalle(x.detalle),
-                            ]
-                              .filter(Boolean)
-                              .join(" · ")}
+          <div className="mt-3 flex flex-col gap-3">
+            {partidos
+              .filter((p) => p.porras.length > 0)
+              .map((p, k) => {
+                const mejor = Math.max(0, ...p.porras.map((x) => x.puntos ?? 0));
+                return (
+                  <motion.div
+                    key={p.id}
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: k * 0.06 }}
+                    className="tarjeta overflow-hidden"
+                  >
+                    <div className="flex items-center justify-between gap-2 border-b border-borde-suave px-4 py-3">
+                      <p className="font-bold">{titulo(p)}</p>
+                      {p.estado !== "finalizado" && (
+                        <span className="rounded-full bg-sevilla/15 px-2.5 py-0.5 text-[11px] font-bold text-acento">
+                          En juego
+                        </span>
+                      )}
+                    </div>
+                    <ul className="flex flex-col p-2">
+                      {p.porras.map((x) => (
+                        <li key={x.nombre} className="flex items-center gap-3 rounded-2xl px-2 py-2 text-sm">
+                          <Avatar
+                            nombre={x.nombre}
+                            foto={ranking.find((m) => m.nombre === x.nombre)?.foto}
+                            tamano={30}
+                          />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate font-semibold">
+                              {x.nombre}
+                              {mejor > 0 && x.puntos === mejor && <span className="ml-1">👑</span>}
+                            </span>
+                            <span className="block truncate text-[11px] text-texto-4">
+                              {x.privada
+                                ? `🎟️ Boletos${x.comodin ? " · 🃏 ×2" : ""}`
+                                : [
+                                    `${x.local}-${x.visitante}`,
+                                    x.goleador && `⚽ ${x.goleador}`,
+                                    x.comodin && "🃏 ×2",
+                                    x.detalle && textoDetalle(x.detalle),
+                                  ]
+                                    .filter(Boolean)
+                                    .join(" · ")}
+                            </span>
                           </span>
-                        )}
-                      </span>
-                      <span className="font-mono font-bold">
-                        {x.privada ? "🎟️" : `${x.local}-${x.visitante}`}
-                      </span>
-                      <span
-                        className={`w-12 text-right text-xs font-bold ${
-                          x.puntos ? "text-exito" : "text-texto-4"
-                        }`}
-                      >
-                        {x.puntos === null ? "—" : `+${x.puntos}`}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
+                          <span
+                            className={`rounded-full px-2.5 py-1 text-xs font-black tabular-nums ${
+                              x.puntos ? "bg-emerald-500/15 text-exito" : "bg-superficie-2 text-texto-4"
+                            }`}
+                          >
+                            {x.puntos === null ? "…" : `+${x.puntos}`}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </motion.div>
+                );
+              })}
+          </div>
         </section>
       )}
 
