@@ -167,7 +167,15 @@ def ajustar_con_mercado(partido: dict, modelo: dict, forzar: bool = False) -> di
     r.raise_for_status()
     creditos = r.headers.get("x-requests-remaining")
     nuevo = dict(modelo)
-    nuevo["mercado"] = {**previo, "mirado": ahora.isoformat(), "creditos": int(float(creditos)) if creditos else None}
+    nuevo["mercado"] = {
+        **previo,
+        "mirado": ahora.isoformat(),
+        "creditos": int(float(creditos)) if creditos else None,
+        # Para saber qué pasó si no encuentra el partido
+        "deporte": deporte,
+        "partidos_api": len(r.json()),
+        "del_sevilla": [f"{e['home_team']} - {e['away_team']} {e['commence_time']}" for e in r.json() if _es_sevilla(e["home_team"]) or _es_sevilla(e["away_team"])],
+    }
     evento = next(
         (
             e
