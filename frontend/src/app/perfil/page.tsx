@@ -17,14 +17,13 @@ import { quitarFoto } from "@/lib/fotos";
 import { getClasificacionLiga, getMisLigas } from "@/lib/ligas";
 import { supabase } from "@/lib/supabase";
 import { iniciarTutorial } from "@/lib/tutorial";
-import { textoCuota } from "@/lib/cuotas";
 import { useUsuario } from "@/lib/useUsuario";
 
 type PorraHistorial = {
   partido_id: string;
   goles_local: number | null;
   goles_visitante: number | null;
-  cuota: number | null;
+  boletos: { id: string }[];
   puntos_obtenidos: number | null;
   exacto: boolean;
   partidos: {
@@ -47,7 +46,7 @@ async function cargarPerfil(usuarioId: string) {
     supabase
       .from("porras")
       .select(
-        "partido_id, goles_local, goles_visitante, cuota, puntos_obtenidos, exacto, partidos(rival, fecha, es_local, estado, goles_sevilla, goles_rival)",
+        "partido_id, goles_local, goles_visitante, boletos(id), puntos_obtenidos, exacto, partidos(rival, fecha, es_local, estado, goles_sevilla, goles_rival)",
       )
       .eq("usuario_id", usuarioId),
     getMisLigas().catch(() => []),
@@ -326,7 +325,7 @@ export default function PerfilPage() {
                       </p>
                     </div>
                     <span className="font-mono text-lg font-black">
-                      {p.cuota !== null ? `@${textoCuota(Number(p.cuota))}` : `${p.goles_local}-${p.goles_visitante}`}
+                      {p.boletos?.length ? `🎟️ ${p.boletos.length}` : `${p.goles_local}-${p.goles_visitante}`}
                     </span>
                     <span
                       className={`w-11 rounded-full py-1 text-center text-xs font-bold ${
