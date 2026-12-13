@@ -52,7 +52,7 @@ export default function Hoja({
           >
             <div className="mx-auto mb-5 h-1.5 w-10 rounded-full bg-superficie-3" />
             <h2 className="text-xl font-bold tracking-tight">{titulo}</h2>
-            <div className="mt-4">{children}</div>
+            <div className="-mx-6 mt-4 max-h-[70vh] overflow-y-auto overscroll-contain px-6">{children}</div>
           </motion.div>
         </div>
       )}
