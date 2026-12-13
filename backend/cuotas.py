@@ -151,9 +151,9 @@ def opciones_goleadores(jugadores: list[dict], stats: dict[str, dict], partidos_
 
 # --- Modelo de cada partido --------------------------------------------------
 
-# Las apuestas con cuotas empiezan en la ronda 2 (Villarreal - Sevilla, 3/1/2027).
+# Las apuestas con cuotas empiezan en el Cartagena - Sevilla de Copa (15/12/2026).
 # Los partidos anteriores siguen con la porra de antes.
-APUESTAS_DESDE = "2026-12-20"
+APUESTAS_DESDE = "2026-12-14"
 
 
 def _evento(partido: dict) -> dict | None:

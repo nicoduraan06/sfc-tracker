@@ -6,7 +6,7 @@ Por partido:
   * preguntas rápidas: +1 por cada acierto
   * comodín: duplica todo lo del partido
 
-Desde que hay cuotas (ronda 2), cada usuario tiene 10 puntos por partido para
+Desde que hay cuotas (Cartagena, 15/12/2026), cada usuario tiene 10 puntos por partido para
 repartir entre los boletos que quiera. Cada boleto ganado suma lo apostado ×
 la cuota; los perdidos, nada; el comodín duplica lo ganado en el partido. Todo
 se mira a los 90 minutos, como en las casas de apuestas. Un boleto que no se
