@@ -7,7 +7,7 @@ import BoletoPorra, { type MisBoletos } from "@/components/porra/BoletoPorra";
 import TarjetaPorra, { type MiPorra, type PartidoPorra } from "@/components/TarjetaPorra";
 import { BotonEnlace } from "@/components/ui/Boton";
 import Seccion from "@/components/ui/Seccion";
-import { BILARDINES_PREMIO, CUOTA_PREMIO, PUNTOS_POR_PARTIDO, ganancia, type BoletoApostado, type Modelo } from "@/lib/cuotas";
+import { ganancia, type BoletoApostado, type Modelo } from "@/lib/cuotas";
 import { supabase } from "@/lib/supabase";
 import { PUNTOS } from "@/lib/porraExtra";
 import { useUsuario } from "@/lib/useUsuario";
@@ -33,12 +33,14 @@ async function cargarPorra(usuarioId: string) {
 
   const { data: porra } = await supabase
     .from("porras")
-    .select("partido_id, goles_local, goles_visitante, goleador_id, respuestas, comodin, boletos(selecciones, apuesta, cuota)")
+    .select("partido_id, goles_local, goles_visitante, goleador_id, respuestas, comodin, boletos(selecciones, apuesta, cuota, ganado, aciertos, creado_en)")
     .eq("usuario_id", usuarioId)
     .eq("partido_id", partido.id)
     .maybeSingle();
   // Con modelo, el partido se juega con boletos y cuotas
-  const lista = ((porra?.boletos ?? []) as BoletoApostado[]).map((b) => ({ ...b, cuota: Number(b.cuota) }));
+  const lista = ((porra?.boletos ?? []) as (BoletoApostado & { creado_en: string })[])
+    .sort((a, b) => a.creado_en.localeCompare(b.creado_en))
+    .map((b) => ({ ...b, cuota: Number(b.cuota) }));
   const boletos: MisBoletos | undefined = lista.length ? { boletos: lista, comodin: porra!.comodin } : undefined;
   const mia = porra && porra.goles_local !== null ? (porra as unknown as MiPorra) : undefined;
   return { partido, modelo, mia, boletos };
@@ -46,13 +48,6 @@ async function cargarPorra(usuarioId: string) {
 
 const VERDE = "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300";
 const AZUL = "bg-sky-500/15 text-sky-700 dark:text-sky-300";
-const REGLAS_BOLETO: [string, string][] = [
-  [`🎟️ ${PUNTOS_POR_PARTIDO} puntos por partido para repartir en boletos`, VERDE],
-  ["✓ Boleto ganado · puntos apostados × cuota", AZUL],
-  ["✕ Boleto perdido · no suma", AZUL],
-  [`🪙 Boleto de cuota ${CUOTA_PREMIO} o más · +${BILARDINES_PREMIO} Bilardines`, "bg-amber-500/15 text-amber-700 dark:text-amber-300"],
-  ["🃏 Comodín · ×2", "bg-amber-500/15 text-amber-700 dark:text-amber-300"],
-];
 const REGLAS: [string, string][] = [
   [`🎯 Resultado exacto · +${PUNTOS.exacto}`, VERDE],
   [`📏 Diferencia de goles · +${PUNTOS.diferencia}`, VERDE],
@@ -135,16 +130,34 @@ export default function PorraPage() {
   const partido = datos?.partido ?? null;
   const abierta = partido !== null && ahora !== null && new Date(partido.fecha).getTime() > ahora;
   const modelo = datos?.modelo ?? null;
-  const reglas = modelo ? REGLAS_BOLETO : REGLAS;
+  const reglas = REGLAS;
+
+  // Partido con cuotas: pantalla de apuestas (cabecera + Apostar · Mis boletos · Liga)
+  if (usuarioId && partido && modelo && ahora !== null) {
+    return (
+      <main data-tutorial="porra" className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pt-6">
+        <h1 className="px-1 text-3xl font-black tracking-tight">La porra</h1>
+        <BoletoPorra
+          key={partido.id}
+          partido={partido}
+          modelo={modelo}
+          mio={datos?.boletos}
+          usuarioId={usuarioId}
+          ahora={ahora}
+          abierta={abierta}
+          liga={<MiLiga usuarioId={usuarioId} version={version} />}
+          onGuardado={() => setVersion((v) => v + 1)}
+        />
+      </main>
+    );
+  }
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 pt-6">
       <div className="px-1">
         <h1 className="text-3xl font-black tracking-tight">La porra</h1>
         <p className="mt-1 text-sm text-texto-3">
-          {modelo
-            ? `Reparte tus ${PUNTOS_POR_PARTIDO} puntos en los boletos que quieras antes de que empiece: cuanto más difícil, más paga.`
-            : "Pronostica el resultado, el goleador y las preguntas antes de que empiece el partido."}
+          Pronostica el resultado, el goleador y las preguntas antes de que empiece el partido.
         </p>
         <div className="mt-3 flex flex-wrap gap-2 text-xs font-semibold">
           {reglas.map(([texto, color]) => (
@@ -168,7 +181,7 @@ export default function PorraPage() {
           <MiLiga usuarioId={usuarioId} version={version} />
 
           <Seccion
-            titulo={modelo ? (datos?.boletos ? "Tus boletos" : "Haz tus boletos") : datos?.mia ? "Tu porra" : "Haz tu porra"}
+            titulo={datos?.mia ? "Tu porra" : "Haz tu porra"}
           >
             <div data-tutorial="porra" className="flex flex-col gap-4">
               {error && <p className="text-acento">No se pudo cargar el partido.</p>}
@@ -179,16 +192,6 @@ export default function PorraPage() {
                 <p className="tarjeta p-6 text-center text-texto-3">
                   No hay partidos próximos con porra.
                 </p>
-              )}
-              {partido && abierta && modelo && (
-                <BoletoPorra
-                  key={partido.id}
-                  partido={partido}
-                  modelo={modelo}
-                  mio={datos?.boletos}
-                  usuarioId={usuarioId}
-                  onGuardado={() => setVersion((v) => v + 1)}
-                />
               )}
               {partido && abierta && !modelo && (
                 <TarjetaPorra
@@ -204,9 +207,7 @@ export default function PorraPage() {
                 <PorraEnJuego partido={partido} mia={datos?.mia} boletos={datos?.boletos} />
               )}
               <p className="px-2 text-center text-xs text-texto-4">
-                {modelo
-                  ? "Solo se juega la porra del siguiente partido. Puedes apostar hasta que empiece; lo apostado ya no se retira."
-                  : "Solo se juega la porra del siguiente partido. Puedes cambiarla hasta que empiece."}
+                Solo se juega la porra del siguiente partido. Puedes cambiarla hasta que empiece.
               </p>
             </div>
           </Seccion>
