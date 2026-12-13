@@ -9,6 +9,7 @@ import { nombreCorto } from "@/lib/equipos";
 import {
   BILARDINES_PREMIO,
   CUOTA_PREMIO,
+  esDeJugador,
   ganancia,
   textoCuota,
   textoSeleccion,
@@ -69,7 +70,7 @@ export function Ticket({
         {b.selecciones.map((s, i) => {
           const ok = b.aciertos?.[i];
           return (
-            <li key={s.mercado} className="flex items-start gap-2 text-sm">
+            <li key={i} className="flex items-start gap-2 text-sm">
               <span
                 aria-hidden
                 className={`mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full text-[10px] font-black ${
@@ -148,7 +149,7 @@ export function BoletosAnteriores({ usuarioId, partidoActual }: { usuarioId: str
       const filas = (data ?? []) as unknown as Fila[];
       const ids = [
         ...new Set(
-          filas.flatMap((f) => f.boletos.flatMap((b) => b.selecciones.filter((s) => s.mercado === "goleador").map((s) => s.opcion))),
+          filas.flatMap((f) => f.boletos.flatMap((b) => b.selecciones.filter((s) => esDeJugador(s.mercado)).map((s) => s.opcion))),
         ),
       ];
       const { data: js } = ids.length ? await supabase.from("jugadores").select("id, nombre").in("id", ids) : { data: [] };

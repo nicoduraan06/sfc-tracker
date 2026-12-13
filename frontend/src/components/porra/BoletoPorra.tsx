@@ -24,9 +24,12 @@ import {
   MAX_BOLETOS,
   MAX_SELECCIONES,
   PUNTOS_POR_PARTIDO,
+  claveSeleccion,
   cuota,
+  esDeJugador,
   ganancia,
   mercados,
+  probabilidad,
   textoCuota,
   textoSeleccion,
   type Mercado,
@@ -42,9 +45,11 @@ export type MisBoletos = { boletos: BoletoConResultado[]; comodin: boolean };
 const GRUPOS: [string, string][] = [
   ["Principales", "⭐"],
   ["Goles", "⚽"],
-  ["Goleadores", "👟"],
+  ["Jugadores", "👟"],
+  ["Córners", "🚩"],
+  ["Tiros", "🎯"],
+  ["Tarjetas", "🟨"],
   ["Minutos", "⏱"],
-  ["Más", "🟨"],
 ];
 const PESTANAS = ["Apostar", "Mis boletos", "Liga"] as const;
 type Pestana = (typeof PESTANAS)[number];
@@ -184,6 +189,8 @@ export default function BoletoPorra({
   const [confirmar, setConfirmar] = useState(false);
   const [confirmarComodin, setConfirmarComodin] = useState(false);
   const [grupo, setGrupo] = useState("Principales");
+  // En Jugadores: qué apuesta se mira (marca, tira a puerta...)
+  const [tipoJugador, setTipoJugador] = useState("goleador");
   const [jugadores, setJugadores] = useState<{ id: string; nombre: string }[]>([]);
   const [gastado, setGastado] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
@@ -209,10 +216,13 @@ export default function BoletoPorra({
   }, [modelo, partido.id, usuarioId]);
 
   const lista: Mercado[] = useMemo(() => {
-    const ms = mercados(rival, jugadores);
-    // Goleadores de más a menos probable
-    const g = ms.find((m) => m.clave === "goleador");
-    if (g) g.opciones.sort((a, b) => (modelo.goleadores[b.valor] ?? 0) - (modelo.goleadores[a.valor] ?? 0));
+    const ms = mercados(rival, jugadores, modelo);
+    // Jugadores de más a menos probable en cada apuesta
+    for (const m of ms) {
+      if (!esDeJugador(m.clave)) continue;
+      const p = new Map(m.opciones.map((o) => [o.valor, probabilidad([{ mercado: m.clave, opcion: o.valor }], modelo)]));
+      m.opciones.sort((a, b) => p.get(b.valor)! - p.get(a.valor)!);
+    }
     return ms;
   }, [rival, jugadores, modelo]);
 
@@ -221,9 +231,10 @@ export default function BoletoPorra({
     const r = new Map<string, { sola: number | null; cabe: boolean }>();
     for (const m of lista) {
       if (m.grupo !== grupo || m.clave === "exacto") continue; // el exacto calcula su cuota él solo
-      const resto = boleto.filter((x) => x.mercado !== m.clave);
+      if (m.grupo === "Jugadores" && m.clave !== tipoJugador) continue;
       for (const o of m.opciones) {
         const sel = { mercado: m.clave, opcion: o.valor };
+        const resto = boleto.filter((x) => claveSeleccion(x) !== claveSeleccion(sel));
         r.set(`${m.clave}|${o.valor}`, {
           sola: cuota([sel], modelo),
           cabe: resto.length === 0 || cuota([...resto, sel], modelo) !== null,
@@ -231,7 +242,7 @@ export default function BoletoPorra({
       }
     }
     return r;
-  }, [lista, grupo, boleto, modelo]);
+  }, [lista, grupo, tipoJugador, boleto, modelo]);
 
   const total = boleto.length ? cuota(boleto, modelo) : null;
   const apostado = boletos.reduce((s, b) => s + b.apuesta, 0);
@@ -252,10 +263,11 @@ export default function BoletoPorra({
   function elegir(mercado: string, opcion: string) {
     setError(null);
     setConfirmar(false);
+    const clave = claveSeleccion({ mercado, opcion });
     setBoleto((b) => {
-      const ya = b.find((x) => x.mercado === mercado);
-      if (ya?.opcion === opcion) return b.filter((x) => x.mercado !== mercado);
-      const sin = b.filter((x) => x.mercado !== mercado);
+      const ya = b.find((x) => claveSeleccion(x) === clave);
+      if (ya?.opcion === opcion) return b.filter((x) => claveSeleccion(x) !== clave);
+      const sin = b.filter((x) => claveSeleccion(x) !== clave);
       if (sin.length >= MAX_SELECCIONES) return b;
       return [...sin, { mercado, opcion }];
     });
@@ -417,7 +429,7 @@ export default function BoletoPorra({
 
               {/* Grupos de mercados */}
               <div className="carrusel -mx-4 mt-3 gap-2 px-4">
-                {GRUPOS.map(([g, emoji]) => {
+                {GRUPOS.filter(([g]) => lista.some((m) => m.grupo === g)).map(([g, emoji]) => {
                   const n = boleto.filter((s) => lista.find((m) => m.clave === s.mercado)?.grupo === g).length;
                   return (
                     <button
@@ -441,9 +453,33 @@ export default function BoletoPorra({
                 })}
               </div>
 
+              {/* Jugadores: qué apuesta */}
+              {grupo === "Jugadores" && (
+                <div className="carrusel -mx-4 mt-3 gap-1.5 px-4">
+                  {lista
+                    .filter((m) => m.grupo === "Jugadores")
+                    .map((m) => {
+                      const n = boleto.filter((s) => s.mercado === m.clave).length;
+                      return (
+                        <button
+                          key={m.clave}
+                          type="button"
+                          onClick={() => setTipoJugador(m.clave)}
+                          className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition-colors ${
+                            tipoJugador === m.clave ? "bg-texto text-fondo" : "bg-superficie-2 text-texto-3"
+                          }`}
+                        >
+                          {m.corto}
+                          {n > 0 && <span className="ml-1 rounded-full bg-sevilla px-1.5 text-white">{n}</span>}
+                        </button>
+                      );
+                    })}
+                </div>
+              )}
+
               <div className="mt-4 flex flex-col gap-3">
                 {lista
-                  .filter((m) => m.grupo === grupo)
+                  .filter((m) => m.grupo === grupo && (m.grupo !== "Jugadores" || m.clave === tipoJugador))
                   .map((m) =>
                     m.clave === "exacto" ? (
                       <ResultadoExacto
@@ -468,11 +504,9 @@ export default function BoletoPorra({
                       <p className="text-sm font-bold">{m.titulo}</p>
                       <div
                         className={`mt-3 grid gap-2 ${
-                          m.clave === "exacto"
-                            ? "grid-cols-4"
-                            : m.clave === "goleador" || m.opciones.length !== 3
-                              ? "grid-cols-2"
-                              : "grid-cols-3"
+                          m.opciones.length % 3 === 0 && !m.opciones[0]?.valor.startsWith("mas_") && m.grupo !== "Jugadores"
+                            ? "grid-cols-3"
+                            : "grid-cols-2"
                         }`}
                       >
                         {m.opciones.map((o) => {
@@ -482,7 +516,6 @@ export default function BoletoPorra({
                               key={o.valor}
                               texto={o.texto}
                               c={p?.sola ?? null}
-                              compacto={m.clave === "exacto"}
                               elegida={boleto.some((s) => s.mercado === m.clave && s.opcion === o.valor)}
                               bloqueada={!abierta || !p?.cabe || p?.sola === null}
                               onClick={() => elegir(m.clave, o.valor)}
@@ -615,7 +648,7 @@ export default function BoletoPorra({
       >
         <ul className="flex flex-col gap-2">
           {boleto.map((s) => (
-            <li key={s.mercado} className="flex items-center gap-3 rounded-2xl bg-superficie-2 px-3.5 py-2.5">
+            <li key={claveSeleccion(s)} className="flex items-center gap-3 rounded-2xl bg-superficie-2 px-3.5 py-2.5">
               <span className="min-w-0 flex-1 text-sm font-semibold">{texto(s)}</span>
               <span className="text-sm font-black tabular-nums text-texto-3">
                 {textoCuota(cuota([s], modelo) ?? 0)}
