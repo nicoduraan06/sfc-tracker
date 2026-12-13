@@ -45,8 +45,6 @@ const GRUPOS = ["Principales", "Goles", "Goleadores", "Minutos", "Más"];
 
 const clave = (b: BoletoApostado) =>
   `${b.apuesta}|${b.selecciones.map((s) => `${s.mercado}=${s.opcion}`).sort().join(",")}`;
-const mismos = (a: BoletoApostado[], b: BoletoApostado[]) =>
-  a.map(clave).sort().join(";") === b.map(clave).sort().join(";");
 
 function Boton({
   texto,
@@ -92,11 +90,16 @@ export default function BoletoPorra({
   usuarioId: string;
   onGuardado: () => void;
 }) {
-  // Los boletos ya hechos y el que se está montando
+  // Los boletos ya apostados (fijos) y el que se está montando
   const [boletos, setBoletos] = useState<BoletoApostado[]>(mio?.boletos ?? []);
   const [boleto, setBoleto] = useState<Seleccion[]>([]);
   const [apuesta, setApuesta] = useState(PUNTOS_POR_PARTIDO);
-  const [comodin, setComodin] = useState(mio?.comodin ?? false);
+  // Comodín ya activado en el servidor (no se puede quitar) o elegido para la próxima apuesta
+  const [comodinFijo, setComodinFijo] = useState(mio?.comodin ?? false);
+  const [comodinNuevo, setComodinNuevo] = useState(false);
+  const comodin = comodinFijo || comodinNuevo;
+  // Paso de "¿seguro?" antes de apostar o activar el comodín
+  const [confirmar, setConfirmar] = useState<"boleto" | "comodin" | null>(null);
   const [grupo, setGrupo] = useState("Principales");
   const [jugadores, setJugadores] = useState<{ id: string; nombre: string }[]>([]);
   const [gastado, setGastado] = useState<string | null>(null);
@@ -153,7 +156,6 @@ export default function BoletoPorra({
   const quedan = PUNTOS_POR_PARTIDO - apostado;
   const enJuego = Math.min(apuesta, quedan);
   const maximo = boletos.reduce((s, b) => s + ganancia(b.apuesta, b.cuota), 0) * (comodin ? 2 : 1);
-  const cambiado = !mio || !mismos(mio.boletos, boletos) || mio.comodin !== comodin;
   const nombres = useMemo(() => new Map(jugadores.map((j) => [j.id, j.nombre])), [jugadores]);
 
   const texto = (s: Seleccion) => {
@@ -161,16 +163,9 @@ export default function BoletoPorra({
     return textoSeleccion(s, rival, nombres);
   };
 
-  function anadir() {
-    if (!total || enJuego < 1 || boletos.length >= MAX_BOLETOS) return;
-    setBoletos((b) => [...b, { selecciones: boleto, apuesta: enJuego, cuota: total }]);
-    setBoleto([]);
-    setApuesta(Math.max(1, quedan - enJuego));
-    setError(null);
-  }
-
   function elegir(mercado: string, opcion: string) {
     setError(null);
+    setConfirmar(null);
     setBoleto((b) => {
       const ya = b.find((x) => x.mercado === mercado);
       if (ya?.opcion === opcion) return b.filter((x) => x.mercado !== mercado);
@@ -180,39 +175,38 @@ export default function BoletoPorra({
     });
   }
 
-  async function llamar(metodo: "POST" | "DELETE") {
+  // Apuesta el boleto que se está montando (o solo activa el comodín). No hay vuelta atrás.
+  async function apostar(soloComodin: boolean) {
+    if (!soloComodin && (!total || enJuego < 1)) return;
     setGuardando(true);
     setError(null);
     const { data } = await supabase.auth.getSession();
-    const r = await fetch(metodo === "POST" ? "/api/boleto" : `/api/boleto?partido=${partido.id}`, {
-      method: metodo,
+    const r = await fetch("/api/boleto", {
+      method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token}` },
-      body:
-        metodo === "POST"
-          ? JSON.stringify({
-              partido: partido.id,
-              boletos: boletos.map((b) => ({ selecciones: b.selecciones, apuesta: b.apuesta })),
-              comodin,
-            })
-          : undefined,
+      body: JSON.stringify({
+        partido: partido.id,
+        boletos: soloComodin ? [] : [{ selecciones: boleto, apuesta: enJuego }],
+        comodin: soloComodin || comodin,
+      }),
     }).catch(() => null);
     setGuardando(false);
+    setConfirmar(null);
     if (!r?.ok) {
       const e = await r?.json().catch(() => null);
-      setError(e?.error ?? "No se pudo guardar el boleto.");
+      setError(e?.error ?? "No se pudo hacer la apuesta.");
       return;
     }
-    if (metodo === "DELETE") {
-      setBoletos([]);
+    const res = await r.json().catch(() => null);
+    // Las cuotas buenas son las del servidor
+    if (Array.isArray(res?.boletos)) setBoletos((b) => [...b, ...res.boletos]);
+    if (soloComodin || comodin) setComodinFijo(true);
+    setComodinNuevo(false);
+    if (!soloComodin) {
       setBoleto([]);
-      setApuesta(PUNTOS_POR_PARTIDO);
-      setComodin(false);
-    } else {
-      // Las cuotas buenas son las del servidor
-      const r2 = await r.json().catch(() => null);
-      if (Array.isArray(r2?.boletos)) setBoletos(r2.boletos);
+      setApuesta(Math.max(1, quedan - enJuego));
     }
-    setHecho(metodo === "POST" ? "¡Boletos guardados! ✓" : "Boletos quitados");
+    setHecho(soloComodin ? "¡Comodín activado! 🃏" : "¡Apuesta hecha! ✓");
     setTimeout(() => setHecho(null), 2200);
     onGuardado();
     revisarLogros();
@@ -224,12 +218,12 @@ export default function BoletoPorra({
         <span className="rounded-full bg-sevilla/10 px-3 py-1 text-xs font-bold text-acento">
           {nombreCompeticion(partido.competicion)}
         </span>
-        {mio && (
+        {boletos.length > 0 && (
           <span className="flex items-center gap-1 text-xs font-bold text-exito">
             <span className="flex size-4 items-center justify-center rounded-full bg-emerald-500 text-[10px] text-white">
               ✓
             </span>
-            {mio.boletos.length} {mio.boletos.length === 1 ? "boleto" : "boletos"}
+            {boletos.length} {boletos.length === 1 ? "boleto" : "boletos"}
           </span>
         )}
       </div>
@@ -323,7 +317,7 @@ export default function BoletoPorra({
           <p className="mt-2 text-sm text-texto-3">
             {quedan > 0
               ? "Toca una cuota para empezar un boleto. Puedes elegir una sola o combinar varias."
-              : "Ya has repartido tus 10 puntos. Quita un boleto si quieres cambiar algo."}
+              : "Ya has apostado tus 10 puntos en este partido. ¡Suerte!"}
           </p>
         ) : (
           <>
@@ -386,16 +380,43 @@ export default function BoletoPorra({
                 </button>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={anadir}
-              disabled={!total || quedan < 1 || boletos.length >= MAX_BOLETOS}
-              className="mt-3 w-full rounded-full bg-texto py-3 text-sm font-bold text-fondo transition-transform active:scale-[0.97] disabled:opacity-30"
-            >
-              {quedan < 1
-                ? "No te quedan puntos"
-                : `Añadir boleto · si sale, +${total ? ganancia(enJuego, total) : 0} pts`}
-            </button>
+            {confirmar === "boleto" ? (
+              <div className="mt-3 rounded-2xl bg-amber-500/10 p-3 text-center">
+                <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">
+                  Vas a apostar {enJuego} {enJuego === 1 ? "punto" : "puntos"} a {total ? textoCuota(total) : "—"}.
+                  Una vez hecha, la apuesta no se puede retirar ni cambiar.
+                </p>
+                <div className="mt-2 flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmar(null)}
+                    disabled={guardando}
+                    className="flex-1 rounded-full bg-superficie py-2.5 text-sm font-bold"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => apostar(false)}
+                    disabled={guardando}
+                    className="flex-1 rounded-full bg-gradient-to-b from-[#ef1b2a] to-sevilla py-2.5 text-sm font-bold text-white"
+                  >
+                    {guardando ? "Apostando…" : "Apostar"}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmar("boleto")}
+                disabled={!total || quedan < 1 || boletos.length >= MAX_BOLETOS}
+                className="mt-3 w-full rounded-full bg-gradient-to-b from-[#ef1b2a] to-sevilla py-3 text-sm font-bold text-white shadow-lg shadow-sevilla/30 transition-transform active:scale-[0.97] disabled:opacity-30 disabled:shadow-none"
+              >
+                {quedan < 1
+                  ? "No te quedan puntos"
+                  : `Apostar ${enJuego} · si sale, +${total ? ganancia(enJuego, total) : 0} pts`}
+              </button>
+            )}
           </>
         )}
       </div>
@@ -410,8 +431,8 @@ export default function BoletoPorra({
         </div>
         {boletos.length === 0 ? (
           <p className="mt-2 text-sm text-texto-3">
-            Aún no has hecho ninguno. Puedes meterlo todo a uno o repartir: una difícil y otra fácil para
-            asegurar.
+            Aún no has apostado. Puedes meterlo todo a uno o repartir: una difícil y otra fácil para
+            asegurar. Ojo: lo apostado ya no se puede retirar.
           </p>
         ) : (
           <ul className="mt-2 flex flex-col gap-2">
@@ -440,14 +461,9 @@ export default function BoletoPorra({
                       )}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setBoletos((l) => l.filter((_, k) => k !== i))}
-                    aria-label="Quitar este boleto"
-                    className="flex size-7 shrink-0 items-center justify-center rounded-full text-texto-4 active:bg-superficie-2"
-                  >
-                    ✕
-                  </button>
+                  <span aria-label="Apostado" className="shrink-0 text-sm text-texto-4">
+                    🔒
+                  </span>
                 </motion.li>
               ))}
             </AnimatePresence>
@@ -455,7 +471,47 @@ export default function BoletoPorra({
         )}
 
         <div className="mt-3">
-          <Comodin activo={comodin} gastadoContra={comodin ? null : gastado} onCambio={setComodin} />
+          <Comodin
+            activo={comodin}
+            gastadoContra={comodin ? null : gastado}
+            onCambio={(v) => {
+              if (comodinFijo) return; // ya activado: no se quita
+              if (!v) return setComodinNuevo(false);
+              // Sin boletos aún, se activa con la primera apuesta; con boletos, se confirma ahora
+              if (boletos.length === 0) setComodinNuevo(true);
+              else setConfirmar("comodin");
+            }}
+          />
+          {comodinFijo && <p className="mt-1 text-center text-[11px] text-texto-4">Comodín activado en este partido 🔒</p>}
+          {comodinNuevo && boletos.length === 0 && (
+            <p className="mt-1 text-center text-[11px] text-texto-4">Se activará con tu primera apuesta.</p>
+          )}
+          {confirmar === "comodin" && (
+            <div className="mt-2 rounded-2xl bg-amber-500/10 p-3 text-center">
+              <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">
+                El comodín duplica lo que ganes en este partido y solo tienes uno por ronda. Una vez activado, no
+                se puede quitar.
+              </p>
+              <div className="mt-2 flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setConfirmar(null)}
+                  disabled={guardando}
+                  className="flex-1 rounded-full bg-superficie py-2.5 text-sm font-bold"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => apostar(true)}
+                  disabled={guardando}
+                  className="flex-1 rounded-full bg-amber-500 py-2.5 text-sm font-bold text-white"
+                >
+                  Activar comodín
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="mt-3 flex items-end justify-between">
@@ -464,50 +520,24 @@ export default function BoletoPorra({
         </div>
         {quedan > 0 && boletos.length > 0 && (
           <p className="mt-1 text-right text-[11px] text-texto-4">
-            Te quedan {quedan} sin apostar: lo que no apuestes no suma.
+            Te quedan {quedan} sin apostar: puedes apostarlos hasta que empiece el partido. Lo que no apuestes no
+            suma.
           </p>
         )}
 
         {error && <p className="mt-3 text-center text-sm text-acento">{error}</p>}
-
-        <button
-          type="button"
-          onClick={() => llamar("POST")}
-          disabled={guardando || !cambiado || boletos.length === 0}
-          className={`mt-3 w-full rounded-full py-3.5 text-sm font-bold transition-all active:scale-[0.97] ${
-            hecho
-              ? "bg-emerald-500 text-white"
-              : cambiado && boletos.length > 0
-                ? "bg-gradient-to-b from-[#ef1b2a] to-sevilla text-white shadow-lg shadow-sevilla/30"
-                : "bg-superficie text-texto-3"
-          }`}
-        >
-          {hecho ??
-            (guardando
-              ? "Guardando…"
-              : mio
-                ? cambiado
-                  ? "Guardar cambios"
-                  : "Guardado · puedes cambiarlo hasta el inicio"
-                : boletos.length > 1
-                  ? `Guardar mis ${boletos.length} boletos`
-                  : "Guardar boleto")}
-        </button>
-        {boleto.length > 0 && cambiado && (
-          <p className="mt-2 text-center text-[11px] text-texto-4">
-            El boleto que estás montando no se guarda hasta que lo añadas.
-          </p>
-        )}
-        {mio && (
-          <button
-            type="button"
-            onClick={() => llamar("DELETE")}
-            disabled={guardando}
-            className="mt-2 w-full text-xs font-medium text-texto-4"
-          >
-            Quitar todos mis boletos
-          </button>
-        )}
+        <AnimatePresence>
+          {hecho && (
+            <motion.p
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              className="mt-3 rounded-full bg-emerald-500 py-2.5 text-center text-sm font-bold text-white"
+            >
+              {hecho}
+            </motion.p>
+          )}
+        </AnimatePresence>
       </div>
     </section>
   );

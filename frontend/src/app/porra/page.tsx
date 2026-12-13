@@ -204,8 +204,9 @@ export default function PorraPage() {
                 <PorraEnJuego partido={partido} mia={datos?.mia} boletos={datos?.boletos} />
               )}
               <p className="px-2 text-center text-xs text-texto-4">
-                Solo se juega la porra del siguiente partido. Puedes cambiarla
-                hasta que empiece.
+                {modelo
+                  ? "Solo se juega la porra del siguiente partido. Puedes apostar hasta que empiece; lo apostado ya no se retira."
+                  : "Solo se juega la porra del siguiente partido. Puedes cambiarla hasta que empiece."}
               </p>
             </div>
           </Seccion>
