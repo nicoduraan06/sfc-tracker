@@ -149,6 +149,160 @@ def opciones_goleadores(jugadores: list[dict], stats: dict[str, dict], partidos_
     return {k: round(v, 4) for k, v in partes.items()}
 
 
+# --- Estadísticas de cada equipo (córners, tiros...) --------------------------
+
+ESPN_RESUMEN = "https://site.api.espn.com/apis/site/v2/sports/soccer/all/summary"
+ESPN_EQUIPO = "https://site.api.espn.com/apis/site/v2/sports/soccer/all/teams/{}/schedule"
+# Media de LaLiga por equipo y partido
+LIGA = {"corners": 4.8, "tiros": 12.0, "puerta": 4.2, "faltas": 12.5, "fueras": 1.9, "amarillas": 2.4}
+ESPN_STATS = {"corners": "wonCorners", "tiros": "totalShots", "puerta": "shotsOnTarget",
+              "faltas": "foulsCommitted", "fueras": "offsides", "amarillas": "yellowCards"}
+# El de casa saca más córners y tira más; el de fuera ve más tarjetas
+EN_CASA = {"corners": 1.08, "tiros": 1.07, "puerta": 1.07, "faltas": 0.97, "fueras": 1.0, "amarillas": 0.9}
+PARTIDOS_STATS = 10  # últimos partidos oficiales que se miran de cada equipo
+PRUDENCIA_STATS = 4  # partidos "de media" que se mezclan con los suyos
+PESO_STATS = 0.8
+# Equipos sin datos de ESPN (categorías bajas, en la Copa): hacen menos y reciben más
+SIN_DATOS = {"a_favor": 0.7, "en_contra": 1.35}
+
+
+def _resumenes(equipo_id: str, cuantos: int = PARTIDOS_STATS) -> list[dict]:
+    """Los resúmenes de ESPN de los últimos partidos oficiales del equipo."""
+    try:
+        eventos = httpx.get(ESPN_EQUIPO.format(equipo_id), timeout=20).json().get("events", [])
+    except Exception:  # noqa: BLE001
+        return []
+    jugados = [
+        e for e in eventos
+        if e["competitions"][0]["status"]["type"].get("completed")
+        and "friendly" not in (e.get("league", {}).get("name", "") + e.get("league", {}).get("abbreviation", "")).lower()
+    ]
+    jugados.sort(key=lambda e: e["date"], reverse=True)
+    resumenes = []
+    for e in jugados[:cuantos]:
+        try:
+            resumenes.append(httpx.get(ESPN_RESUMEN, params={"event": e["id"]}, timeout=20).json())
+        except Exception:  # noqa: BLE001
+            continue
+    return resumenes
+
+
+def medias_equipo(equipo_id: str, resumenes: list[dict]) -> dict[str, tuple[float, float]] | None:
+    """Por cada estadística: (a favor, en contra) por partido, mezclado con la media."""
+    suma = {k: [0.0, 0.0] for k in LIGA}
+    n = 0
+    for d in resumenes:
+        equipos = d.get("boxscore", {}).get("teams", [])
+        if len(equipos) != 2:
+            continue
+        try:
+            st = {
+                str(eq["team"]["id"]): {s["name"]: float(s["displayValue"]) for s in eq.get("statistics", [])}
+                for eq in equipos
+            }
+            suyo = st[str(equipo_id)]
+            otro = next(v for k, v in st.items() if k != str(equipo_id))
+            fila = {k: (suyo[v], otro[v]) for k, v in ESPN_STATS.items()}
+        except (KeyError, StopIteration, ValueError, TypeError):
+            continue
+        for k, (a, b) in fila.items():
+            suma[k][0] += a
+            suma[k][1] += b
+        n += 1
+    if n == 0:
+        return None
+    p = PRUDENCIA_STATS
+    return {k: ((a + p * LIGA[k]) / (n + p), (b + p * LIGA[k]) / (n + p)) for k, (a, b) in suma.items()}
+
+
+def stats_esperadas(
+    sevilla: dict | None, rival: dict | None, sevilla_local: bool, neutral: bool
+) -> dict[str, list[float]]:
+    """[Sevilla, rival] esperado de cada estadística en el partido."""
+    # Al de categoría baja se le supone que ataca menos; faltas, fueras y tarjetas, las normales
+    sin = {
+        k: (LIGA[k] * SIN_DATOS["a_favor"], LIGA[k] * SIN_DATOS["en_contra"])
+        if k in ("corners", "tiros", "puerta")
+        else (LIGA[k], LIGA[k])
+        for k in LIGA
+    }
+    sev = sevilla or {k: (LIGA[k], LIGA[k]) for k in LIGA}
+    riv = rival or sin
+    salida = {}
+    for k, base in LIGA.items():
+        # Las faltas y las tarjetas no dependen tanto de quién sea mejor
+        peso = PESO_STATS if k not in ("faltas", "amarillas") else 0.5
+        s = base * ((sev[k][0] / base) * (riv[k][1] / base)) ** peso
+        r = base * ((riv[k][0] / base) * (sev[k][1] / base)) ** peso
+        if not neutral:
+            casa, fuera = EN_CASA[k], 2 - EN_CASA[k]
+            s, r = (s * casa, r * fuera) if sevilla_local else (s * fuera, r * casa)
+        salida[k] = [round(s, 2), round(r, 2)]
+    return salida
+
+
+def props_jugadores(
+    jugadores: list[dict], stats: dict[str, dict], partidos_jugados: int,
+    resumenes_sevilla: list[dict], esperado: dict[str, list[float]],
+) -> dict[str, dict]:
+    """Por jugador: tiros a puerta esperados, parte de las asistencias del Sevilla
+    y probabilidad de ver tarjeta en este partido."""
+    import hechos_partido
+
+    # Lo que ha hecho cada uno en los partidos de ESPN (minutos estimados: titular 82, suplente 22)
+    acum: dict[str, dict] = {}
+    for d in resumenes_sevilla:
+        for ro in d.get("rosters", []):
+            if str(ro.get("team", {}).get("id")) != ESPN_SEVILLA_ID:
+                continue
+            for p in ro.get("roster", []):
+                st = {s["name"]: s.get("value") or 0 for s in p.get("stats", [])}
+                if not (p.get("starter") or st.get("subIns")):
+                    continue
+                jid = hechos_partido._jugador(p.get("athlete", {}).get("displayName", ""), p.get("jersey"), jugadores)
+                if not jid:
+                    continue
+                a = acum.setdefault(jid, {"min": 0.0, "puerta": 0.0, "asist": 0.0, "amarillas": 0.0})
+                a["min"] += 82 if p.get("starter") else 22
+                a["puerta"] += st.get("shotsOnTarget", 0)
+                a["asist"] += st.get("goalAssists", 0)
+                a["amarillas"] += st.get("yellowCards", 0)
+
+    PREVIA = {  # por cada 90 minutos, según el puesto
+        "Offence": {"puerta": 0.9, "asist": 0.12, "amarillas": 0.10},
+        "Midfield": {"puerta": 0.35, "asist": 0.13, "amarillas": 0.18},
+        "Defence": {"puerta": 0.15, "asist": 0.06, "amarillas": 0.18},
+    }
+    PRUDENCIA = 8
+    partidos_jugados = max(partidos_jugados, 1)
+    goles_equipo = sum((s.get("goles") or 0) for s in stats.values())
+    por_partido = max(goles_equipo / partidos_jugados, 1.0)
+    # Cuánto más (o menos) se espera que tire el Sevilla hoy que de normal
+    puerta_hoy = esperado["puerta"][0] / LIGA["puerta"]
+    tarjetas_hoy = esperado["amarillas"][0] / LIGA["amarillas"]
+
+    salida = {}
+    for j in jugadores:
+        if j.get("posicion") == "Goalkeeper" or j.get("baja"):
+            continue
+        previa = PREVIA.get(j.get("posicion") or "", PREVIA["Defence"])
+        a = acum.get(j["id"], {"min": 0.0, "puerta": 0.0, "asist": 0.0, "amarillas": 0.0})
+        minutos = (stats.get(j["id"]) or {}).get("minutos") or 0
+        juega = min(0.95, max(0.25, 1.1 * minutos / (partidos_jugados * 90)))
+        por_90 = {k: (a[k] + PRUDENCIA * previa[k]) / (a["min"] / 90 + PRUDENCIA) for k in previa}
+        salida[j["id"]] = {
+            "puerta": round(por_90["puerta"] * juega * puerta_hoy, 3),
+            "asist": por_90["asist"] * juega / por_partido,
+            "tarjeta": round(1 - math.exp(-por_90["amarillas"] * juega * tarjetas_hoy), 3),
+        }
+    # No todos los goles tienen asistencia (unos 7 de cada 10)
+    total = sum(x["asist"] for x in salida.values())
+    escala = min(1.0, 0.7 / total) if total else 1.0
+    for x in salida.values():
+        x["asist"] = round(x["asist"] * escala, 4)
+    return salida
+
+
 # --- Modelo de cada partido --------------------------------------------------
 
 # Las apuestas con cuotas empiezan en el Cartagena - Sevilla de Copa (15/12/2026).
@@ -186,6 +340,14 @@ def modelo_partido(
         )
         neutral = bool(comp.get("neutralSite"))
     ls, lr = goles_esperados(partido["es_local"], rival_id, tabla, neutral)
+    resumenes_sevilla = _resumenes(ESPN_SEVILLA_ID)
+    resumenes_rival = _resumenes(rival_id) if rival_id else []
+    esperado = stats_esperadas(
+        medias_equipo(ESPN_SEVILLA_ID, resumenes_sevilla),
+        medias_equipo(rival_id, resumenes_rival) if rival_id else None,
+        partido["es_local"],
+        neutral,
+    )
     return {
         "sevilla": round(ls, 3),
         "rival": round(lr, 3),
@@ -193,14 +355,17 @@ def modelo_partido(
         "final_segunda": FINAL_DE_SEGUNDA,
         "penalti": P_PENALTI,
         "roja": P_ROJA,
-        "amarillas": AMARILLAS_MEDIA,
+        "amarillas": round(sum(esperado["amarillas"]), 2),
         "goleadores": opciones_goleadores(jugadores, stats, partidos_jugados),
         "rival_espn": rival_id,
+        "stats": esperado,
+        "jugadores": props_jugadores(jugadores, stats, partidos_jugados, resumenes_sevilla, esperado),
     }
 
 
-def sync_cuotas() -> dict:
-    """Guarda el modelo del partido de la porra abierta, una sola vez."""
+def sync_cuotas(rehacer: bool = False) -> dict:
+    """Guarda el modelo del partido de la porra abierta, una sola vez (con
+    rehacer, lo vuelve a calcular aunque ya lo tuviera)."""
     from main import get_temporada_id, supabase
 
     abierta = supabase.rpc("partido_porra_abierta").execute().data
@@ -214,11 +379,11 @@ def sync_cuotas() -> dict:
         .execute()
         .data
     )
-    if p["modelo"] or p["fecha"] < APUESTAS_DESDE:
+    if (p["modelo"] and not rehacer) or p["fecha"] < APUESTAS_DESDE:
         return {"modelo": "ya estaba" if p["modelo"] else "porra de antes"}
 
     jugadores = (
-        supabase.table("jugadores").select("id, nombre, posicion").eq("activo", True).execute().data
+        supabase.table("jugadores").select("id, nombre, posicion, dorsal").eq("activo", True).execute().data
     )
     bajas = {
         b["jugador_id"]
