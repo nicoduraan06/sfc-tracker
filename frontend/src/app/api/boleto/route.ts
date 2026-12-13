@@ -1,10 +1,11 @@
-// Guardar (POST) o quitar (DELETE) los boletos de un usuario en el partido de la porra.
+// Apostar boletos en el partido de la porra. Un boleto apostado ya no se puede
+// retirar ni cambiar: solo se pueden añadir más con los puntos que queden.
 //
 // Cada usuario tiene 10 puntos por partido para repartir entre sus boletos. Las
 // cuotas las calcula el servidor con el modelo del partido, nunca la app: así
 // nadie puede guardarse una cuota inventada. Que la porra siga abierta, el
 // total apostado y el comodín (uno por ronda) los vuelve a comprobar la base de
-// datos (028_boletos_con_apuesta.sql).
+// datos (030_boletos_sin_retirar.sql).
 
 import { createClient } from "@supabase/supabase-js";
 import { MAX_BOLETOS, PUNTOS_POR_PARTIDO, boletoValido, cuota, type Modelo } from "@/lib/cuotas";
@@ -18,6 +19,7 @@ const ERRORES: Record<string, string> = {
   comodin_usado: "Ya has usado el comodín en esta ronda.",
   sin_cuotas: "Este partido todavía no tiene cuotas.",
   demasiados_puntos: `Solo tienes ${PUNTOS_POR_PARTIDO} puntos para apostar en este partido.`,
+  ya_tienes_porra: "Ya tienes una porra de marcador en este partido.",
 };
 
 function db() {
@@ -43,7 +45,8 @@ export async function POST(req: Request) {
   const partido = cuerpo?.partido;
   const lista = cuerpo?.boletos;
   if (typeof partido !== "string" || !UUID.test(partido)) return mal("Falta el partido");
-  if (!Array.isArray(lista) || lista.length === 0 || lista.length > MAX_BOLETOS) {
+  // Vacío vale si solo se activa el comodín
+  if (!Array.isArray(lista) || lista.length > MAX_BOLETOS) {
     return mal("Los boletos no son válidos");
   }
   const sb = db();
@@ -69,23 +72,12 @@ export async function POST(req: Request) {
     return mal(ERRORES.demasiados_puntos);
   }
 
-  const { error } = await sb.rpc("guardar_boletos", {
+  const { data: quedan, error } = await sb.rpc("apostar_boletos", {
     p_usuario: yo,
     p_partido: partido,
     p_boletos: boletos,
     p_comodin: cuerpo.comodin === true,
   });
   if (error) return mal(mensaje(error.message), 409);
-  return Response.json({ boletos });
-}
-
-export async function DELETE(req: Request) {
-  const partido = new URL(req.url).searchParams.get("partido") ?? "";
-  if (!UUID.test(partido)) return mal("Falta el partido");
-  const sb = db();
-  const yo = await usuario(sb, req);
-  if (!yo) return mal("Tienes que iniciar sesión", 401);
-  const { error } = await sb.rpc("borrar_boletos", { p_usuario: yo, p_partido: partido });
-  if (error) return mal(mensaje(error.message), 409);
-  return Response.json({ ok: true });
+  return Response.json({ boletos, quedan });
 }
