@@ -9,6 +9,7 @@ import Moneda3D from "@/components/ui/Moneda3D";
 import PresentacionBilardin from "@/components/PresentacionBilardin";
 import { getMovimientos, getSaldo, premioRonda, type Movimiento } from "@/lib/bilardines";
 import { useUsuario } from "@/lib/useUsuario";
+import { BILARDINES_PREMIO, CUOTA_PREMIO, hayCuotas } from "@/lib/cuotas";
 
 const formatoFecha = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short" });
 
@@ -22,7 +23,7 @@ const TAMANOS: [number, number][] = [
   [15, 15],
 ];
 
-const ICONO_TIPO: Record<string, string> = { ronda: "🏆", exacta: "🎯", tirada: "🎰", repetida: "♻️", pagina: "📖" };
+const ICONO_TIPO: Record<string, string> = { ronda: "🏆", exacta: "🎯", cuota: "🎟️", tirada: "🎰", repetida: "♻️", pagina: "📖" };
 
 function rango(posicion: number, [a, b]: [number, number]) {
   const x = premioRonda(posicion, a);
@@ -113,9 +114,20 @@ export default function MonederoPage() {
               </span>
             </li>
             <li className="flex gap-3">
-              <span className="text-2xl">🎯</span>
+              <span className="text-2xl">{hayCuotas() ? "🎟️" : "🎯"}</span>
               <span>
-                <b>+10 por porra exacta.</b> Una vez por partido, estés en las ligas que estés.
+                {hayCuotas() ? (
+                  <>
+                    <b>
+                      +{BILARDINES_PREMIO} por ganar un boleto de cuota {CUOTA_PREMIO} o más.
+                    </b>{" "}
+                    Una vez por partido, estés en las ligas que estés.
+                  </>
+                ) : (
+                  <>
+                    <b>+10 por porra exacta.</b> Una vez por partido, estés en las ligas que estés.
+                  </>
+                )}
               </span>
             </li>
           </ul>

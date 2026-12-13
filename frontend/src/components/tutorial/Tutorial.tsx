@@ -8,6 +8,7 @@ import Moneda from "@/components/ui/Moneda";
 import { avisarCambioSaldo } from "@/lib/bilardines";
 import { cobrarRegaloBienvenida, marcarTutorial } from "@/lib/pretemporada";
 import { apuntarTutorialEnCurso, EVENTO_TUTORIAL } from "@/lib/tutorial";
+import { hayCuotas } from "@/lib/cuotas";
 
 // El tutorial: va por las páginas de verdad, oscurece la pantalla salvo lo que
 // explica (marcado con data-tutorial="..."), lo rodea con tiza, le pone una
@@ -44,8 +45,8 @@ const PASOS: Paso[] = [
     titulo: "La porra",
     // Desde la ronda 2 (Villarreal, 3/1/2027) la porra es un boleto con cuotas
     texto:
-      Date.now() >= Date.parse("2026-12-20T00:00:00+01:00")
-        ? "Cada partido tienes 10 puntos para apostar antes de que empiece: todo a un boleto o repartido entre varios, sueltos o combinados. Cada boleto que sale suma lo apostado × la cuota; los que fallan, nada. Usa tu comodín para duplicar."
+      hayCuotas()
+        ? "Cada partido tienes 10 puntos para apostar antes de que empiece: todo a un boleto o repartido entre varios, sueltos o combinados. Cada boleto que sale suma lo apostado × la cuota; los que fallan, nada. Si ganas uno de cuota 10 o más, +10 Bilardines. Usa tu comodín para duplicar."
         : "Pronostica el resultado antes de que empiece: exacto 3 puntos (y +10 Bilardines), la diferencia de goles 2 y quién gana 1. Suma más con el goleador y las preguntas, y usa tu comodín para duplicar.",
   },
   {
@@ -69,7 +70,9 @@ const PASOS: Paso[] = [
     moneda: true,
     titulo: "Tus Bilardines",
     texto:
-      "Aquí ves los que tienes. Se ganan en las ligas, con porras exactas, completando páginas del álbum y con misiones.",
+      hayCuotas()
+        ? "Aquí ves los que tienes. Se ganan en las ligas, ganando boletos de cuota alta, completando páginas del álbum y con misiones."
+        : "Aquí ves los que tienes. Se ganan en las ligas, con porras exactas, completando páginas del álbum y con misiones.",
   },
   {
     ruta: "/cartas",

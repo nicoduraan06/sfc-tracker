@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import Moneda3D from "@/components/ui/Moneda3D";
+import { BILARDINES_PREMIO, CUOTA_PREMIO, hayCuotas } from "@/lib/cuotas";
 
 // Pantalla completa que presenta el Bilardín: sale la primera vez que el
 // usuario tiene Bilardines (y cuando la abre desde el monedero).
@@ -24,7 +25,10 @@ const PASOS = [
       <ul className="flex flex-col gap-3 text-left">
         <li>
           🏆 <b>Se gana en la porra.</b> Cada 5 partidos se cierra la ronda y el podio de cada liga cobra
-          (más cuantos más jugadores). Y cada porra exacta suma +10.
+          (más cuantos más jugadores).{" "}
+          {hayCuotas()
+            ? `Y ganar un boleto de cuota ${CUOTA_PREMIO} o más suma +${BILARDINES_PREMIO}.`
+            : "Y cada porra exacta suma +10."}
         </li>
         <li>
           🎰 <b>Se gasta en el gachapón.</b> Cada tirada cuesta 50 y te da una carta de un jugador del
