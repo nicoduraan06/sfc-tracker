@@ -20,7 +20,6 @@ import {
   type Miembro,
   type Ronda,
 } from "@/lib/ligas";
-import { textoCuota, textoSeleccion, type Seleccion } from "@/lib/cuotas";
 import { textoDetalle, type Detalle } from "@/lib/porraExtra";
 import { supabase } from "@/lib/supabase";
 import { useUsuario } from "@/lib/useUsuario";
@@ -29,8 +28,8 @@ type PorraMiembro = {
   nombre: string;
   local: number | null;
   visitante: number | null;
-  // Boletos con cuota: lo que eligió, lo que apostó y lo que ganó (null si no se ha resuelto)
-  boletos: { texto: string; apuesta: number; cuota: number; ganado: number | null }[];
+  // Partido con boletos: las apuestas son privadas, solo se ven los puntos
+  privada: boolean;
   puntos: number | null;
   goleador: string | null;
   comodin: boolean;
@@ -149,20 +148,11 @@ export default function LigaPage() {
       const { data: pr } = await supabase
         .from("porras")
         .select(
-          "usuario_id, partido_id, goles_local, goles_visitante, puntos_obtenidos, goleador_id, comodin, detalle, boletos(selecciones, apuesta, cuota, ganado, creado_en)",
+          "usuario_id, partido_id, goles_local, goles_visitante, puntos_obtenidos, goleador_id, comodin, detalle",
         )
         .in("partido_id", lista.map((p) => p.id))
         .in("usuario_id", [...nombres.keys()]);
-      const ids = [
-        ...new Set(
-          (pr ?? []).flatMap((x) => [
-            x.goleador_id,
-            ...(x.boletos ?? []).flatMap((b) =>
-              (b.selecciones as Seleccion[]).filter((s) => s.mercado === "goleador").map((s) => s.opcion),
-            ),
-          ]),
-        ),
-      ].filter(Boolean) as string[];
+      const ids = [...new Set((pr ?? []).map((x) => x.goleador_id).filter(Boolean))] as string[];
       const { data: js } = ids.length
         ? await supabase.from("jugadores").select("id, nombre").in("id", ids)
         : { data: [] };
@@ -178,14 +168,7 @@ export default function LigaPage() {
               nombre: nombres.get(x.usuario_id) ?? "?",
               local: x.goles_local,
               visitante: x.goles_visitante,
-              boletos: [...(x.boletos ?? [])]
-                .sort((a, b) => a.creado_en.localeCompare(b.creado_en))
-                .map((b) => ({
-                  texto: (b.selecciones as Seleccion[]).map((s) => textoSeleccion(s, p.rival, goleadores)).join(" + "),
-                  apuesta: b.apuesta,
-                  cuota: Number(b.cuota),
-                  ganado: b.ganado,
-                })),
+              privada: x.goles_local === null,
               puntos: x.puntos_obtenidos,
               goleador: x.goleador_id ? (goleadores.get(x.goleador_id) ?? null) : null,
               comodin: x.comodin,
@@ -332,7 +315,7 @@ export default function LigaPage() {
         <section className="tarjeta p-4">
           <p className="etiqueta px-1">Porras de la liga</p>
           <p className="mt-1 px-1 text-xs text-texto-4">
-            Se destapan cuando empieza el partido.
+            Se destapan cuando empieza el partido. Los boletos 🎟️ son privados: solo se ven los puntos.
           </p>
           {partidos
             .filter((p) => p.porras.length > 0)
@@ -352,19 +335,7 @@ export default function LigaPage() {
                       />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-medium">{x.nombre}</span>
-                        {x.boletos.map((b, i) => (
-                          <span key={i} className="block text-[11px] leading-snug text-texto-4">
-                            <span
-                              className={
-                                b.ganado === null ? "" : b.ganado > 0 ? "font-bold text-exito" : "line-through"
-                              }
-                            >
-                              {b.apuesta} a {textoCuota(b.cuota)}
-                            </span>{" "}
-                            · {b.texto}
-                          </span>
-                        ))}
-                        {x.boletos.length === 0 && (x.goleador || x.comodin || x.detalle) && (
+                        {!x.privada && (x.goleador || x.comodin || x.detalle) && (
                           <span className="block truncate text-[11px] text-texto-4">
                             {[
                               x.goleador && `⚽ ${x.goleador}`,
@@ -377,9 +348,7 @@ export default function LigaPage() {
                         )}
                       </span>
                       <span className="font-mono font-bold">
-                        {x.boletos.length > 0
-                          ? `🎟️ ${x.boletos.length}${x.comodin ? " 🃏" : ""}`
-                          : `${x.local}-${x.visitante}`}
+                        {x.privada ? "🎟️" : `${x.local}-${x.visitante}`}
                       </span>
                       <span
                         className={`w-12 text-right text-xs font-bold ${
