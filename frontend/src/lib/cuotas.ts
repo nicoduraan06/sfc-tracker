@@ -34,12 +34,13 @@ export const CUOTA_PREMIO = 10;
 export const BILARDINES_PREMIO = 10;
 // Las apuestas con cuotas empiezan en el Cartagena - Sevilla de Copa (15/12/2026)
 export const hayCuotas = () => Date.now() >= Date.parse("2026-12-13T00:00:00+01:00");
-export const CUOTA_MAXIMA = 200;
 export const MAX_SELECCIONES = 12;
 // Lo que se queda "la casa": un poco más en las combinadas, como en las de verdad
 const MARGEN_SIMPLE = 0.06;
 const MARGEN_COMBINADA = 0.1;
 const MAX_GOLES = 9;
+// Goles de cada equipo que se pueden poner en el resultado exacto
+export const MAX_GOLES_EXACTO = MAX_GOLES;
 
 // Líneas de más/menos
 const LINEAS_GOLES = ["0.5", "1.5", "2.5", "3.5", "4.5"];
@@ -55,7 +56,7 @@ const linea = (l: string, que: string): Opcion[] => [
 export function mercados(rival: string, jugadores: { id: string; nombre: string }[]): Mercado[] {
   const sn = (s: number, r: number) => ({ valor: `${s}-${r}`, texto: `${s}-${r}` });
   const exactos: Opcion[] = [];
-  for (let s = 0; s <= 5; s++) for (let r = 0; r <= 4; r++) exactos.push(sn(s, r));
+  for (let s = 0; s <= MAX_GOLES_EXACTO; s++) for (let r = 0; r <= MAX_GOLES_EXACTO; r++) exactos.push(sn(s, r));
   return [
     {
       clave: "1x2",
@@ -292,7 +293,8 @@ export function probabilidad(boleto: Seleccion[], m: Modelo): number {
 
 // Escalones como los de las casas de apuestas
 function redondear(c: number) {
-  const paso = c < 2 ? 0.01 : c < 4 ? 0.05 : c < 10 ? 0.1 : c < 20 ? 0.5 : c < 50 ? 1 : 5;
+  const paso =
+    c < 2 ? 0.01 : c < 4 ? 0.05 : c < 10 ? 0.1 : c < 20 ? 0.5 : c < 50 ? 1 : c < 200 ? 5 : c < 1000 ? 10 : 50;
   return Math.round(Math.round(c / paso) * paso * 100) / 100;
 }
 
@@ -302,7 +304,8 @@ export function cuota(boleto: Seleccion[], m: Modelo): number | null {
   const p = probabilidad(boleto, m);
   if (!(p > 1e-5)) return null;
   const margen = boleto.length > 1 ? MARGEN_COMBINADA : MARGEN_SIMPLE;
-  return Math.min(CUOTA_MAXIMA, Math.max(1.01, redondear((1 - margen) / p)));
+  // Sin tope: lo casi imposible (p ≤ 1e-5) no se puede elegir, y el resto paga lo que toque
+  return Math.max(1.01, redondear((1 - margen) / p));
 }
 
 // Lo que suma un boleto ganado (igual que en backend/sync_puntos.py)
