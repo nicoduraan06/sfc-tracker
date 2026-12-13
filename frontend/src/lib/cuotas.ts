@@ -437,7 +437,11 @@ function cumpleEstadistica(sels: Seleccion[], a: number[], b: number[], minA = 0
 // los goles entre los jugadores elegidos y "los demás" (multinomial)
 function cumpleJugadores(sels: Seleccion[], s: number, m: Modelo): number {
   const ids = [...new Set(sels.map((x) => x.opcion))];
-  const parte = ids.map((id) => m.goleadores[id] ?? 0);
+  // La parte de los goles de cada uno es "si es titular": entre varios
+  // titulares a la vez no pueden pasar del 92 % (hay goles de otros y en propia)
+  const bruto = ids.map((id) => m.goleadores[id] ?? 0);
+  const juntos = bruto.reduce((a, b) => a + b, 0);
+  const parte = bruto.map((x) => (juntos > 0.92 ? (x * 0.92) / juntos : x));
   const resto = Math.max(0, 1 - parte.reduce((a, b) => a + b, 0));
 
   // Probabilidad de lo de un jugador sabiendo cuántos goles mete él (g)
