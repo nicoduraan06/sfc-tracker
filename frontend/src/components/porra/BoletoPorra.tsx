@@ -309,7 +309,7 @@ export default function BoletoPorra({
       </div>
 
       {/* El boleto que se está montando */}
-      <div className="sticky bottom-24 z-10 mt-5 rounded-2xl bg-superficie-2 p-4 shadow-lg ring-1 ring-black/5">
+      <div className="mt-5 rounded-2xl bg-superficie-2 p-4">
         <div className="flex items-baseline justify-between">
           <p className="etiqueta">{boleto.length > 1 ? "Combinada" : "Nuevo boleto"}</p>
           <p className="text-xs font-semibold text-texto-3">
