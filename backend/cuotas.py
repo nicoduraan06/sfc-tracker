@@ -124,7 +124,9 @@ def probabilidades_1x2(ls: float, lr: float) -> tuple[float, float, float]:
 def opciones_goleadores(jugadores: list[dict], stats: dict[str, dict], partidos_jugados: int) -> dict[str, float]:
     """Por cada jugador, la parte de los goles del Sevilla que se espera que marque
     él en este partido: sus goles cada 90 minutos (mezclados con lo normal en su
-    puesto si ha jugado poco) por los minutos que suele jugar.
+    puesto si ha jugado poco). Las apuestas de jugador solo valen si sale de
+    titular y siguen a su puesto los 90 minutos (si lo cambian, cuenta lo del que
+    entra), así que es su parte si es titular.
     stats: goles y minutos de la temporada sumando todas las competiciones."""
     POR_90 = {"Offence": 0.35, "Midfield": 0.14, "Defence": 0.08}
     PRUDENCIA = 10  # partidos "de su puesto" que se le suponen de entrada
@@ -132,7 +134,7 @@ def opciones_goleadores(jugadores: list[dict], stats: dict[str, dict], partidos_
     minutos_equipo = partidos_jugados * 90
     goles_equipo = sum((s.get("goles") or 0) for s in stats.values())
     por_partido = max(goles_equipo / partidos_jugados, 1.0)
-    partes = {}
+    partes, juegan = {}, {}
     for j in jugadores:
         if j.get("posicion") == "Goalkeeper" or j.get("baja"):
             continue
@@ -142,11 +144,12 @@ def opciones_goleadores(jugadores: list[dict], stats: dict[str, dict], partidos_
         por_90 = (goles + PRUDENCIA * previa) / (minutos / 90 + PRUDENCIA)
         juega = min(0.95, max(0.25, 1.1 * minutos / minutos_equipo))
         partes[j["id"]] = por_90 * juega / por_partido
-    # Entre todos no pueden pasar del 92 % de los goles (hay goles en propia puerta)
+        juegan[j["id"]] = juega
+    # Entre todos no pueden pasar del 92 % de los goles (hay goles en propia
+    # puerta); se ajusta con lo que juega cada uno y luego se mira como titular
     total = sum(partes.values())
-    if total > 0.92:
-        partes = {k: v * 0.92 / total for k, v in partes.items()}
-    return {k: round(v, 4) for k, v in partes.items()}
+    escala = min(1.0, 0.92 / total) if total else 1.0
+    return {k: round(min(0.8, v * escala / juegan[k]), 4) for k, v in partes.items()}
 
 
 # --- Estadísticas de cada equipo (córners, tiros...) --------------------------
@@ -245,8 +248,8 @@ def props_jugadores(
     jugadores: list[dict], stats: dict[str, dict], partidos_jugados: int,
     resumenes_sevilla: list[dict], esperado: dict[str, list[float]],
 ) -> dict[str, dict]:
-    """Por jugador: tiros a puerta esperados, parte de las asistencias del Sevilla
-    y probabilidad de ver tarjeta en este partido."""
+    """Por jugador, si sale de titular (su puesto los 90 minutos): tiros a puerta
+    esperados, parte de las asistencias del Sevilla y probabilidad de tarjeta."""
     import hechos_partido
 
     # Lo que ha hecho cada uno en los partidos de ESPN (minutos estimados: titular 82, suplente 22)
@@ -291,15 +294,16 @@ def props_jugadores(
         juega = min(0.95, max(0.25, 1.1 * minutos / (partidos_jugados * 90)))
         por_90 = {k: (a[k] + PRUDENCIA * previa[k]) / (a["min"] / 90 + PRUDENCIA) for k in previa}
         salida[j["id"]] = {
-            "puerta": round(por_90["puerta"] * juega * puerta_hoy, 3),
+            "puerta": round(por_90["puerta"] * puerta_hoy, 3),
             "asist": por_90["asist"] * juega / por_partido,
-            "tarjeta": round(1 - math.exp(-por_90["amarillas"] * juega * tarjetas_hoy), 3),
+            "tarjeta": round(1 - math.exp(-por_90["amarillas"] * tarjetas_hoy), 3),
+            "juega": juega,
         }
     # No todos los goles tienen asistencia (unos 7 de cada 10)
     total = sum(x["asist"] for x in salida.values())
     escala = min(1.0, 0.7 / total) if total else 1.0
     for x in salida.values():
-        x["asist"] = round(x["asist"] * escala, 4)
+        x["asist"] = round(min(0.6, x["asist"] * escala / x.pop("juega")), 4)
     return salida
 
 
