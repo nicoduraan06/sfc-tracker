@@ -43,7 +43,7 @@ const PASOS: Paso[] = [
     marca: "porra",
     titulo: "La porra",
     texto:
-      "Pronostica el resultado antes de que empiece. Si aciertas el resultado exacto: 3 puntos y +10 Bilardines. Si aciertas quién gana (o el empate): 1 punto.",
+      "Pronostica el resultado antes de que empiece: exacto 3 puntos (y +10 Bilardines), la diferencia de goles 2 y quién gana 1. Suma más con el goleador y las preguntas, y usa tu comodín para duplicar.",
   },
   {
     ruta: "/ligas",

@@ -24,6 +24,7 @@ type PorraHistorial = {
   goles_local: number;
   goles_visitante: number;
   puntos_obtenidos: number | null;
+  exacto: boolean;
   partidos: {
     rival: string;
     fecha: string;
@@ -44,7 +45,7 @@ async function cargarPerfil(usuarioId: string) {
     supabase
       .from("porras")
       .select(
-        "partido_id, goles_local, goles_visitante, puntos_obtenidos, partidos(rival, fecha, es_local, estado, goles_sevilla, goles_rival)",
+        "partido_id, goles_local, goles_visitante, puntos_obtenidos, exacto, partidos(rival, fecha, es_local, estado, goles_sevilla, goles_rival)",
       )
       .eq("usuario_id", usuarioId),
     getMisLigas().catch(() => []),
@@ -140,7 +141,7 @@ export default function PerfilPage() {
   const porras = datos?.porras ?? [];
   const puntuadas = porras.filter((p) => p.puntos_obtenidos !== null);
   const puntos = puntuadas.reduce((t, p) => t + (p.puntos_obtenidos ?? 0), 0);
-  const exactos = puntuadas.filter((p) => p.puntos_obtenidos === 3).length;
+  const exactos = puntuadas.filter((p) => p.exacto).length;
   const acertadas = puntuadas.filter((p) => (p.puntos_obtenidos ?? 0) > 0).length;
   const acierto = puntuadas.length ? Math.round((acertadas / puntuadas.length) * 100) : 0;
   // Mejor racha seguida sumando puntos
