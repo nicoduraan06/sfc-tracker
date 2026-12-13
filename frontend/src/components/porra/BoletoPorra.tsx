@@ -14,6 +14,7 @@ import CabeceraPartido from "@/components/porra/CabeceraPartido";
 import ComoFunciona from "@/components/porra/ComoFunciona";
 import { Comodin } from "@/components/porra/ExtrasPorra";
 import { BoletosAnteriores, Ticket, type BoletoConResultado } from "@/components/porra/MisBoletos";
+import ResultadoExacto from "@/components/porra/ResultadoExacto";
 import type { PartidoPorra } from "@/components/TarjetaPorra";
 import Hoja from "@/components/ui/Hoja";
 import { revisarLogros } from "@/lib/avisoLogro";
@@ -219,7 +220,7 @@ export default function BoletoPorra({
   const precios = useMemo(() => {
     const r = new Map<string, { sola: number | null; cabe: boolean }>();
     for (const m of lista) {
-      if (m.grupo !== grupo) continue;
+      if (m.grupo !== grupo || m.clave === "exacto") continue; // el exacto calcula su cuota él solo
       const resto = boleto.filter((x) => x.mercado !== m.clave);
       for (const o of m.opciones) {
         const sel = { mercado: m.clave, opcion: o.valor };
@@ -241,7 +242,10 @@ export default function BoletoPorra({
   const puedeApostar = abierta && quedan > 0 && boletos.length < MAX_BOLETOS;
 
   const texto = (s: Seleccion) => {
-    if (s.mercado === "exacto") return `Resultado ${s.opcion} (Sevilla-${rival})`;
+    if (s.mercado === "exacto") {
+      const [gs, gr] = s.opcion.split("-");
+      return partido.es_local ? `Sevilla ${gs}-${gr} ${rival}` : `${rival} ${gr}-${gs} Sevilla`;
+    }
     return textoSeleccion(s, rival, nombres);
   };
 
@@ -440,7 +444,26 @@ export default function BoletoPorra({
               <div className="mt-4 flex flex-col gap-3">
                 {lista
                   .filter((m) => m.grupo === grupo)
-                  .map((m) => (
+                  .map((m) =>
+                    m.clave === "exacto" ? (
+                      <ResultadoExacto
+                        key={m.clave}
+                        partido={partido}
+                        modelo={modelo}
+                        boleto={boleto}
+                        abierta={abierta}
+                        onCambio={(o) => {
+                          setError(null);
+                          setConfirmar(false);
+                          setBoleto((b) => {
+                            const sin = b.filter((x) => x.mercado !== "exacto");
+                            if (o === null) return sin;
+                            if (sin.length >= MAX_SELECCIONES) return b;
+                            return [...sin, { mercado: "exacto", opcion: o }];
+                          });
+                        }}
+                      />
+                    ) : (
                     <section key={m.clave} className="tarjeta p-4">
                       <p className="text-sm font-bold">{m.titulo}</p>
                       <div
@@ -468,7 +491,8 @@ export default function BoletoPorra({
                         })}
                       </div>
                     </section>
-                  ))}
+                    ),
+                  )}
                 <p className="px-2 text-center text-[11px] text-texto-4">
                   Todo cuenta a los 90 minutos. Lo que no casa con tu boleto sale apagado.
                 </p>

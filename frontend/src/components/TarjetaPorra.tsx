@@ -63,14 +63,16 @@ function cierraEn(ms: number) {
 }
 
 // Selector de goles con botones grandes, cómodo para el pulgar
-function Selector({
+export function Selector({
   valor,
   onCambio,
   etiqueta,
+  max = MAX_GOLES,
 }: {
   valor: number;
   onCambio: (v: number) => void;
   etiqueta: string;
+  max?: number;
 }) {
   const boton =
     "flex size-10 items-center justify-center rounded-full bg-superficie-2 text-xl font-bold text-texto-2 transition-transform active:scale-90 disabled:opacity-30";
@@ -80,8 +82,8 @@ function Selector({
       <button
         type="button"
         className={boton}
-        onClick={() => onCambio(Math.min(MAX_GOLES, valor + 1))}
-        disabled={valor >= MAX_GOLES}
+        onClick={() => onCambio(Math.min(max, valor + 1))}
+        disabled={valor >= max}
         aria-label={`Sumar un gol (${etiqueta})`}
       >
         +
@@ -118,7 +120,7 @@ function mensajeError(texto: string) {
   return "No se pudo guardar.";
 }
 
-function Equipo({ nombre, escudo }: { nombre: string; escudo?: string | null }) {
+export function Equipo({ nombre, escudo }: { nombre: string; escudo?: string | null }) {
   return (
     <div className="flex w-20 flex-col items-center gap-2 text-center">
       <div className="flex size-14 items-center justify-center rounded-2xl bg-white shadow-md ring-1 ring-black/5">
