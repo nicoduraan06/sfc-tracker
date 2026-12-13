@@ -26,7 +26,9 @@ export type Seleccion = { mercado: string; opcion: string };
 export type Opcion = { valor: string; texto: string };
 export type Mercado = { clave: string; titulo: string; grupo: string; opciones: Opcion[] };
 
-export const PUNTOS_POR_CUOTA = 10;
+// Puntos que tiene cada usuario para apostar en cada partido (no se acumulan)
+export const PUNTOS_POR_PARTIDO = 10;
+export const MAX_BOLETOS = 10;
 export const CUOTA_MAXIMA = 200;
 export const MAX_SELECCIONES = 12;
 // Lo que se queda "la casa": un poco más en las combinadas, como en las de verdad
@@ -298,10 +300,12 @@ export function cuota(boleto: Seleccion[], m: Modelo): number | null {
   return Math.min(CUOTA_MAXIMA, Math.max(1.01, redondear((1 - margen) / p)));
 }
 
-export const puntosDe = (c: number, comodin: boolean) =>
-  Math.round(c * PUNTOS_POR_CUOTA) * (comodin ? 2 : 1);
+// Lo que suma un boleto ganado (igual que en backend/sync_puntos.py)
+export const ganancia = (apuesta: number, c: number) => Math.floor(apuesta * c + 0.5);
 
 export const textoCuota = (c: number) => c.toFixed(2).replace(".", ",");
+
+export type BoletoApostado = { selecciones: Seleccion[]; apuesta: number; cuota: number };
 
 // Comprueba un boleto que llega de fuera (lo usa /api/boleto)
 export function boletoValido(boleto: unknown, m: Modelo): boleto is Seleccion[] {

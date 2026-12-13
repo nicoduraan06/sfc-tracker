@@ -1,11 +1,13 @@
-// Guardar (POST) o quitar (DELETE) el boleto de la porra de un partido.
+// Guardar (POST) o quitar (DELETE) los boletos de un usuario en el partido de la porra.
 //
-// La cuota la calcula el servidor con el modelo del partido, nunca la app: así
-// nadie puede guardarse una cuota inventada. Que la porra siga abierta y el
-// comodín (uno por ronda) los comprueba la base de datos (027_boletos.sql).
+// Cada usuario tiene 10 puntos por partido para repartir entre sus boletos. Las
+// cuotas las calcula el servidor con el modelo del partido, nunca la app: así
+// nadie puede guardarse una cuota inventada. Que la porra siga abierta, el
+// total apostado y el comodín (uno por ronda) los vuelve a comprobar la base de
+// datos (028_boletos_con_apuesta.sql).
 
 import { createClient } from "@supabase/supabase-js";
-import { boletoValido, cuota, type Modelo } from "@/lib/cuotas";
+import { MAX_BOLETOS, PUNTOS_POR_PARTIDO, boletoValido, cuota, type Modelo } from "@/lib/cuotas";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +17,7 @@ const ERRORES: Record<string, string> = {
   porra_cerrada: "La porra de este partido ya está cerrada.",
   comodin_usado: "Ya has usado el comodín en esta ronda.",
   sin_cuotas: "Este partido todavía no tiene cuotas.",
+  demasiados_puntos: `Solo tienes ${PUNTOS_POR_PARTIDO} puntos para apostar en este partido.`,
 };
 
 function db() {
@@ -31,47 +34,58 @@ async function usuario(sb: ReturnType<typeof db>, req: Request) {
 }
 
 const mensaje = (texto: string) =>
-  Object.entries(ERRORES).find(([clave]) => texto.includes(clave))?.[1] ?? "No se pudo guardar el boleto.";
+  Object.entries(ERRORES).find(([clave]) => texto.includes(clave))?.[1] ?? "No se pudieron guardar los boletos.";
+
+const mal = (error: string, status = 400) => Response.json({ error }, { status });
 
 export async function POST(req: Request) {
   const cuerpo = await req.json().catch(() => null);
   const partido = cuerpo?.partido;
-  if (typeof partido !== "string" || !UUID.test(partido)) {
-    return Response.json({ error: "Falta el partido" }, { status: 400 });
+  const lista = cuerpo?.boletos;
+  if (typeof partido !== "string" || !UUID.test(partido)) return mal("Falta el partido");
+  if (!Array.isArray(lista) || lista.length === 0 || lista.length > MAX_BOLETOS) {
+    return mal("Los boletos no son válidos");
   }
   const sb = db();
   const yo = await usuario(sb, req);
-  if (!yo) return Response.json({ error: "Tienes que iniciar sesión" }, { status: 401 });
+  if (!yo) return mal("Tienes que iniciar sesión", 401);
 
   const { data: p } = await sb.from("partidos").select("modelo").eq("id", partido).maybeSingle();
   const modelo = p?.modelo as Modelo | null;
-  if (!modelo) return Response.json({ error: ERRORES.sin_cuotas }, { status: 409 });
-  if (!boletoValido(cuerpo.boleto, modelo)) {
-    return Response.json({ error: "El boleto no es válido" }, { status: 400 });
+  if (!modelo) return mal(ERRORES.sin_cuotas, 409);
+
+  const boletos = [];
+  for (const b of lista) {
+    const apuesta = b?.apuesta;
+    if (!Number.isInteger(apuesta) || apuesta < 1 || apuesta > PUNTOS_POR_PARTIDO) {
+      return mal("Cada boleto lleva de 1 a 10 puntos");
+    }
+    if (!boletoValido(b?.selecciones, modelo)) return mal("Hay un boleto que no es válido");
+    const c = cuota(b.selecciones, modelo);
+    if (c === null) return mal("Hay un boleto con una combinación que no puede darse");
+    boletos.push({ selecciones: b.selecciones, apuesta, cuota: c });
   }
-  const c = cuota(cuerpo.boleto, modelo);
-  if (c === null) {
-    return Response.json({ error: "Esa combinación no puede darse" }, { status: 400 });
+  if (boletos.reduce((t, b) => t + b.apuesta, 0) > PUNTOS_POR_PARTIDO) {
+    return mal(ERRORES.demasiados_puntos);
   }
 
-  const { data, error } = await sb.rpc("guardar_boleto", {
+  const { error } = await sb.rpc("guardar_boletos", {
     p_usuario: yo,
     p_partido: partido,
-    p_boleto: cuerpo.boleto,
-    p_cuota: c,
+    p_boletos: boletos,
     p_comodin: cuerpo.comodin === true,
   });
-  if (error) return Response.json({ error: mensaje(error.message) }, { status: 409 });
-  return Response.json(data);
+  if (error) return mal(mensaje(error.message), 409);
+  return Response.json({ boletos });
 }
 
 export async function DELETE(req: Request) {
   const partido = new URL(req.url).searchParams.get("partido") ?? "";
-  if (!UUID.test(partido)) return Response.json({ error: "Falta el partido" }, { status: 400 });
+  if (!UUID.test(partido)) return mal("Falta el partido");
   const sb = db();
   const yo = await usuario(sb, req);
-  if (!yo) return Response.json({ error: "Tienes que iniciar sesión" }, { status: 401 });
-  const { error } = await sb.rpc("borrar_boleto", { p_usuario: yo, p_partido: partido });
-  if (error) return Response.json({ error: mensaje(error.message) }, { status: 409 });
+  if (!yo) return mal("Tienes que iniciar sesión", 401);
+  const { error } = await sb.rpc("borrar_boletos", { p_usuario: yo, p_partido: partido });
+  if (error) return mal(mensaje(error.message), 409);
   return Response.json({ ok: true });
 }
