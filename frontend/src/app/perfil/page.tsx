@@ -301,7 +301,12 @@ export default function PerfilPage() {
       {porras.length > 0 && (
         <Aparecer>
           <section className="tarjeta p-5">
-            <p className="etiqueta">Tus últimas porras</p>
+            <div className="flex items-center justify-between">
+              <p className="etiqueta">Tus últimas porras</p>
+              <Link href="/apuestas" className="text-sm font-medium text-acento">
+                Ver mis apuestas →
+              </Link>
+            </div>
             <ul className="mt-3 flex flex-col divide-y divide-borde-suave">
               {porras.slice(0, 10).map((p) => {
                 const pa = p.partidos!;
