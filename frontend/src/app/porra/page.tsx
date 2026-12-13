@@ -10,6 +10,7 @@ import Seccion from "@/components/ui/Seccion";
 import { ganancia, type BoletoApostado, type Modelo } from "@/lib/cuotas";
 import { supabase } from "@/lib/supabase";
 import { PUNTOS } from "@/lib/porraExtra";
+import TarjetaTemporada from "@/components/porra/TarjetaTemporada";
 import { useUsuario } from "@/lib/useUsuario";
 
 // La porra es siempre del siguiente partido oficial (los amistosos no tienen) y
@@ -137,6 +138,7 @@ export default function PorraPage() {
     return (
       <main data-tutorial="porra" className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pt-6">
         <h1 className="px-1 text-3xl font-black tracking-tight">La porra</h1>
+        <TarjetaTemporada usuarioId={usuarioId} />
         <BoletoPorra
           key={partido.id}
           partido={partido}
@@ -179,6 +181,7 @@ export default function PorraPage() {
       {usuarioId && (
         <>
           <MiLiga usuarioId={usuarioId} version={version} />
+          <TarjetaTemporada usuarioId={usuarioId} />
 
           <Seccion
             titulo={datos?.mia ? "Tu porra" : "Haz tu porra"}
