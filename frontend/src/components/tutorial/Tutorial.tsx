@@ -42,8 +42,11 @@ const PASOS: Paso[] = [
     ruta: "/porra",
     marca: "porra",
     titulo: "La porra",
+    // Desde la ronda 2 (Villarreal, 3/1/2027) la porra es un boleto con cuotas
     texto:
-      "Pronostica el resultado antes de que empiece: exacto 3 puntos (y +10 Bilardines), la diferencia de goles 2 y quién gana 1. Suma más con el goleador y las preguntas, y usa tu comodín para duplicar.",
+      Date.now() >= Date.parse("2026-12-20T00:00:00+01:00")
+        ? "Haz tu boleto antes de que empiece: una apuesta o una combinada. Si sale todo, sumas la cuota × 10 puntos; si falla algo, 0. Cuanto más difícil, más paga. Usa tu comodín para duplicar."
+        : "Pronostica el resultado antes de que empiece: exacto 3 puntos (y +10 Bilardines), la diferencia de goles 2 y quién gana 1. Suma más con el goleador y las preguntas, y usa tu comodín para duplicar.",
   },
   {
     ruta: "/ligas",
