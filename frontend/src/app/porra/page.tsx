@@ -7,7 +7,7 @@ import BoletoPorra, { type MisBoletos } from "@/components/porra/BoletoPorra";
 import TarjetaPorra, { type MiPorra, type PartidoPorra } from "@/components/TarjetaPorra";
 import { BotonEnlace } from "@/components/ui/Boton";
 import Seccion from "@/components/ui/Seccion";
-import { PUNTOS_POR_PARTIDO, ganancia, type BoletoApostado, type Modelo } from "@/lib/cuotas";
+import { BILARDINES_PREMIO, CUOTA_PREMIO, PUNTOS_POR_PARTIDO, ganancia, type BoletoApostado, type Modelo } from "@/lib/cuotas";
 import { supabase } from "@/lib/supabase";
 import { PUNTOS } from "@/lib/porraExtra";
 import { useUsuario } from "@/lib/useUsuario";
@@ -50,6 +50,7 @@ const REGLAS_BOLETO: [string, string][] = [
   [`🎟️ ${PUNTOS_POR_PARTIDO} puntos por partido para repartir en boletos`, VERDE],
   ["✓ Boleto ganado · puntos apostados × cuota", AZUL],
   ["✕ Boleto perdido · no suma", AZUL],
+  [`🪙 Boleto de cuota ${CUOTA_PREMIO} o más · +${BILARDINES_PREMIO} Bilardines`, "bg-amber-500/15 text-amber-700 dark:text-amber-300"],
   ["🃏 Comodín · ×2", "bg-amber-500/15 text-amber-700 dark:text-amber-300"],
 ];
 const REGLAS: [string, string][] = [

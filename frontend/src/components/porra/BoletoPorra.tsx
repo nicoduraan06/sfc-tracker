@@ -11,6 +11,8 @@ import { Comodin } from "@/components/porra/ExtrasPorra";
 import type { PartidoPorra } from "@/components/TarjetaPorra";
 import { revisarLogros } from "@/lib/avisoLogro";
 import {
+  BILARDINES_PREMIO,
+  CUOTA_PREMIO,
   MAX_BOLETOS,
   MAX_SELECCIONES,
   PUNTOS_POR_PARTIDO,
@@ -304,7 +306,8 @@ export default function BoletoPorra({
           ))}
         <p className="px-1 text-[11px] text-texto-4">
           Todo cuenta a los 90 minutos (con el descuento, sin prórroga). Lo que no casa con tu boleto sale
-          apagado.
+          apagado. Si ganas un boleto de cuota {CUOTA_PREMIO} o más, te llevas además {BILARDINES_PREMIO}{" "}
+          Bilardines (uno por partido).
         </p>
       </div>
 
@@ -352,6 +355,11 @@ export default function BoletoPorra({
               <div>
                 <p className="text-xs text-texto-3">Cuota</p>
                 <p className="text-xl font-black tabular-nums">{total ? textoCuota(total) : "—"}</p>
+                {total !== null && total >= CUOTA_PREMIO && (
+                  <p className="text-[11px] font-bold text-amber-600 dark:text-amber-400">
+                    Si sale: +{BILARDINES_PREMIO} Bilardines
+                  </p>
+                )}
               </div>
               <div className="flex items-center gap-2">
                 <button
@@ -424,6 +432,12 @@ export default function BoletoPorra({
                     <p className="mt-0.5 text-xs text-texto-3">
                       {b.apuesta} {b.apuesta === 1 ? "punto" : "puntos"} a {textoCuota(b.cuota)} ·{" "}
                       <span className="font-bold text-exito">si sale, +{ganancia(b.apuesta, b.cuota)}</span>
+                      {b.cuota >= CUOTA_PREMIO && (
+                        <span className="font-bold text-amber-600 dark:text-amber-400">
+                          {" "}
+                          y +{BILARDINES_PREMIO} Bilardines
+                        </span>
+                      )}
                     </p>
                   </div>
                   <button

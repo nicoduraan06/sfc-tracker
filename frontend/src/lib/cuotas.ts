@@ -29,6 +29,11 @@ export type Mercado = { clave: string; titulo: string; grupo: string; opciones: 
 // Puntos que tiene cada usuario para apostar en cada partido (no se acumulan)
 export const PUNTOS_POR_PARTIDO = 10;
 export const MAX_BOLETOS = 10;
+// Ganar un boleto de esta cuota o más da 10 Bilardines (uno por partido, 029_premio_cuota_alta.sql)
+export const CUOTA_PREMIO = 10;
+export const BILARDINES_PREMIO = 10;
+// Las apuestas con cuotas empiezan en la ronda 2 (Villarreal - Sevilla, 3/1/2027)
+export const hayCuotas = () => Date.now() >= Date.parse("2026-12-20T00:00:00+01:00");
 export const CUOTA_MAXIMA = 200;
 export const MAX_SELECCIONES = 12;
 // Lo que se queda "la casa": un poco más en las combinadas, como en las de verdad
