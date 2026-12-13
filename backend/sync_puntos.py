@@ -108,6 +108,34 @@ def _margen(o: str, s: int, r: int) -> bool:
     return {"empate": d == 0, "sevilla_1": d == 1, "sevilla_2": d >= 2, "rival_1": d == -1}.get(o, d <= -2)
 
 
+def puesto(jugadores: dict, jid: str) -> dict | None:
+    """Lo que hizo "el puesto" de un jugador: él y, si lo cambiaron, el que entró
+    por él (y el que entró por ese...). Las apuestas de jugador siguen al puesto.
+    None si no salió de titular: entonces esa apuesta no cuenta."""
+    if jid not in jugadores or not jugadores[jid].get("titular", True):
+        return None
+    total = {"goles": 0, "asist": 0, "tarjeta": False, "tiros": 0, "puerta": 0}
+    vistos = set()
+    actual = jid
+    while actual in jugadores and actual not in vistos:
+        vistos.add(actual)
+        j = jugadores[actual]
+        total["goles"] += j["goles"]
+        total["asist"] += j["asist"]
+        total["tarjeta"] = total["tarjeta"] or j["tarjeta"]
+        for k in ("tiros", "puerta"):
+            if k in j and total.get(k) is not None:
+                total[k] += j[k]
+            else:
+                total[k] = None  # sin el dato de alguno, no se sabe
+        actual = j.get("sale_por")
+    if total["puerta"] is None:
+        del total["puerta"]
+    if total["tiros"] is None:
+        del total["tiros"]
+    return total
+
+
 def resolver(sel: dict, partido: dict, hechos: dict) -> bool | str | None:
     """¿Salió esta apuesta? None si aún no se puede saber; NULA si no cuenta."""
     m, o = sel["mercado"], sel["opcion"]
@@ -158,14 +186,14 @@ def resolver(sel: dict, partido: dict, hechos: dict) -> bool | str | None:
             return {"primera": g1 > g2, "segunda": g2 > g1}.get(o, g1 == g2)
         return (s1 > 0 and s2 > 0) == (o == "si")
 
-    # Jugadores del Sevilla: si no salió al campo, la apuesta no cuenta
+    # Jugadores del Sevilla: si no salió de titular, la apuesta no cuenta
     if m in DE_JUGADOR:
         jugadores = hechos.get("jugadores")
         if jugadores is None:
             # Sin el detalle de cada jugador, el goleador aún se puede saber
             g = hechos.get("goleadores_90")
             return (o in g) if m == "goleador" and g is not None and o in g else None
-        j = jugadores.get(o)
+        j = puesto(jugadores, o)
         if j is None:
             return NULA
         if m == "goleador":
@@ -215,8 +243,20 @@ def ganancia(apuesta: int, cuota: float) -> int:
 def resolver_boleto(boleto: dict, partido: dict, hechos: dict, cerrar: bool) -> tuple[int, list] | None:
     """(puntos ganados, acierto de cada selección), o None si aún falta saber
     algo (se vuelve a mirar en la siguiente sincronización). Con cerrar, si
-    falta algo el boleto se anula y devuelve lo apostado."""
-    resultados = [resolver(s, partido, hechos) for s in boleto["selecciones"]]
+    falta algo el boleto se anula y devuelve lo apostado.
+    Si parte del boleto no cuenta (un jugador suplente, estadísticas con
+    prórroga), se paga lo demás con la cuota recalculada sin esa parte, que la
+    web guarda en boletos.directo durante el partido."""
+    directo = (boleto.get("directo") or {}).get("sel") or []
+    resultados = []
+    for i, s in enumerate(boleto["selecciones"]):
+        r = resolver(s, partido, hechos)
+        # Lo que se decidió en los 90 minutos (córners, tiros...) vale aunque
+        # luego haya prórroga y las fuentes ya no separen los 90 minutos
+        vivo = directo[i].get("v") if i < len(directo) and isinstance(directo[i], dict) else None
+        if r == NULA and hechos.get("prorroga") and isinstance(vivo, bool):
+            r = vivo
+        resultados.append(r)
     # Lo que se guarda: True / False, y None para lo que no cuenta o no se supo
     aciertos = [None if x == NULA else x for x in resultados]
     if False in resultados:
@@ -224,7 +264,10 @@ def resolver_boleto(boleto: dict, partido: dict, hechos: dict, cerrar: bool) -> 
     if None in resultados:
         return (boleto["apuesta"], aciertos) if cerrar else None
     if NULA in resultados:
-        return boleto["apuesta"], aciertos
+        if all(r == NULA for r in resultados):
+            return boleto["apuesta"], aciertos
+        nueva = (boleto.get("directo") or {}).get("cuota")
+        return (ganancia(boleto["apuesta"], float(nueva)) if nueva else boleto["apuesta"]), aciertos
     return ganancia(boleto["apuesta"], float(boleto["cuota"])), aciertos
 
 
@@ -316,7 +359,7 @@ def sync_puntos():
         .select(
             "id, usuario_id, partido_id, goles_local, goles_visitante, goleador_id, respuestas,"
             " comodin, puntos_obtenidos, exacto, detalle,"
-            " boletos(id, selecciones, apuesta, cuota, ganado, aciertos)"
+            " boletos(id, selecciones, apuesta, cuota, ganado, aciertos, directo)"
         )
         .in_("partido_id", list(reales))
         .execute()

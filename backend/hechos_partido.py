@@ -197,45 +197,46 @@ def _datos_espn(partido: dict, plantilla: list[dict]) -> dict | None:
         except (KeyError, TypeError, ValueError):
             pass
 
-    # Lo de cada jugador del Sevilla en los 90 minutos
+    # Lo de cada jugador del Sevilla en los 90 minutos, si fue titular y por quién
+    # lo cambiaron (las apuestas de jugador solo valen con titulares y pasan al
+    # que entra por él). Clave: nuestro id, o
+    # "espn:<id>" si no está en la plantilla (un canterano, por ejemplo)
+    clave_de: dict[str, str] = {}
+    for ro in d.get("rosters", []):
+        for p in ro.get("roster", []):
+            a = p.get("athlete", {})
+            eid = str(a.get("id"))
+            clave_de[eid] = _jugador(a.get("displayName", ""), p.get("jersey"), plantilla) or f"espn:{eid}"
     jugadores: dict[str, dict] = {}
     for ro in d.get("rosters", []):
         if str(ro.get("team", {}).get("id")) != ESPN_SEVILLA_ID:
             continue
         for p in ro.get("roster", []):
             st = {s["name"]: s.get("value") or 0 for s in p.get("stats", [])}
-            if not (p.get("starter") or st.get("appearances") or st.get("subIns")):
+            if not (p.get("starter") or p.get("subbedIn") or st.get("appearances") or st.get("subIns")):
                 continue  # no salió al campo
-            a = p.get("athlete", {})
-            jid = _jugador(a.get("displayName", ""), p.get("jersey"), plantilla)
-            if not jid:
-                continue
-            j = {"goles": 0, "asist": 0, "tarjeta": False}
+            j = {"goles": 0, "asist": 0, "tarjeta": False, "titular": bool(p.get("starter"))}
             if not prorroga:
                 j["tiros"] = int(st.get("totalShots", 0))
                 j["puerta"] = int(st.get("shotsOnTarget", 0))
-            jugadores[jid] = j
-    if jugadores:
-        ids = {}
-        for ro in d.get("rosters", []):
-            for p in ro.get("roster", []):
-                ids[str(p.get("athlete", {}).get("id"))] = _jugador(
-                    p.get("athlete", {}).get("displayName", ""), p.get("jersey"), plantilla
-                )
-        for k in d.get("keyEvents", []):
-            if k.get("period", {}).get("number", 1) > 2 or str(k.get("team", {}).get("id")) != ESPN_SEVILLA_ID:
-                continue
-            tipo = k.get("type", {}).get("text", "")
-            gente = [ids.get(str(x.get("athlete", {}).get("id"))) for x in k.get("participants", [])]
-            if k.get("scoringPlay") and not re.search(r"own goal", tipo, re.I):
-                if gente and gente[0] in jugadores:
-                    jugadores[gente[0]]["goles"] += 1
-                if len(gente) > 1 and gente[1] in jugadores:
-                    jugadores[gente[1]]["asist"] += 1
-            elif re.search(r"card", tipo, re.I) and gente and gente[0] in jugadores:
-                jugadores[gente[0]]["tarjeta"] = True
-        if cuadran:
-            hechos["jugadores"] = jugadores
+            sustituto = (p.get("subbedOutFor") or {}).get("athlete", {}).get("id")
+            if p.get("subbedOut") and sustituto:
+                j["sale_por"] = clave_de.get(str(sustituto), f"espn:{sustituto}")
+            jugadores[clave_de[str(p.get("athlete", {}).get("id"))]] = j
+    for k in d.get("keyEvents", []):
+        if k.get("period", {}).get("number", 1) > 2 or str(k.get("team", {}).get("id")) != ESPN_SEVILLA_ID:
+            continue
+        tipo = k.get("type", {}).get("text", "")
+        gente = [clave_de.get(str(x.get("athlete", {}).get("id"))) for x in k.get("participants", [])]
+        if k.get("scoringPlay") and not re.search(r"own goal", tipo, re.I):
+            if gente and gente[0] in jugadores:
+                jugadores[gente[0]]["goles"] += 1
+            if len(gente) > 1 and gente[1] in jugadores:
+                jugadores[gente[1]]["asist"] += 1
+        elif re.search(r"card", tipo, re.I) and gente and gente[0] in jugadores:
+            jugadores[gente[0]]["tarjeta"] = True
+    if jugadores and cuadran:
+        hechos["jugadores"] = jugadores
     # El minuto 75 empieza a los 74:00 de juego
     hechos["gol_final"] = "si" if any(g[0] == 2 and g[1] >= 74 * 60 for g in goles) else "no"
     if cuadran:
