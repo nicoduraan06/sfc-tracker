@@ -68,6 +68,7 @@ export default function TarjetaTemporada({ usuarioId }: { usuarioId: string }) {
       <button
         type="button"
         onClick={() => setDesplegada(true)}
+        data-tutorial="porra-temporada"
         aria-expanded={false}
         className="flex w-full items-center gap-3 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 px-4 py-2.5 text-left text-white shadow-sm transition-transform active:scale-[0.98]"
       >
@@ -83,7 +84,8 @@ export default function TarjetaTemporada({ usuarioId }: { usuarioId: string }) {
   }
 
   return (
-    <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-amber-400 via-amber-500 to-orange-600 p-5 text-white shadow-lg">
+    <section
+      data-tutorial="porra-temporada" className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-amber-400 via-amber-500 to-orange-600 p-5 text-white shadow-lg">
       <span
         aria-hidden
         className="pointer-events-none absolute -top-6 -right-4 text-8xl opacity-20"

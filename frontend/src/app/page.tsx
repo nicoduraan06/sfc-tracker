@@ -70,6 +70,7 @@ export default async function Home() {
       )}
 
       {sevilla && (
+        <div data-tutorial="sevilla">
         <Seccion titulo="Cómo va el Sevilla">
           <Resumen
             posicion={sevilla.posicion}
@@ -78,6 +79,7 @@ export default async function Home() {
             resultados={resultados}
           />
         </Seccion>
+        </div>
       )}
 
       {resultados.length > 0 && (

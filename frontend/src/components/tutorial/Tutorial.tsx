@@ -8,7 +8,6 @@ import Moneda from "@/components/ui/Moneda";
 import { avisarCambioSaldo } from "@/lib/bilardines";
 import { cobrarRegaloBienvenida, marcarTutorial } from "@/lib/pretemporada";
 import { apuntarTutorialEnCurso, EVENTO_TUTORIAL } from "@/lib/tutorial";
-import { hayCuotas } from "@/lib/cuotas";
 
 // El tutorial: va por las páginas de verdad, oscurece la pantalla salvo lo que
 // explica (marcado con data-tutorial="..."), lo rodea con tiza, le pone una
@@ -16,13 +15,17 @@ import { hayCuotas } from "@/lib/cuotas";
 
 type Paso = {
   ruta: string;
-  /** valor de data-tutorial de lo que se ilumina (sin él, la pizarra va al centro) */
-  marca?: string;
+  /** valor de data-tutorial de lo que se ilumina (sin él, la pizarra va al centro).
+   *  Con varios, el primero que esté en pantalla */
+  marca?: string | string[];
   titulo: string;
   texto: string;
   regalo?: boolean;
   /** al llegar, se abre la presentación de la moneda */
   moneda?: boolean;
+  /** si lo que explica no está ahora en la app (p. ej. la porra de temporada
+   *  fuera de plazo), el paso se salta */
+  opcional?: boolean;
 };
 
 const PASOS: Paso[] = [
@@ -31,7 +34,27 @@ const PASOS: Paso[] = [
     marca: "partido",
     titulo: "El próximo partido",
     texto:
-      "La cuenta atrás para el siguiente partido del Sevilla. Desde aquí haces tu porra o lo sigues en directo.",
+      "La cuenta atrás para el siguiente partido del Sevilla. Desde aquí haces tu porra y lo sigues en directo, con avisos de goles y de la alineación.",
+  },
+  {
+    ruta: "/",
+    marca: "partido",
+    titulo: "Descanso y MVP",
+    texto:
+      "En el descanso se abre aquí El Descanso: minijuegos y una trivia que dan Bilardines. Y al acabar, vota al MVP del partido.",
+  },
+  {
+    ruta: "/",
+    marca: "sevilla",
+    titulo: "Cómo va el Sevilla",
+    texto:
+      "Más abajo, en el inicio: la racha, los últimos resultados, la enfermería, la última hora y la clasificación.",
+  },
+  {
+    ruta: "/",
+    marca: "plantilla",
+    titulo: "La plantilla",
+    texto: "Aquí arriba tienes a todos los jugadores, con su ficha, sus números y su trayectoria.",
   },
   {
     ruta: "/",
@@ -41,13 +64,25 @@ const PASOS: Paso[] = [
   },
   {
     ruta: "/porra",
-    marca: "porra",
-    titulo: "La porra",
-    // Desde el Cartagena (15/12/2026) la porra es con boletos y cuotas
+    marca: ["porra-mercados", "porra"],
+    titulo: "Tu boleto",
     texto:
-      hayCuotas()
-        ? "Cada partido tienes 10 puntos para apostar antes de que empiece: todo a un boleto o repartido entre varios, sueltos o combinados. Cada boleto que sale suma lo apostado × la cuota; los que fallan, nada. Si ganas uno de cuota 10 o más, +10 Bilardines. Usa tu comodín para duplicar."
-        : "Pronostica el resultado antes de que empiece: exacto 3 puntos (y +10 Bilardines), la diferencia de goles 2 y quién gana 1. Suma más con el goleador y las preguntas, y usa tu comodín para duplicar.",
+      "Cada partido tienes 10 puntos para apostar antes de que empiece. Puedes hacer apuestas simples, de una sola cosa (gana el Sevilla, 2-0…), o combinadas, juntando varias: pagan más, pero tienen que salir todas. Si sale, ganas lo apostado × la cuota, y con cuota 10 o más, +10 Bilardines.",
+  },
+  {
+    ruta: "/porra",
+    marca: ["porra-pestanas", "porra"],
+    titulo: "Boletos en directo",
+    texto:
+      "En Mis boletos ves cómo van durante el partido: lo que se cumple se pone en verde. Lo de un jugador solo vale si es titular; si lo cambian, pasa al que entra. Y una vez por ronda, tu comodín duplica.",
+  },
+  {
+    ruta: "/porra",
+    marca: "porra-temporada",
+    opcional: true,
+    titulo: "Porra de temporada",
+    texto:
+      "Una vez al año: acierta el puesto del Sevilla, su máximo goleador y su máximo asistidor. Si clavas las tres, +1.000 Bilardines.",
   },
   {
     ruta: "/ligas",
@@ -70,30 +105,26 @@ const PASOS: Paso[] = [
     moneda: true,
     titulo: "Tus Bilardines",
     texto:
-      hayCuotas()
-        ? "Aquí ves los que tienes. Se ganan en las ligas, ganando boletos de cuota alta, completando páginas del álbum y con misiones."
-        : "Aquí ves los que tienes. Se ganan en las ligas, con porras exactas, completando páginas del álbum y con misiones.",
+      "Aquí ves los que tienes. Se ganan en las ligas, con boletos de cuota alta, en El Descanso, completando páginas del álbum y con misiones.",
   },
   {
     ruta: "/cartas",
     marca: "album",
     titulo: "Tu álbum",
-    texto:
-      "Colecciona las leyendas del Sevilla. Cada página que completes tiene premio.",
+    texto: "Colecciona las leyendas del Sevilla. Cada página que completes tiene premio.",
   },
   {
     ruta: "/noticias",
     marca: "noticias",
     titulo: "Noticias",
-    texto:
-      "Toda la actualidad del Sevilla: oficiales, rumores, lesiones, cantera… y te avisamos de lo importante.",
+    texto: "Toda la actualidad del Sevilla: oficiales, rumores, lesiones, cantera… y te avisamos de lo importante.",
   },
   {
     ruta: "/noticias",
     marca: "perfil",
     titulo: "Tu perfil",
     texto:
-      "Aquí cambias tu nombre, activas o quitas los avisos y puedes volver a ver este tutorial cuando quieras.",
+      "Tu nombre y tu foto, los avisos, tus logros y todas tus apuestas. Al acabar la temporada, aquí te espera tu resumen. Y puedes volver a ver este tutorial.",
   },
   {
     ruta: "/",
@@ -108,12 +139,14 @@ type Caja = { x: number; y: number; w: number; h: number };
 
 const HOLGURA = 8;
 
-function buscar(marca: string): HTMLElement | null {
-  // Si hay varias (p. ej. en distintas capas), la que se ve
-  const todas = [
-    ...document.querySelectorAll<HTMLElement>(`[data-tutorial="${marca}"]`),
-  ];
-  return todas.find((e) => e.getClientRects().length > 0) ?? null;
+function buscar(marca: string | string[]): HTMLElement | null {
+  for (const m of Array.isArray(marca) ? marca : [marca]) {
+    // Si hay varias (p. ej. en distintas capas), la que se ve
+    const todas = [...document.querySelectorAll<HTMLElement>(`[data-tutorial="${m}"]`)];
+    const vista = todas.find((e) => e.getClientRects().length > 0);
+    if (vista) return vista;
+  }
+  return null;
 }
 
 // Rectángulo redondeado "a mano" para rodear lo que se explica
@@ -141,12 +174,22 @@ export default function Tutorial() {
   );
 
   const paso = indice !== null ? PASOS[indice] : null;
+  // Hacia dónde se va (para saltar los pasos opcionales en el mismo sentido)
+  const sentidoRef = useRef(1);
+  const ir = useCallback((n: number) => {
+    setIndice((i) => {
+      if (i === null) return i;
+      sentidoRef.current = n >= i ? 1 : -1;
+      return Math.max(0, Math.min(PASOS.length - 1, n));
+    });
+  }, []);
 
   // Arrancar (desde la bienvenida o el perfil)
   useEffect(() => {
     const empezar = () => {
       setRegalo("nada");
       setMoneda("pendiente");
+      sentidoRef.current = 1;
       setIndice(0);
     };
     window.addEventListener(EVENTO_TUTORIAL, empezar);
@@ -219,6 +262,11 @@ export default function Tutorial() {
             : nueva,
         );
         setBuscando(false);
+      } else if (paso.opcional && performance.now() - inicio > 1500) {
+        // No está ahora en la app: al siguiente (o al anterior, si se iba atrás)
+        vivo = false;
+        setIndice((i) => (i === null ? i : Math.max(0, Math.min(PASOS.length - 1, i + sentidoRef.current))));
+        return;
       } else if (!paso.marca || performance.now() - inicio > 2500) {
         // No está en esta página (o tarda demasiado): la pizarra sola
         setCaja(null);
@@ -479,7 +527,7 @@ export default function Tutorial() {
                 {indice > 0 ? (
                   <button
                     type="button"
-                    onClick={() => setIndice(indice - 1)}
+                    onClick={() => ir(indice - 1)}
                     className="tiza px-2 py-2 text-xl opacity-75"
                   >
                     ← Atrás
@@ -498,7 +546,7 @@ export default function Tutorial() {
                 ) : (
                   <button
                     type="button"
-                    onClick={() => setIndice(indice + 1)}
+                    onClick={() => ir(indice + 1)}
                     className="tiza rounded-full border-2 border-[#f3f1e8] bg-[#f3f1e8]/10 px-5 py-2 text-2xl font-bold active:scale-95"
                   >
                     Siguiente →

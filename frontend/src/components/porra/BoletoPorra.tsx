@@ -396,7 +396,9 @@ export default function BoletoPorra({
       <CabeceraPartido partido={partido} ahora={ahora} abierta={abierta} apostado={apostado} comodin={comodin} />
 
       {/* Pestañas */}
-      <div className="sticky top-[calc(env(safe-area-inset-top)+4.5rem)] z-20 -mx-1 flex gap-1 rounded-full bg-superficie-2/90 p-1 backdrop-blur">
+      <div
+        data-tutorial="porra-pestanas"
+        className="sticky top-[calc(env(safe-area-inset-top)+4.5rem)] z-20 -mx-1 flex gap-1 rounded-full bg-superficie-2/90 p-1 backdrop-blur">
         {PESTANAS.map((p) => (
           <button
             key={p}
@@ -462,7 +464,7 @@ export default function BoletoPorra({
               </div>
 
               {/* Grupos de mercados */}
-              <div className="carrusel -mx-4 mt-3 gap-2 px-4">
+              <div data-tutorial="porra-mercados" className="carrusel -mx-4 mt-3 gap-2 px-4">
                 {GRUPOS.filter(([g]) => lista.some((m) => m.grupo === g)).map(([g, emoji]) => {
                   const n = boleto.filter((s) => lista.find((m) => m.clave === s.mercado)?.grupo === g).length;
                   return (

@@ -66,6 +66,7 @@ function BotonPlantilla({ activo }: { activo: boolean }) {
     <Link
       href="/plantilla"
       aria-label="Plantilla"
+      data-tutorial="plantilla"
       className={`flex size-9 items-center justify-center rounded-full transition-transform active:scale-95 ${
         activo ? "bg-sevilla text-white shadow-lg shadow-sevilla/30" : "bg-superficie-2 text-texto-2"
       }`}
