@@ -1,8 +1,8 @@
 "use client";
 
-// La porra como boleto de apuestas: mercados con su cuota, el usuario elige lo
-// que quiera (una apuesta o varias, que van combinadas) y si acierta todo suma
-// cuota × 10 puntos.
+// La porra como casa de apuestas: cada usuario tiene 10 puntos por partido y los
+// reparte entre los boletos que quiera (una apuesta suelta o una combinada).
+// Cada boleto ganado suma apuesta × cuota; los perdidos, nada.
 
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
@@ -11,11 +11,15 @@ import { Comodin } from "@/components/porra/ExtrasPorra";
 import type { PartidoPorra } from "@/components/TarjetaPorra";
 import { revisarLogros } from "@/lib/avisoLogro";
 import {
+  MAX_BOLETOS,
   MAX_SELECCIONES,
+  PUNTOS_POR_PARTIDO,
   cuota,
+  ganancia,
   mercados,
-  puntosDe,
   textoCuota,
+  textoSeleccion,
+  type BoletoApostado,
   type Mercado,
   type Modelo,
   type Seleccion,
@@ -24,7 +28,7 @@ import { nombreCompeticion, nombreCorto } from "@/lib/equipos";
 import { comodinGastado } from "@/lib/porraExtra";
 import { supabase } from "@/lib/supabase";
 
-export type MiBoleto = { boleto: Seleccion[]; cuota: number; comodin: boolean };
+export type MisBoletos = { boletos: BoletoApostado[]; comodin: boolean };
 
 const formato = new Intl.DateTimeFormat("es-ES", {
   weekday: "long",
@@ -37,8 +41,10 @@ const formato = new Intl.DateTimeFormat("es-ES", {
 
 const GRUPOS = ["Principales", "Goles", "Goleadores", "Minutos", "Más"];
 
-const iguales = (a: Seleccion[], b: Seleccion[]) =>
-  a.length === b.length && a.every((x) => b.some((y) => y.mercado === x.mercado && y.opcion === x.opcion));
+const clave = (b: BoletoApostado) =>
+  `${b.apuesta}|${b.selecciones.map((s) => `${s.mercado}=${s.opcion}`).sort().join(",")}`;
+const mismos = (a: BoletoApostado[], b: BoletoApostado[]) =>
+  a.map(clave).sort().join(";") === b.map(clave).sort().join(";");
 
 function Boton({
   texto,
@@ -80,11 +86,14 @@ export default function BoletoPorra({
 }: {
   partido: PartidoPorra;
   modelo: Modelo;
-  mio?: MiBoleto;
+  mio?: MisBoletos;
   usuarioId: string;
   onGuardado: () => void;
 }) {
-  const [boleto, setBoleto] = useState<Seleccion[]>(mio?.boleto ?? []);
+  // Los boletos ya hechos y el que se está montando
+  const [boletos, setBoletos] = useState<BoletoApostado[]>(mio?.boletos ?? []);
+  const [boleto, setBoleto] = useState<Seleccion[]>([]);
+  const [apuesta, setApuesta] = useState(PUNTOS_POR_PARTIDO);
   const [comodin, setComodin] = useState(mio?.comodin ?? false);
   const [grupo, setGrupo] = useState("Principales");
   const [jugadores, setJugadores] = useState<{ id: string; nombre: string }[]>([]);
@@ -138,15 +147,25 @@ export default function BoletoPorra({
   }, [lista, grupo, boleto, modelo]);
 
   const total = boleto.length ? cuota(boleto, modelo) : null;
-  const cambiado = !mio || !iguales(mio.boleto, boleto) || mio.comodin !== comodin;
+  const apostado = boletos.reduce((s, b) => s + b.apuesta, 0);
+  const quedan = PUNTOS_POR_PARTIDO - apostado;
+  const enJuego = Math.min(apuesta, quedan);
+  const maximo = boletos.reduce((s, b) => s + ganancia(b.apuesta, b.cuota), 0) * (comodin ? 2 : 1);
+  const cambiado = !mio || !mismos(mio.boletos, boletos) || mio.comodin !== comodin;
+  const nombres = useMemo(() => new Map(jugadores.map((j) => [j.id, j.nombre])), [jugadores]);
 
   const texto = (s: Seleccion) => {
-    const m = lista.find((x) => x.clave === s.mercado);
-    const o = m?.opciones.find((x) => x.valor === s.opcion);
     if (s.mercado === "exacto") return `Resultado ${s.opcion} (Sevilla-${rival})`;
-    if (s.mercado === "goleador") return `Marca ${o?.texto ?? "?"}`;
-    return m && o ? `${m.titulo}: ${o.texto}` : s.opcion;
+    return textoSeleccion(s, rival, nombres);
   };
+
+  function anadir() {
+    if (!total || enJuego < 1 || boletos.length >= MAX_BOLETOS) return;
+    setBoletos((b) => [...b, { selecciones: boleto, apuesta: enJuego, cuota: total }]);
+    setBoleto([]);
+    setApuesta(Math.max(1, quedan - enJuego));
+    setError(null);
+  }
 
   function elegir(mercado: string, opcion: string) {
     setError(null);
@@ -166,7 +185,14 @@ export default function BoletoPorra({
     const r = await fetch(metodo === "POST" ? "/api/boleto" : `/api/boleto?partido=${partido.id}`, {
       method: metodo,
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token}` },
-      body: metodo === "POST" ? JSON.stringify({ partido: partido.id, boleto, comodin }) : undefined,
+      body:
+        metodo === "POST"
+          ? JSON.stringify({
+              partido: partido.id,
+              boletos: boletos.map((b) => ({ selecciones: b.selecciones, apuesta: b.apuesta })),
+              comodin,
+            })
+          : undefined,
     }).catch(() => null);
     setGuardando(false);
     if (!r?.ok) {
@@ -175,10 +201,16 @@ export default function BoletoPorra({
       return;
     }
     if (metodo === "DELETE") {
+      setBoletos([]);
       setBoleto([]);
+      setApuesta(PUNTOS_POR_PARTIDO);
       setComodin(false);
+    } else {
+      // Las cuotas buenas son las del servidor
+      const r2 = await r.json().catch(() => null);
+      if (Array.isArray(r2?.boletos)) setBoletos(r2.boletos);
     }
-    setHecho(metodo === "POST" ? "¡Boleto guardado! ✓" : "Boleto quitado");
+    setHecho(metodo === "POST" ? "¡Boletos guardados! ✓" : "Boletos quitados");
     setTimeout(() => setHecho(null), 2200);
     onGuardado();
     revisarLogros();
@@ -195,7 +227,7 @@ export default function BoletoPorra({
             <span className="flex size-4 items-center justify-center rounded-full bg-emerald-500 text-[10px] text-white">
               ✓
             </span>
-            Boleto hecho
+            {mio.boletos.length} {mio.boletos.length === 1 ? "boleto" : "boletos"}
           </span>
         )}
       </div>
@@ -276,36 +308,129 @@ export default function BoletoPorra({
         </p>
       </div>
 
-      {/* El boleto */}
-      <div className="mt-5 rounded-2xl bg-superficie-2 p-4">
+      {/* El boleto que se está montando */}
+      <div className="sticky bottom-24 z-10 mt-5 rounded-2xl bg-superficie-2 p-4 shadow-lg ring-1 ring-black/5">
         <div className="flex items-baseline justify-between">
-          <p className="etiqueta">
-            Tu boleto {boleto.length > 1 && "· combinada"}
-          </p>
-          <p className="text-xs text-texto-4">
-            {boleto.length}/{MAX_SELECCIONES}
+          <p className="etiqueta">{boleto.length > 1 ? "Combinada" : "Nuevo boleto"}</p>
+          <p className="text-xs font-semibold text-texto-3">
+            Te quedan <span className="font-black text-texto">{quedan}</span> de {PUNTOS_POR_PARTIDO} puntos
           </p>
         </div>
         {boleto.length === 0 ? (
-          <p className="mt-2 text-sm text-texto-3">Toca una cuota para añadirla. Puedes elegir una sola o combinar varias.</p>
+          <p className="mt-2 text-sm text-texto-3">
+            {quedan > 0
+              ? "Toca una cuota para empezar un boleto. Puedes elegir una sola o combinar varias."
+              : "Ya has repartido tus 10 puntos. Quita un boleto si quieres cambiar algo."}
+          </p>
         ) : (
-          <ul className="mt-2 flex flex-col gap-1">
-            <AnimatePresence initial={false}>
-              {boleto.map((s) => (
-                <motion.li
-                  key={s.mercado}
-                  layout
-                  initial={{ opacity: 0, x: -10 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: 10 }}
-                  className="flex items-center gap-2 text-sm"
+          <>
+            <ul className="mt-2 flex flex-col gap-1">
+              <AnimatePresence initial={false}>
+                {boleto.map((s) => (
+                  <motion.li
+                    key={s.mercado}
+                    layout
+                    initial={{ opacity: 0, x: -10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: 10 }}
+                    className="flex items-center gap-2 text-sm"
+                  >
+                    <span className="flex-1 font-medium">{texto(s)}</span>
+                    <button
+                      type="button"
+                      onClick={() => elegir(s.mercado, s.opcion)}
+                      aria-label="Quitar del boleto"
+                      className="flex size-6 items-center justify-center rounded-full text-texto-4 active:bg-superficie"
+                    >
+                      ✕
+                    </button>
+                  </motion.li>
+                ))}
+              </AnimatePresence>
+            </ul>
+            <div className="mt-3 flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs text-texto-3">Cuota</p>
+                <p className="text-xl font-black tabular-nums">{total ? textoCuota(total) : "—"}</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  aria-label="Apostar un punto menos"
+                  onClick={() => setApuesta(Math.max(1, enJuego - 1))}
+                  disabled={enJuego <= 1}
+                  className="flex size-9 items-center justify-center rounded-full bg-superficie text-lg font-bold disabled:opacity-30"
                 >
-                  <span className="flex-1 font-medium">{texto(s)}</span>
+                  −
+                </button>
+                <div className="w-14 text-center">
+                  <p className="text-xl leading-none font-black tabular-nums">{Math.max(enJuego, 0)}</p>
+                  <p className="text-[10px] text-texto-4">puntos</p>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Apostar un punto más"
+                  onClick={() => setApuesta(Math.min(quedan, enJuego + 1))}
+                  disabled={enJuego >= quedan}
+                  className="flex size-9 items-center justify-center rounded-full bg-superficie text-lg font-bold disabled:opacity-30"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={anadir}
+              disabled={!total || quedan < 1 || boletos.length >= MAX_BOLETOS}
+              className="mt-3 w-full rounded-full bg-texto py-3 text-sm font-bold text-fondo transition-transform active:scale-[0.97] disabled:opacity-30"
+            >
+              {quedan < 1
+                ? "No te quedan puntos"
+                : `Añadir boleto · si sale, +${total ? ganancia(enJuego, total) : 0} pts`}
+            </button>
+          </>
+        )}
+      </div>
+
+      {/* Los boletos del partido */}
+      <div className="mt-4 rounded-2xl bg-superficie-2 p-4">
+        <div className="flex items-baseline justify-between">
+          <p className="etiqueta">Tus boletos</p>
+          <p className="text-xs text-texto-4">
+            {apostado}/{PUNTOS_POR_PARTIDO} puntos apostados
+          </p>
+        </div>
+        {boletos.length === 0 ? (
+          <p className="mt-2 text-sm text-texto-3">
+            Aún no has hecho ninguno. Puedes meterlo todo a uno o repartir: una difícil y otra fácil para
+            asegurar.
+          </p>
+        ) : (
+          <ul className="mt-2 flex flex-col gap-2">
+            <AnimatePresence initial={false}>
+              {boletos.map((b, i) => (
+                <motion.li
+                  key={clave(b) + i}
+                  layout
+                  initial={{ opacity: 0, y: -6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, height: 0 }}
+                  className="flex items-center gap-3 rounded-xl bg-superficie p-3"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm leading-snug font-medium">
+                      {b.selecciones.map((s) => texto(s)).join(" + ")}
+                    </p>
+                    <p className="mt-0.5 text-xs text-texto-3">
+                      {b.apuesta} {b.apuesta === 1 ? "punto" : "puntos"} a {textoCuota(b.cuota)} ·{" "}
+                      <span className="font-bold text-exito">si sale, +{ganancia(b.apuesta, b.cuota)}</span>
+                    </p>
+                  </div>
                   <button
                     type="button"
-                    onClick={() => elegir(s.mercado, s.opcion)}
-                    aria-label="Quitar del boleto"
-                    className="flex size-6 items-center justify-center rounded-full text-texto-4 active:bg-superficie"
+                    onClick={() => setBoletos((l) => l.filter((_, k) => k !== i))}
+                    aria-label="Quitar este boleto"
+                    className="flex size-7 shrink-0 items-center justify-center rounded-full text-texto-4 active:bg-superficie-2"
                   >
                     ✕
                   </button>
@@ -320,34 +445,45 @@ export default function BoletoPorra({
         </div>
 
         <div className="mt-3 flex items-end justify-between">
-          <div>
-            <p className="text-xs text-texto-3">Cuota</p>
-            <p className="text-2xl font-black tabular-nums">{total ? textoCuota(total) : "—"}</p>
-          </div>
-          <div className="text-right">
-            <p className="text-xs text-texto-3">Si aciertas todo</p>
-            <p className="text-2xl font-black text-exito tabular-nums">
-              {total ? `${puntosDe(total, comodin)} pts` : "—"}
-            </p>
-          </div>
+          <p className="text-xs text-texto-3">Si salen todos</p>
+          <p className="text-2xl font-black text-exito tabular-nums">{boletos.length ? `${maximo} pts` : "—"}</p>
         </div>
+        {quedan > 0 && boletos.length > 0 && (
+          <p className="mt-1 text-right text-[11px] text-texto-4">
+            Te quedan {quedan} sin apostar: lo que no apuestes no suma.
+          </p>
+        )}
 
         {error && <p className="mt-3 text-center text-sm text-acento">{error}</p>}
 
         <button
           type="button"
           onClick={() => llamar("POST")}
-          disabled={guardando || !cambiado || boleto.length === 0 || total === null}
+          disabled={guardando || !cambiado || boletos.length === 0}
           className={`mt-3 w-full rounded-full py-3.5 text-sm font-bold transition-all active:scale-[0.97] ${
             hecho
               ? "bg-emerald-500 text-white"
-              : cambiado && boleto.length > 0
+              : cambiado && boletos.length > 0
                 ? "bg-gradient-to-b from-[#ef1b2a] to-sevilla text-white shadow-lg shadow-sevilla/30"
                 : "bg-superficie text-texto-3"
           }`}
         >
-          {hecho ?? (guardando ? "Guardando…" : mio ? (cambiado ? "Cambiar boleto" : "Guardado · cámbialo hasta el inicio") : "Guardar boleto")}
+          {hecho ??
+            (guardando
+              ? "Guardando…"
+              : mio
+                ? cambiado
+                  ? "Guardar cambios"
+                  : "Guardado · puedes cambiarlo hasta el inicio"
+                : boletos.length > 1
+                  ? `Guardar mis ${boletos.length} boletos`
+                  : "Guardar boleto")}
         </button>
+        {boleto.length > 0 && cambiado && (
+          <p className="mt-2 text-center text-[11px] text-texto-4">
+            El boleto que estás montando no se guarda hasta que lo añadas.
+          </p>
+        )}
         {mio && (
           <button
             type="button"
@@ -355,7 +491,7 @@ export default function BoletoPorra({
             disabled={guardando}
             className="mt-2 w-full text-xs font-medium text-texto-4"
           >
-            Quitar mi boleto
+            Quitar todos mis boletos
           </button>
         )}
       </div>

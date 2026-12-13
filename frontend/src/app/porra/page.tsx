@@ -3,11 +3,11 @@
 import { useEffect, useState } from "react";
 import { nombreCorto } from "@/lib/equipos";
 import MiLiga from "@/components/MiLiga";
-import BoletoPorra, { type MiBoleto } from "@/components/porra/BoletoPorra";
+import BoletoPorra, { type MisBoletos } from "@/components/porra/BoletoPorra";
 import TarjetaPorra, { type MiPorra, type PartidoPorra } from "@/components/TarjetaPorra";
 import { BotonEnlace } from "@/components/ui/Boton";
 import Seccion from "@/components/ui/Seccion";
-import { PUNTOS_POR_CUOTA, textoCuota, type Modelo } from "@/lib/cuotas";
+import { PUNTOS_POR_PARTIDO, ganancia, type BoletoApostado, type Modelo } from "@/lib/cuotas";
 import { supabase } from "@/lib/supabase";
 import { PUNTOS } from "@/lib/porraExtra";
 import { useUsuario } from "@/lib/useUsuario";
@@ -28,28 +28,28 @@ async function cargarPorra(usuarioId: string) {
   if (error) throw error;
 
   const fila = ((data ?? [])[0] ?? null) as (PartidoPorra & { modelo: Modelo | null }) | null;
-  if (!fila) return { partido: null, modelo: null, mia: undefined, boleto: undefined };
+  if (!fila) return { partido: null, modelo: null, mia: undefined, boletos: undefined };
   const { modelo, ...partido } = fila;
 
   const { data: porra } = await supabase
     .from("porras")
-    .select("partido_id, goles_local, goles_visitante, goleador_id, respuestas, comodin, boleto, cuota")
+    .select("partido_id, goles_local, goles_visitante, goleador_id, respuestas, comodin, boletos(selecciones, apuesta, cuota)")
     .eq("usuario_id", usuarioId)
     .eq("partido_id", partido.id)
     .maybeSingle();
-  // Con modelo, el partido se juega con boleto y cuotas
-  const boleto = porra?.boleto
-    ? ({ boleto: porra.boleto, cuota: Number(porra.cuota), comodin: porra.comodin } as MiBoleto)
-    : undefined;
-  return { partido, modelo, mia: (porra && !porra.boleto ? porra : undefined) as MiPorra | undefined, boleto };
+  // Con modelo, el partido se juega con boletos y cuotas
+  const lista = ((porra?.boletos ?? []) as BoletoApostado[]).map((b) => ({ ...b, cuota: Number(b.cuota) }));
+  const boletos: MisBoletos | undefined = lista.length ? { boletos: lista, comodin: porra!.comodin } : undefined;
+  const mia = porra && porra.goles_local !== null ? (porra as unknown as MiPorra) : undefined;
+  return { partido, modelo, mia, boletos };
 }
 
 const VERDE = "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300";
 const AZUL = "bg-sky-500/15 text-sky-700 dark:text-sky-300";
 const REGLAS_BOLETO: [string, string][] = [
-  ["🎟️ Elige lo que quieras: una apuesta o una combinada", VERDE],
-  [`✓ Si aciertas todo · cuota × ${PUNTOS_POR_CUOTA} puntos`, AZUL],
-  ["✕ Si fallas algo · 0 puntos", AZUL],
+  [`🎟️ ${PUNTOS_POR_PARTIDO} puntos por partido para repartir en boletos`, VERDE],
+  ["✓ Boleto ganado · puntos apostados × cuota", AZUL],
+  ["✕ Boleto perdido · no suma", AZUL],
   ["🃏 Comodín · ×2", "bg-amber-500/15 text-amber-700 dark:text-amber-300"],
 ];
 const REGLAS: [string, string][] = [
@@ -62,7 +62,7 @@ const REGLAS: [string, string][] = [
 ];
 
 // Mientras se juega el partido: tu porra a la vista y aviso de cuándo se abre la siguiente
-function PorraEnJuego({ partido, mia, boleto }: { partido: PartidoPorra; mia?: MiPorra; boleto?: MiBoleto }) {
+function PorraEnJuego({ partido, mia, boletos }: { partido: PartidoPorra; mia?: MiPorra; boletos?: MisBoletos }) {
   const local = nombreCorto(partido.es_local ? "Sevilla FC" : partido.rival);
   const visitante = nombreCorto(partido.es_local ? partido.rival : "Sevilla FC");
   return (
@@ -74,11 +74,14 @@ function PorraEnJuego({ partido, mia, boleto }: { partido: PartidoPorra; mia?: M
       <p className="mt-4 text-lg font-bold">
         {local} - {visitante}
       </p>
-      {boleto ? (
+      {boletos ? (
         <p className="mt-2 text-sm text-texto-3">
-          Tu boleto: {boleto.boleto.length} {boleto.boleto.length === 1 ? "apuesta" : "apuestas"} a{" "}
-          <span className="text-2xl font-black text-texto">{textoCuota(boleto.cuota)}</span>
-          {boleto.comodin && <span className="ml-2 text-sm font-bold text-amber-600">🃏 ×2</span>}
+          {boletos.boletos.length} {boletos.boletos.length === 1 ? "boleto" : "boletos"} en juego · si salen
+          todos,{" "}
+          <span className="text-2xl font-black text-texto">
+            +{boletos.boletos.reduce((s, b) => s + ganancia(b.apuesta, b.cuota), 0) * (boletos.comodin ? 2 : 1)}
+          </span>
+          {boletos.comodin && <span className="ml-2 text-sm font-bold text-amber-600">🃏 ×2</span>}
         </p>
       ) : mia ? (
         <p className="mt-2 text-sm text-texto-3">
@@ -139,7 +142,7 @@ export default function PorraPage() {
         <h1 className="text-3xl font-black tracking-tight">La porra</h1>
         <p className="mt-1 text-sm text-texto-3">
           {modelo
-            ? "Haz tu boleto antes de que empiece el partido: cuanto más difícil, más paga."
+            ? `Reparte tus ${PUNTOS_POR_PARTIDO} puntos en los boletos que quieras antes de que empiece: cuanto más difícil, más paga.`
             : "Pronostica el resultado, el goleador y las preguntas antes de que empiece el partido."}
         </p>
         <div className="mt-3 flex flex-wrap gap-2 text-xs font-semibold">
@@ -164,7 +167,7 @@ export default function PorraPage() {
           <MiLiga usuarioId={usuarioId} version={version} />
 
           <Seccion
-            titulo={modelo ? (datos?.boleto ? "Tu boleto" : "Haz tu boleto") : datos?.mia ? "Tu porra" : "Haz tu porra"}
+            titulo={modelo ? (datos?.boletos ? "Tus boletos" : "Haz tus boletos") : datos?.mia ? "Tu porra" : "Haz tu porra"}
           >
             <div data-tutorial="porra" className="flex flex-col gap-4">
               {error && <p className="text-acento">No se pudo cargar el partido.</p>}
@@ -181,7 +184,7 @@ export default function PorraPage() {
                   key={partido.id}
                   partido={partido}
                   modelo={modelo}
-                  mio={datos?.boleto}
+                  mio={datos?.boletos}
                   usuarioId={usuarioId}
                   onGuardado={() => setVersion((v) => v + 1)}
                 />
@@ -197,7 +200,7 @@ export default function PorraPage() {
                 />
               )}
               {partido && ahora !== null && !abierta && (
-                <PorraEnJuego partido={partido} mia={datos?.mia} boleto={datos?.boleto} />
+                <PorraEnJuego partido={partido} mia={datos?.mia} boletos={datos?.boletos} />
               )}
               <p className="px-2 text-center text-xs text-texto-4">
                 Solo se juega la porra del siguiente partido. Puedes cambiarla
