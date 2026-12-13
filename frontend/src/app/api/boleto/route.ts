@@ -66,6 +66,14 @@ export async function POST(req: Request) {
     if (!boletoValido(b?.selecciones, modelo)) return mal("Hay un boleto que no es válido");
     const c = cuota(b.selecciones, modelo);
     if (c === null) return mal("Hay un boleto con una combinación que no puede darse");
+    // Las cuotas se ajustan con las casas de apuestas cada pocas horas: si la
+    // que vio el usuario ya no es la de ahora, no se apuesta sin que la vea
+    if (typeof b.cuota === "number" && Math.abs(b.cuota - c) > 1e-6) {
+      return Response.json(
+        { error: `Las cuotas se acaban de actualizar: ahora este boleto paga ${c.toFixed(2).replace(".", ",")}. Revísalo y vuelve a apostar.`, cambiadas: true },
+        { status: 409 },
+      );
+    }
     boletos.push({ selecciones: b.selecciones, apuesta, cuota: c });
   }
   if (boletos.reduce((t, b) => t + b.apuesta, 0) > PUNTOS_POR_PARTIDO) {

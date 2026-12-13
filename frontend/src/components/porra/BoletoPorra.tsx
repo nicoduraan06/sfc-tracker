@@ -314,7 +314,9 @@ export default function BoletoPorra({
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${data.session?.access_token}` },
       body: JSON.stringify({
         partido: partido.id,
-        boletos: soloComodin ? [] : [{ selecciones: boleto, apuesta: enJuego }],
+        // Con la cuota que se ve: si el servidor tiene otra (las cuotas se han
+        // actualizado), no apuesta y avisa
+        boletos: soloComodin ? [] : [{ selecciones: boleto, apuesta: enJuego, cuota: total }],
         comodin: soloComodin || comodin,
       }),
     }).catch(() => null);
@@ -324,6 +326,8 @@ export default function BoletoPorra({
     if (!r?.ok) {
       const e = await r?.json().catch(() => null);
       setError(e?.error ?? "No se pudo hacer la apuesta.");
+      // Cuotas nuevas: se recargan y el boleto se queda montado con ellas
+      if (e?.cambiadas) onGuardado();
       return;
     }
     const res = await r.json().catch(() => null);
