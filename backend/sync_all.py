@@ -7,6 +7,7 @@ plantilla va aparte, una vez al día (sync_transfermarkt.py).
 
 from main import sync_clasificacion, sync_partidos
 from sync_avisos import sync_avisos
+from cuotas import sync_cuotas
 from sync_bilardines import sync_bilardines
 from sync_lesiones import sync_lesiones
 from sync_noticias import sync_noticias
@@ -20,6 +21,7 @@ PASOS = [
     ("clasificacion", sync_clasificacion),
     ("puntos", sync_puntos),
     ("rondas", sync_rondas),
+    ("cuotas", sync_cuotas),
     ("bilardines", sync_bilardines),
     ("avisos", sync_avisos),
     ("noticias", sync_noticias),

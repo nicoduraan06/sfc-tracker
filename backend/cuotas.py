@@ -121,28 +121,132 @@ def probabilidades_1x2(ls: float, lr: float) -> tuple[float, float, float]:
     return g, e, p
 
 
-def opciones_goleadores(jugadores: list[dict], stats: dict[str, dict]) -> dict[str, float]:
+def opciones_goleadores(jugadores: list[dict], stats: dict[str, dict], partidos_jugados: int) -> dict[str, float]:
     """Por cada jugador, la parte de los goles del Sevilla que se espera que marque
-    él (contando con que no siempre juega). Mezcla sus goles de la temporada con lo
-    normal en su puesto."""
-    PUESTO = {"Offence": 0.16, "Midfield": 0.06, "Defence": 0.025}
-    goles_equipo = sum((s.get("goles") or 0) for s in stats.values()) or 1
-    minutos_max = max([(s.get("minutos") or 0) for s in stats.values()] + [1])
+    él en este partido: sus goles cada 90 minutos (mezclados con lo normal en su
+    puesto si ha jugado poco) por los minutos que suele jugar.
+    stats: goles y minutos de la temporada sumando todas las competiciones."""
+    POR_90 = {"Offence": 0.35, "Midfield": 0.14, "Defence": 0.08}
+    PRUDENCIA = 10  # partidos "de su puesto" que se le suponen de entrada
+    partidos_jugados = max(partidos_jugados, 1)
+    minutos_equipo = partidos_jugados * 90
+    goles_equipo = sum((s.get("goles") or 0) for s in stats.values())
+    por_partido = max(goles_equipo / partidos_jugados, 1.0)
     partes = {}
     for j in jugadores:
         if j.get("posicion") == "Goalkeeper" or j.get("baja"):
             continue
         s = stats.get(j["id"], {})
         goles, minutos = s.get("goles") or 0, s.get("minutos") or 0
-        juega = min(1.0, 0.25 + 0.75 * minutos / minutos_max)
-        previa = PUESTO.get(j.get("posicion") or "", 0.04)
-        # Cuantos más minutos lleva, más pesan sus goles de verdad
-        peso = min(1.0, minutos / 900)
-        por_gol = goles / goles_equipo if goles_equipo else 0
-        parte = peso * max(por_gol, previa * 0.5) + (1 - peso) * previa
-        partes[j["id"]] = parte * juega
-    # Entre todos no pueden pasar del 90 % de los goles (hay goles en propia puerta)
+        previa = POR_90.get(j.get("posicion") or "", 0.08)
+        por_90 = (goles + PRUDENCIA * previa) / (minutos / 90 + PRUDENCIA)
+        juega = min(0.95, max(0.25, 1.1 * minutos / minutos_equipo))
+        partes[j["id"]] = por_90 * juega / por_partido
+    # Entre todos no pueden pasar del 92 % de los goles (hay goles en propia puerta)
     total = sum(partes.values())
-    if total > 0.9:
-        partes = {k: v * 0.9 / total for k, v in partes.items()}
+    if total > 0.92:
+        partes = {k: v * 0.92 / total for k, v in partes.items()}
     return {k: round(v, 4) for k, v in partes.items()}
+
+
+# --- Modelo de cada partido --------------------------------------------------
+
+# Las apuestas con cuotas empiezan en la ronda 2 (Villarreal - Sevilla, 3/1/2027).
+# Los partidos anteriores siguen con la porra de antes.
+APUESTAS_DESDE = "2026-12-20"
+
+
+def _evento(partido: dict) -> dict | None:
+    """El partido en el calendario de ESPN (para saber el id del rival)."""
+    from datetime import datetime, timedelta
+
+    inicio = datetime.fromisoformat(partido["fecha"].replace("Z", "+00:00"))
+    base = "https://site.api.espn.com/apis/site/v2/sports/soccer/all/teams/243/schedule"
+    for url in (f"{base}?fixture=true", base):
+        try:
+            eventos = httpx.get(url, timeout=20).json().get("events", [])
+        except Exception:  # noqa: BLE001
+            continue
+        for e in eventos:
+            fecha = datetime.fromisoformat(e["date"].replace("Z", "+00:00"))
+            if abs(fecha - inicio) < timedelta(hours=3):
+                return e
+    return None
+
+
+def modelo_partido(
+    partido: dict, jugadores: list[dict], stats: dict, partidos_jugados: int, tabla: dict
+) -> dict:
+    e = _evento(partido)
+    rival_id, neutral = None, False
+    if e:
+        comp = e["competitions"][0]
+        rival_id = next(
+            (c["team"]["id"] for c in comp["competitors"] if c["team"]["id"] != ESPN_SEVILLA_ID), None
+        )
+        neutral = bool(comp.get("neutralSite"))
+    ls, lr = goles_esperados(partido["es_local"], rival_id, tabla, neutral)
+    return {
+        "sevilla": round(ls, 3),
+        "rival": round(lr, 3),
+        "primera_parte": PRIMERA_PARTE,
+        "final_segunda": FINAL_DE_SEGUNDA,
+        "penalti": P_PENALTI,
+        "roja": P_ROJA,
+        "amarillas": AMARILLAS_MEDIA,
+        "goleadores": opciones_goleadores(jugadores, stats, partidos_jugados),
+        "rival_espn": rival_id,
+    }
+
+
+def sync_cuotas() -> dict:
+    """Guarda el modelo del partido de la porra abierta, una sola vez."""
+    from main import get_temporada_id, supabase
+
+    abierta = supabase.rpc("partido_porra_abierta").execute().data
+    if not abierta:
+        return {"modelo": "sin porra abierta"}
+    p = (
+        supabase.table("partidos")
+        .select("id, fecha, es_local, rival, modelo")
+        .eq("id", abierta)
+        .single()
+        .execute()
+        .data
+    )
+    if p["modelo"] or p["fecha"] < APUESTAS_DESDE:
+        return {"modelo": "ya estaba" if p["modelo"] else "porra de antes"}
+
+    jugadores = (
+        supabase.table("jugadores").select("id, nombre, posicion").eq("activo", True).execute().data
+    )
+    bajas = {
+        b["jugador_id"]
+        for b in supabase.table("lesiones").select("jugador_id").eq("activa", True).execute().data
+    }
+    for j in jugadores:
+        j["baja"] = j["id"] in bajas
+    temporada = get_temporada_id()
+    stats: dict[str, dict] = {}
+    for s in (
+        supabase.table("estadisticas_jugador")
+        .select("jugador_id, goles, minutos")
+        .eq("temporada_id", temporada)
+        .execute()
+        .data
+    ):
+        x = stats.setdefault(s["jugador_id"], {"goles": 0, "minutos": 0})
+        x["goles"] += s["goles"] or 0
+        x["minutos"] += s["minutos"] or 0
+    jugados = (
+        supabase.table("partidos")
+        .select("id", count="exact")
+        .eq("temporada_id", temporada)
+        .eq("estado", "finalizado")
+        .neq("competicion", "Amistoso")
+        .execute()
+        .count
+    )
+    modelo = modelo_partido(p, jugadores, stats, jugados or 1, fuerzas())
+    supabase.table("partidos").update({"modelo": modelo}).eq("id", p["id"]).execute()
+    return {"modelo": f"{p['rival']}: {modelo['sevilla']}-{modelo['rival']}"}
