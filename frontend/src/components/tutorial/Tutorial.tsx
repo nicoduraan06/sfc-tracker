@@ -43,7 +43,7 @@ const PASOS: Paso[] = [
     ruta: "/porra",
     marca: "porra",
     titulo: "La porra",
-    // Desde la ronda 2 (Villarreal, 3/1/2027) la porra es un boleto con cuotas
+    // Desde el Cartagena (15/12/2026) la porra es con boletos y cuotas
     texto:
       hayCuotas()
         ? "Cada partido tienes 10 puntos para apostar antes de que empiece: todo a un boleto o repartido entre varios, sueltos o combinados. Cada boleto que sale suma lo apostado × la cuota; los que fallan, nada. Si ganas uno de cuota 10 o más, +10 Bilardines. Usa tu comodín para duplicar."
