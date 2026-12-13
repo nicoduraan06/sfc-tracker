@@ -20,14 +20,18 @@ import {
   type Miembro,
   type Ronda,
 } from "@/lib/ligas";
+import { textoCuota, textoSeleccion, type DetalleBoleto, type Seleccion } from "@/lib/cuotas";
 import { textoDetalle, type Detalle } from "@/lib/porraExtra";
 import { supabase } from "@/lib/supabase";
 import { useUsuario } from "@/lib/useUsuario";
 
 type PorraMiembro = {
   nombre: string;
-  local: number;
-  visitante: number;
+  local: number | null;
+  visitante: number | null;
+  // Boleto con cuota: cada apuesta en texto y si salió
+  boleto: { texto: string; ok: boolean | null }[] | null;
+  cuota: number | null;
   puntos: number | null;
   goleador: string | null;
   comodin: boolean;
@@ -145,10 +149,19 @@ export default function LigaPage() {
       const lista = ps ?? [];
       const { data: pr } = await supabase
         .from("porras")
-        .select("usuario_id, partido_id, goles_local, goles_visitante, puntos_obtenidos, goleador_id, comodin, detalle")
+        .select(
+          "usuario_id, partido_id, goles_local, goles_visitante, puntos_obtenidos, goleador_id, comodin, detalle, boleto, cuota",
+        )
         .in("partido_id", lista.map((p) => p.id))
         .in("usuario_id", [...nombres.keys()]);
-      const ids = [...new Set((pr ?? []).map((x) => x.goleador_id).filter(Boolean))] as string[];
+      const ids = [
+        ...new Set(
+          (pr ?? []).flatMap((x) => [
+            x.goleador_id,
+            ...((x.boleto ?? []) as Seleccion[]).filter((s) => s.mercado === "goleador").map((s) => s.opcion),
+          ]),
+        ),
+      ].filter(Boolean) as string[];
       const { data: js } = ids.length
         ? await supabase.from("jugadores").select("id, nombre").in("id", ids)
         : { data: [] };
@@ -164,6 +177,13 @@ export default function LigaPage() {
               nombre: nombres.get(x.usuario_id) ?? "?",
               local: x.goles_local,
               visitante: x.goles_visitante,
+              boleto: x.boleto
+                ? (x.boleto as Seleccion[]).map((s, i) => ({
+                    texto: textoSeleccion(s, p.rival, goleadores),
+                    ok: (x.detalle as DetalleBoleto | null)?.aciertos?.[i] ?? null,
+                  }))
+                : null,
+              cuota: x.cuota === null ? null : Number(x.cuota),
               puntos: x.puntos_obtenidos,
               goleador: x.goleador_id ? (goleadores.get(x.goleador_id) ?? null) : null,
               comodin: x.comodin,
@@ -330,12 +350,16 @@ export default function LigaPage() {
                       />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-medium">{x.nombre}</span>
-                        {(x.goleador || x.comodin || x.detalle) && (
-                          <span className="block truncate text-[11px] text-texto-4">
+                        {(x.goleador || x.comodin || x.detalle || x.boleto) && (
+                          <span
+                            className={`block text-[11px] text-texto-4 ${x.boleto ? "line-clamp-2" : "truncate"}`}
+                          >
                             {[
                               x.goleador && `⚽ ${x.goleador}`,
                               x.comodin && "🃏 ×2",
-                              x.detalle && textoDetalle(x.detalle),
+                              x.boleto
+                                ? x.boleto.map((s) => `${s.ok === true ? "✓ " : s.ok === false ? "✗ " : ""}${s.texto}`).join(" + ")
+                                : x.detalle && textoDetalle(x.detalle),
                             ]
                               .filter(Boolean)
                               .join(" · ")}
@@ -343,7 +367,7 @@ export default function LigaPage() {
                         )}
                       </span>
                       <span className="font-mono font-bold">
-                        {x.local}-{x.visitante}
+                        {x.cuota !== null ? `@${textoCuota(x.cuota)}` : `${x.local}-${x.visitante}`}
                       </span>
                       <span
                         className={`w-12 text-right text-xs font-bold ${

@@ -315,3 +315,26 @@ export function boletoValido(boleto: unknown, m: Modelo): boleto is Seleccion[] 
     return lista.some((mk) => mk.clave === x.mercado && mk.opciones.some((o) => o.valor === x.opcion));
   });
 }
+
+// Texto corto de una apuesta, para la liga y el perfil ("Gana el Sevilla", "2-1", "Marca Isaac")
+export function textoSeleccion(s: Seleccion, rival: string, jugadores: Map<string, string>) {
+  if (s.mercado === "exacto") return s.opcion;
+  if (s.mercado === "goleador") return `Marca ${jugadores.get(s.opcion) ?? "?"}`;
+  const m = mercados(rival, []).find((x) => x.clave === s.mercado);
+  const o = m?.opciones.find((x) => x.valor === s.opcion);
+  if (!m || !o) return s.opcion;
+  if (["1x2", "doble", "goles", "goles_sevilla", "amarillas"].includes(m.clave)) return o.texto;
+  const corto: Record<string, string> = {
+    ambos: "Marcan los dos",
+    porteria: "Portería a cero",
+    descanso: "Al descanso",
+    primer_gol: "Primer gol",
+    gol_final: "Gol del 75'",
+    penalti: "Penalti",
+    roja: "Expulsión",
+  };
+  return `${corto[m.clave] ?? m.titulo}: ${o.texto}`;
+}
+
+// Lo que dice el detalle de un boleto ya liquidado
+export type DetalleBoleto = { aciertos?: (boolean | null)[]; cuota?: number; comodin?: boolean; anulado?: boolean };
