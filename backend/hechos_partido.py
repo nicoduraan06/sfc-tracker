@@ -126,23 +126,29 @@ def hechos_partido(partido: dict, plantilla: list[dict]) -> dict | None:
     a_favor = sum(1 for g in goles if g[2])
     cuadran = a_favor == gs and len(goles) - a_favor == gr
 
-    for _, _, del_sevilla, propia, k in goles:
+    # Goleadores: todos, y aparte los de los 90 minutos (los que cuentan en el boleto)
+    hechos["goleadores_90"] = []
+    for periodo, _, del_sevilla, propia, k in goles:
         if del_sevilla and not propia:
             for p in k.get("participants", [])[:1]:
                 a = p.get("athlete", {})
                 jid = _jugador(a.get("displayName", ""), dorsales.get(str(a.get("id"))), plantilla)
                 if jid and jid not in hechos["goleadores"]:
                     hechos["goleadores"].append(jid)
+                if jid and periodo <= 2 and jid not in hechos["goleadores_90"]:
+                    hechos["goleadores_90"].append(jid)
 
     respuestas["penalti"] = "si" if penalti else "no"
     respuestas["roja"] = "si" if roja else "no"
     respuestas["amarillas"] = "mas" if amarillas >= 5 else "menos"
+    hechos["amarillas"] = amarillas
     # El minuto 75 empieza a los 74:00 de juego
     respuestas["gol_final"] = "si" if any(g[0] == 2 and g[1] >= 74 * 60 for g in goles) else "no"
     if cuadran:
         noventa = [g for g in goles if g[0] <= 2]
         s90 = sum(1 for g in noventa if g[2])
         respuestas.update(_por_marcador(s90, len(noventa) - s90))
+        hechos["marcador_90"] = [s90, len(noventa) - s90]
         s1 = sum(1 for g in goles if g[0] == 1 and g[2])
         r1 = sum(1 for g in goles if g[0] == 1 and not g[2])
         respuestas["descanso"] = "sevilla" if s1 > r1 else "rival" if r1 > s1 else "empate"
