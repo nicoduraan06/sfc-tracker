@@ -124,9 +124,16 @@ export function hechosVivo(d: any, plantilla: Ficha[]): Vivo | null {
     gente: (k.participants ?? []).map((x: any) => claves.get(`${x.athlete?.id}`)),
   }));
   const goles = eventos.filter((e: any) => e.gol && e.periodo <= 4);
-  // ESPN a veces va con retraso en los eventos: si no cuadran, se espera
-  const aFavor = goles.filter((g: any) => g.sevilla).length;
-  if (aFavor !== marcador(true) || goles.length - aFavor !== marcador(false)) return null;
+  const cuadran = () => {
+    const aFavor = goles.filter((g: any) => g.sevilla).length;
+    return aFavor === marcador(true) && goles.length - aFavor === marcador(false);
+  };
+  if (!cuadran()) {
+    // ESPN a veces apunta el gol en propia puerta al equipo que lo mete: se
+    // prueba al revés. Si aun así no cuadra, va con retraso y se espera
+    for (const g of goles) if (/own goal/i.test(g.tipo)) g.sevilla = !g.sevilla;
+    if (!cuadran()) return null;
+  }
 
   const noventa = eventos.filter((e: any) => e.periodo <= 2);
   const goles90 = noventa.filter((e: any) => e.gol).sort((a: any, b: any) => a.periodo - b.periodo || a.seg - b.seg);
