@@ -85,14 +85,38 @@ def _mas_menos(opcion: str, n: int) -> bool:
     return n > float(linea) if lado == "mas" else n < float(linea)
 
 
-def resolver(sel: dict, partido: dict, hechos: dict) -> bool | None:
-    """¿Salió esta apuesta? None si no se puede saber."""
+# Una apuesta que no cuenta (el jugador no jugó, o estadísticas de un partido
+# con prórroga): el boleto se anula y devuelve lo apostado, como en las casas
+NULA = "nula"
+
+# Mercados de estadísticas de equipo: (estadística, de quién). Igual que en cuotas.ts
+MERCADOS_STATS = {
+    "corners": ("corners", "total"), "corners_sevilla": ("corners", "sevilla"),
+    "corners_rival": ("corners", "rival"), "mas_corners": ("corners", "comparar"),
+    "tiros": ("tiros", "total"), "tiros_sevilla": ("tiros", "sevilla"), "tiros_rival": ("tiros", "rival"),
+    "puerta": ("puerta", "total"), "puerta_sevilla": ("puerta", "sevilla"), "puerta_rival": ("puerta", "rival"),
+    "faltas": ("faltas", "total"), "fueras": ("fueras", "total"),
+    "amarillas_sevilla": ("amarillas", "sevilla"), "amarillas_rival": ("amarillas", "rival"),
+}
+DE_JUGADOR = (
+    "goleador", "doblete", "puerta_jugador", "puerta_jugador_2", "asistencia", "marca_o_asiste", "tarjeta_jugador",
+)
+
+
+def _margen(o: str, s: int, r: int) -> bool:
+    d = s - r
+    return {"empate": d == 0, "sevilla_1": d == 1, "sevilla_2": d >= 2, "rival_1": d == -1}.get(o, d <= -2)
+
+
+def resolver(sel: dict, partido: dict, hechos: dict) -> bool | str | None:
+    """¿Salió esta apuesta? None si aún no se puede saber; NULA si no cuenta."""
     m, o = sel["mercado"], sel["opcion"]
     resp = hechos.get("respuestas", {})
     marcador = hechos.get("marcador_90")
     if not marcador and any(c in (partido.get("competicion") or "") for c in SIN_PRORROGA):
         marcador = [partido["goles_sevilla"], partido["goles_rival"]]
-    if m in ("1x2", "doble", "exacto", "goles", "goles_sevilla", "ambos", "porteria"):
+    if m in ("1x2", "doble", "exacto", "goles", "goles_sevilla", "goles_rival", "ambos", "porteria",
+             "gana_a_cero", "par_impar", "margen"):
         if not marcador:
             return None
         s, r = marcador
@@ -106,12 +130,74 @@ def resolver(sel: dict, partido: dict, hechos: dict) -> bool | None:
             return _mas_menos(o, s + r)
         if m == "goles_sevilla":
             return _mas_menos(o, s)
+        if m == "goles_rival":
+            return _mas_menos(o, r)
         if m == "ambos":
             return (s > 0 and r > 0) == (o == "si")
+        if m == "gana_a_cero":
+            return (s > 0 and r == 0) == (o == "si")
+        if m == "par_impar":
+            return ((s + r) % 2 == 0) == (o == "par")
+        if m == "margen":
+            return _margen(o, s, r)
         return (r == 0) == (o == "si")
-    if m == "goleador":
-        g = hechos.get("goleadores_90")
-        return None if g is None else o in g
+
+    # Lo que depende de los goles de cada parte
+    if m in ("descanso_final", "goles_1t", "parte_mas_goles", "sevilla_ambas_partes"):
+        partes = hechos.get("partes")
+        if not partes:
+            return None
+        (s1, r1), (s2, r2) = partes
+        if m == "descanso_final":
+            a, b = o.split("_")
+            return _ganador(s1, r1) == a and _ganador(s1 + s2, r1 + r2) == b
+        if m == "goles_1t":
+            return _mas_menos(o, s1 + r1)
+        if m == "parte_mas_goles":
+            g1, g2 = s1 + r1, s2 + r2
+            return {"primera": g1 > g2, "segunda": g2 > g1}.get(o, g1 == g2)
+        return (s1 > 0 and s2 > 0) == (o == "si")
+
+    # Jugadores del Sevilla: si no salió al campo, la apuesta no cuenta
+    if m in DE_JUGADOR:
+        jugadores = hechos.get("jugadores")
+        if jugadores is None:
+            # Sin el detalle de cada jugador, el goleador aún se puede saber
+            g = hechos.get("goleadores_90")
+            return (o in g) if m == "goleador" and g is not None and o in g else None
+        j = jugadores.get(o)
+        if j is None:
+            return NULA
+        if m == "goleador":
+            return j["goles"] >= 1
+        if m == "doblete":
+            return j["goles"] >= 2
+        if m == "asistencia":
+            return j["asist"] >= 1
+        if m == "marca_o_asiste":
+            return j["goles"] >= 1 or j["asist"] >= 1
+        if m == "tarjeta_jugador":
+            return bool(j["tarjeta"])
+        # Tiros a puerta: las fuentes no separan la prórroga
+        if hechos.get("prorroga"):
+            return NULA
+        if "puerta" not in j:
+            return None
+        return j["puerta"] >= (1 if m == "puerta_jugador" else 2)
+
+    # Córners, tiros, faltas...: del partido entero, así que con prórroga no cuentan
+    if m in MERCADOS_STATS:
+        if hechos.get("prorroga"):
+            return NULA
+        stats = hechos.get("stats")
+        if not stats:
+            return None
+        est, quien = MERCADOS_STATS[m]
+        x, y = stats[est]
+        if quien == "comparar":
+            return _ganador(x, y) == o
+        return _mas_menos(o, x + y if quien == "total" else x if quien == "sevilla" else y)
+
     if m == "amarillas":
         n = hechos.get("amarillas")
         return None if n is None else _mas_menos(o, n)
@@ -130,11 +216,15 @@ def resolver_boleto(boleto: dict, partido: dict, hechos: dict, cerrar: bool) -> 
     """(puntos ganados, acierto de cada selección), o None si aún falta saber
     algo (se vuelve a mirar en la siguiente sincronización). Con cerrar, si
     falta algo el boleto se anula y devuelve lo apostado."""
-    aciertos = [resolver(s, partido, hechos) for s in boleto["selecciones"]]
-    if False in aciertos:
+    resultados = [resolver(s, partido, hechos) for s in boleto["selecciones"]]
+    # Lo que se guarda: True / False, y None para lo que no cuenta o no se supo
+    aciertos = [None if x == NULA else x for x in resultados]
+    if False in resultados:
         return 0, aciertos
-    if None in aciertos:
+    if None in resultados:
         return (boleto["apuesta"], aciertos) if cerrar else None
+    if NULA in resultados:
+        return boleto["apuesta"], aciertos
     return ganancia(boleto["apuesta"], float(boleto["cuota"])), aciertos
 
 
