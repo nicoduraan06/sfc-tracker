@@ -29,7 +29,13 @@ LIVESCORE = "https://prod-public-api.livescore.com/v1/api/app"
 NAVEGADOR = {"User-Agent": "Mozilla/5.0"}
 
 # Lo que hace falta saber para resolver cualquier apuesta
-DATOS = ("marcador_90", "descanso", "primer_gol", "goleadores_90", "gol_final", "penalti", "roja", "amarillas")
+DATOS = (
+    "marcador_90", "descanso", "partes", "primer_gol", "goleadores_90", "gol_final", "penalti", "roja",
+    "amarillas", "prorroga",
+)
+# Estadísticas de cada equipo, [Sevilla, rival]. Las fuentes dan las del partido
+# entero: si hubo prórroga no se pueden separar los 90 minutos y esas apuestas se anulan
+ESTADISTICAS = ("corners", "tiros", "puerta", "faltas", "fueras", "amarillas")
 
 
 def _palabras(texto: str) -> list[str]:
@@ -95,8 +101,10 @@ def _de_goles(goles: list[tuple], gs: int, gr: int) -> dict:
     s90 = sum(1 for g in noventa if g[2])
     s1 = sum(1 for g in goles if g[0] == 1 and g[2])
     r1 = sum(1 for g in goles if g[0] == 1 and not g[2])
+    r90 = len(noventa) - s90
     return {
-        "marcador_90": [s90, len(noventa) - s90],
+        "marcador_90": [s90, r90],
+        "partes": [[s1, r1], [s90 - s1, r90 - r1]],
         "descanso": _ganador(s1, r1),
         "primer_gol": ("sevilla" if noventa[0][2] else "rival") if noventa else "nadie",
     }
@@ -168,6 +176,66 @@ def _datos_espn(partido: dict, plantilla: list[dict]) -> dict | None:
     hechos["penalti"] = "si" if penalti else "no"
     hechos["roja"] = "si" if roja else "no"
     hechos["amarillas"] = amarillas
+    nombre_estado = estado.get("name", "")
+    prorroga = "AET" in nombre_estado or "PEN" in nombre_estado or any(
+        k.get("period", {}).get("number", 1) > 2 for k in d.get("keyEvents", [])
+    )
+    hechos["prorroga"] = prorroga
+
+    # Estadísticas de cada equipo (solo valen si no hubo prórroga)
+    if not prorroga:
+        por_equipo = {}
+        for eq in d.get("boxscore", {}).get("teams", []):
+            st = {s["name"]: s.get("displayValue") for s in eq.get("statistics", [])}
+            por_equipo["s" if str(eq.get("team", {}).get("id")) == ESPN_SEVILLA_ID else "r"] = st
+        claves = {"corners": "wonCorners", "tiros": "totalShots", "puerta": "shotsOnTarget",
+                  "faltas": "foulsCommitted", "fueras": "offsides", "amarillas": "yellowCards"}
+        try:
+            hechos["stats"] = {
+                k: [int(float(por_equipo["s"][v])), int(float(por_equipo["r"][v]))] for k, v in claves.items()
+            }
+        except (KeyError, TypeError, ValueError):
+            pass
+
+    # Lo de cada jugador del Sevilla en los 90 minutos
+    jugadores: dict[str, dict] = {}
+    for ro in d.get("rosters", []):
+        if str(ro.get("team", {}).get("id")) != ESPN_SEVILLA_ID:
+            continue
+        for p in ro.get("roster", []):
+            st = {s["name"]: s.get("value") or 0 for s in p.get("stats", [])}
+            if not (p.get("starter") or st.get("appearances") or st.get("subIns")):
+                continue  # no salió al campo
+            a = p.get("athlete", {})
+            jid = _jugador(a.get("displayName", ""), p.get("jersey"), plantilla)
+            if not jid:
+                continue
+            j = {"goles": 0, "asist": 0, "tarjeta": False}
+            if not prorroga:
+                j["tiros"] = int(st.get("totalShots", 0))
+                j["puerta"] = int(st.get("shotsOnTarget", 0))
+            jugadores[jid] = j
+    if jugadores:
+        ids = {}
+        for ro in d.get("rosters", []):
+            for p in ro.get("roster", []):
+                ids[str(p.get("athlete", {}).get("id"))] = _jugador(
+                    p.get("athlete", {}).get("displayName", ""), p.get("jersey"), plantilla
+                )
+        for k in d.get("keyEvents", []):
+            if k.get("period", {}).get("number", 1) > 2 or str(k.get("team", {}).get("id")) != ESPN_SEVILLA_ID:
+                continue
+            tipo = k.get("type", {}).get("text", "")
+            gente = [ids.get(str(x.get("athlete", {}).get("id"))) for x in k.get("participants", [])]
+            if k.get("scoringPlay") and not re.search(r"own goal", tipo, re.I):
+                if gente and gente[0] in jugadores:
+                    jugadores[gente[0]]["goles"] += 1
+                if len(gente) > 1 and gente[1] in jugadores:
+                    jugadores[gente[1]]["asist"] += 1
+            elif re.search(r"card", tipo, re.I) and gente and gente[0] in jugadores:
+                jugadores[gente[0]]["tarjeta"] = True
+        if cuadran:
+            hechos["jugadores"] = jugadores
     # El minuto 75 empieza a los 74:00 de juego
     hechos["gol_final"] = "si" if any(g[0] == 2 and g[1] >= 74 * 60 for g in goles) else "no"
     if cuadran:
@@ -261,13 +329,33 @@ def _datos_livescore(partido: dict, plantilla: list[dict]) -> dict | None:
                 elif tipo == LS_AMARILLA:
                     amarillas += 1
 
+    prorroga = marcador.get("Eps") in ("AET", "AP") or any(int(p) > 2 for p in (d.get("Incs") or {}))
     hechos = {
+        "prorroga": prorroga,
         "penalti": "si" if penalti else "no",
         "roja": "si" if roja else "no",
         "amarillas": amarillas,
         # Su minuto 75 es el que va de 74:00 a 74:59
         "gol_final": "si" if any(g[0] == 2 and g[1] >= 75 for g in goles) else "no",
     }
+    if not prorroga:
+        try:
+            st = httpx.get(
+                f"{LIVESCORE}/statistics/soccer/{eid}", params={"locale": "en"}, headers=NAVEGADOR, timeout=20
+            ).json()["Stat"]
+            eq = {x["Tnb"]: x for x in st}
+            s, r = eq[lado], eq[3 - lado]
+            tiros = lambda x: x.get("Shon", 0) + x.get("Shof", 0) + x.get("Shbl", 0)  # noqa: E731
+            hechos["stats"] = {
+                "corners": [s["Cos"], r["Cos"]],
+                "tiros": [tiros(s), tiros(r)],
+                "puerta": [s["Shon"], r["Shon"]],
+                "faltas": [s["Fls"], r["Fls"]],
+                "fueras": [s["Ofs"], r["Ofs"]],
+                "amarillas": [s["Ycs"], r["Ycs"]],
+            }
+        except Exception:  # noqa: BLE001
+            pass
     resto = _de_goles(goles, gs, gr)
     if resto:
         hechos.update(resto, goleadores=goleadores, goleadores_90=goleadores_90)
@@ -305,9 +393,11 @@ def _datos_football_data(partido: dict) -> dict:
         if (s, r) != (partido["goles_sevilla"], partido["goles_rival"]):
             return {}
         datos = {"marcador_90": [s, r]}
+        datos["prorroga"] = False  # en LaLiga no hay
         if ht and ht.get("home") is not None:
             hs, hr = (ht["home"], ht["away"]) if local else (ht["away"], ht["home"])
             datos["descanso"] = _ganador(hs, hr)
+            datos["partes"] = [[hs, hr], [s - hs, r - hr]]
         if s == 0 and r == 0:
             datos["primer_gol"] = "nadie"
         return datos
@@ -326,7 +416,7 @@ def hechos_partido(partido: dict, plantilla: list[dict]) -> dict | None:
     if espn:
         fuentes.append(("espn", espn))
     # Solo se pregunta a las demás si a ESPN le falta algo
-    if espn is None or any(k not in espn for k in DATOS):
+    if espn is None or any(k not in espn for k in (*DATOS, "stats")):
         ls = _datos_livescore(partido, plantilla)
         if ls:
             fuentes.append(("livescore", ls))
@@ -338,7 +428,7 @@ def hechos_partido(partido: dict, plantilla: list[dict]) -> dict | None:
                 fuentes.append(("football-data", fd))
 
     hechos: dict = {"fuentes": {}}
-    for clave in (*DATOS, "goleadores"):
+    for clave in (*DATOS, "goleadores", "stats", "jugadores"):
         for nombre, datos in fuentes:
             if clave in datos:
                 hechos[clave] = datos[clave]
@@ -355,5 +445,10 @@ def hechos_partido(partido: dict, plantilla: list[dict]) -> dict | None:
     hechos["respuestas"] = respuestas
     hechos.setdefault("goleadores", hechos.get("goleadores_90", []))
     hechos["espn"] = any(n == "espn" for n, _ in fuentes)
-    hechos["completo"] = all(k in hechos for k in DATOS)
+    # Con prórroga las estadísticas se anulan: no hace falta esperarlas
+    hechos["completo"] = (
+        all(k in hechos for k in DATOS)
+        and "jugadores" in hechos
+        and (hechos["prorroga"] or "stats" in hechos)
+    )
     return hechos
