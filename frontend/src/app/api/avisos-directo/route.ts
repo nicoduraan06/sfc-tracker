@@ -20,6 +20,7 @@ import {
   marcador,
   type Aviso,
 } from "@/lib/avisosDirecto";
+import { seguirBoletos } from "@/lib/boletosDirecto";
 import { buscarConvocatoria } from "@/lib/convocatoria";
 import { buscarPartidoEspn, getDirecto, type Directo } from "@/lib/directo";
 import { nombreCorto } from "@/lib/equipos";
@@ -230,6 +231,11 @@ async function revisar(sb: SupabaseClient, partido: Partido, evento: { id: strin
   await guardarFinal(sb, partido, directo);
   // Los candidatos a MVP, antes del aviso que abre la votación
   await guardarCandidatos(sb, partido.id, directo).catch((e) => console.error("mvp", e));
+  // Cómo van los boletos de la porra (y aviso de los ganados)
+  if (directo.estado !== "previa") {
+    const b = await seguirBoletos(sb, partido.id, evento, enviar, WEB).catch((e) => ({ error: String(e) }));
+    console.log("avisos-directo boletos", JSON.stringify(b));
+  }
 
   const avisos = [...(await golesAnulados(sb, partido.id, directo)), ...avisosDe(partido.id, directo)];
   if (avisos.length === 0) return { estado: directo.estado, enviados: [] };

@@ -2,10 +2,10 @@
 // cada minuto durante el partido y /api/mvp si aún no estaban).
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Directo, JugadorAlineacion } from "@/lib/directo";
+import type { Directo } from "@/lib/directo";
 import { elegirCandidatos, toca } from "@/lib/mvp";
 
-type Ficha = { id: string; nombre: string; dorsal: number | string | null };
+export type Ficha = { id: string; nombre: string; dorsal: number | string | null };
 
 const palabras = (s: string) =>
   s
@@ -16,8 +16,9 @@ const palabras = (s: string) =>
 
 // ESPN y Transfermarkt escriben distinto los nombres ("Enrique Salas" / "Kike
 // Salas"): primero el nombre igual, luego dorsal y alguna palabra en común y,
-// si no, el apellido cuando solo lo lleva uno
-function fichaDe(j: JugadorAlineacion, plantilla: Ficha[]) {
+// si no, el apellido cuando solo lo lleva uno ("Peque" a secas: si es una de
+// las palabras de un solo jugador). Igual que backend/hechos_partido.py
+export function fichaDe(j: { nombre: string; dorsal: string | null }, plantilla: Ficha[]) {
   const suyo = palabras(j.nombre);
   const comun = (f: Ficha) => palabras(f.nombre).some((p) => suyo.includes(p));
   const igual = plantilla.find((f) => palabras(f.nombre).join(" ") === suyo.join(" "));
@@ -25,7 +26,9 @@ function fichaDe(j: JugadorAlineacion, plantilla: Ficha[]) {
   const dorsal = plantilla.find((f) => f.dorsal !== null && `${f.dorsal}` === j.dorsal && comun(f));
   if (dorsal) return dorsal;
   const apellido = plantilla.filter((f) => palabras(f.nombre).at(-1) === suyo.at(-1));
-  return apellido.length === 1 ? apellido[0] : undefined;
+  if (apellido.length === 1) return apellido[0];
+  const con = suyo.length === 1 ? plantilla.filter((f) => palabras(f.nombre).includes(suyo[0])) : [];
+  return con.length === 1 ? con[0] : undefined;
 }
 
 export async function guardarCandidatos(sb: SupabaseClient, partidoId: string, d: Directo) {
