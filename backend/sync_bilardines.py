@@ -1,6 +1,7 @@
 """Reparte los Bilardines (las reglas están en sql/008_bilardines.sql).
 
-* +10 por cada porra exacta.
+* +10 por cada porra exacta (porra de antes) o por ganar un boleto de cuota 10 o más
+  (desde la ronda 2), uno por partido.
 * El podio de cada liga al cerrar una ronda.
 
 Todo es idempotente (cada premio tiene su clave), así que se puede ejecutar en
