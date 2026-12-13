@@ -57,8 +57,10 @@ export default function ComoFunciona() {
             🪙 Ganar un boleto de cuota {CUOTA_PREMIO} o más da +{BILARDINES_PREMIO} Bilardines (uno por partido).
           </li>
           <li>⏱ Todo cuenta a los 90 minutos, con el descuento y sin prórroga.</li>
-          <li>👟 Si apuestas por un jugador y no llega a jugar, ese boleto se anula y te devuelven lo apostado.</li>
-          <li>🚩 Si hay prórroga, las de córners, tiros y faltas se anulan (no se pueden separar de los 90 minutos).</li>
+          <li>👟 Las de jugador solo valen si sale de titular. Si no, esa parte se quita del boleto y la cuota se recalcula sin ella (si era lo único, te devuelven lo apostado).</li>
+          <li>🔄 Si cambian a tu jugador, la apuesta sigue con el que entra por él.</li>
+          <li>📡 Durante el partido tus boletos se van poniendo en verde (o tachados) en directo, y si uno queda ganado antes del final te avisamos.</li>
+          <li>🚩 Si hay prórroga, lo de córners, tiros y faltas que no se haya decidido en los 90 minutos se quita del boleto igual.</li>
           <li>🔒 Tus boletos son privados: en la liga solo se ven tus puntos.</li>
         </ul>
       </Hoja>
