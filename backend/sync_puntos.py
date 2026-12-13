@@ -288,7 +288,8 @@ def calcular_boletos(
         total *= 2
     detalle = {
         "boletos": len(resueltos),
-        "ganados": sum(1 for b, g, a in resueltos if g > 0 and all(a)),
+        # Ganado aunque alguna parte no contara (un suplente): ninguna falló
+        "ganados": sum(1 for b, g, a in resueltos if g > 0 and True in a and False not in a),
         "apostado": sum(b["apuesta"] for b in porra["boletos"]),
     }
     if porra.get("comodin"):
