@@ -6,9 +6,11 @@ Por partido:
   * preguntas rápidas: +1 por cada acierto
   * comodín: duplica todo lo del partido
 
-Desde que hay cuotas (ronda 2), la porra es un boleto: si sale todo lo que
-eligió, suma cuota × 10 puntos (×2 con el comodín); si falla algo, 0. Todo se
-mira a los 90 minutos, como en las casas de apuestas.
+Desde que hay cuotas (ronda 2), cada usuario tiene 10 puntos por partido para
+repartir entre los boletos que quiera. Cada boleto ganado suma lo apostado ×
+la cuota; los perdidos, nada; el comodín duplica lo ganado en el partido. Todo
+se mira a los 90 minutos, como en las casas de apuestas. Un boleto que no se
+puede resolver (faltan datos) se anula y devuelve lo apostado.
 """
 
 from datetime import datetime, timedelta, timezone
@@ -29,7 +31,6 @@ REGLAS_NUEVAS = "2026-12-14"
 # Hasta cuándo se vuelve a mirar en ESPN un partido sin datos completos
 DIAS_REVISAR = 3
 
-PUNTOS_POR_CUOTA = 10
 # Competiciones sin prórroga: ahí el marcador final ya es el de los 90 minutos
 SIN_PRORROGA = ("LaLiga", "Primera", "Liga", "Segunda")
 
@@ -119,24 +120,54 @@ def resolver(sel: dict, partido: dict, hechos: dict) -> bool | None:
     return None
 
 
-def calcular_boleto(porra: dict, partido: dict, hechos: dict | None, cerrar: bool) -> tuple[int, dict] | None:
-    """Puntos de un boleto y su desglose. None si aún falta saber algo
-    (se vuelve a mirar en la siguiente sincronización). Con cerrar, lo que
-    no se puede saber anula el boleto."""
+def ganancia(apuesta: int, cuota: float) -> int:
+    """Lo que suma un boleto ganado (igual que en frontend/src/lib/cuotas.ts)."""
+    return int(apuesta * cuota + 0.5)
+
+
+def resolver_boleto(boleto: dict, partido: dict, hechos: dict, cerrar: bool) -> tuple[int, list] | None:
+    """(puntos ganados, acierto de cada selección), o None si aún falta saber
+    algo (se vuelve a mirar en la siguiente sincronización). Con cerrar, si
+    falta algo el boleto se anula y devuelve lo apostado."""
+    aciertos = [resolver(s, partido, hechos) for s in boleto["selecciones"]]
+    if False in aciertos:
+        return 0, aciertos
+    if None in aciertos:
+        return (boleto["apuesta"], aciertos) if cerrar else None
+    return ganancia(boleto["apuesta"], float(boleto["cuota"])), aciertos
+
+
+def calcular_boletos(
+    porra: dict, partido: dict, hechos: dict | None, cerrar: bool
+) -> tuple[int, dict, bool, list] | None:
+    """Puntos de la porra de un partido con boletos: (total, detalle, exacto,
+    [(boleto, ganado, aciertos)]). None si algún boleto aún no se puede resolver."""
     hechos = hechos or {}
-    salidas = [resolver(s, partido, hechos) for s in porra["boleto"]]
-    detalle = {"aciertos": salidas, "cuota": float(porra["cuota"])}
+    resueltos = []
+    for b in porra["boletos"]:
+        r = resolver_boleto(b, partido, hechos, cerrar)
+        if r is None:
+            return None
+        resueltos.append((b, *r))
+    total = sum(g for _, g, _ in resueltos)
+    if porra.get("comodin"):
+        total *= 2
+    detalle = {
+        "boletos": len(resueltos),
+        "ganados": sum(1 for b, g, a in resueltos if g > 0 and all(a)),
+        "apostado": sum(b["apuesta"] for b in porra["boletos"]),
+    }
     if porra.get("comodin"):
         detalle["comodin"] = True
-    if False in salidas:
-        return 0, detalle
-    if None in salidas:
-        if not cerrar:
-            return None
-        detalle["anulado"] = True
-        return 0, detalle
-    puntos = round(float(porra["cuota"]) * PUNTOS_POR_CUOTA) * (2 if porra.get("comodin") else 1)
-    return puntos, detalle
+    # Cuenta como resultado exacto (logros, Bilardines) solo si apostó a un único
+    # marcador y lo acertó: no vale repartir puntos entre varios resultados
+    exactos = {s["opcion"] for b in porra["boletos"] for s in b["selecciones"] if s["mercado"] == "exacto"}
+    exacto = len(exactos) == 1 and any(
+        s["mercado"] == "exacto" and ok is True
+        for boleto, _, aciertos in resueltos
+        for s, ok in zip(boleto["selecciones"], aciertos)
+    )
+    return total, detalle, exacto, resueltos
 
 
 def _actualizar_hechos(partidos: list[dict]) -> None:
@@ -193,7 +224,8 @@ def sync_puntos():
         supabase.table("porras")
         .select(
             "id, usuario_id, partido_id, goles_local, goles_visitante, goleador_id, respuestas,"
-            " comodin, puntos_obtenidos, exacto, detalle, boleto, cuota"
+            " comodin, puntos_obtenidos, exacto, detalle,"
+            " boletos(id, selecciones, apuesta, cuota, ganado, aciertos)"
         )
         .in_("partido_id", list(reales))
         .execute()
@@ -204,18 +236,20 @@ def sync_puntos():
     porras_actualizadas = 0
     for p in porras:
         real = reales[p["partido_id"]]
-        if p.get("boleto"):
+        if p.get("boletos"):
             partido = filas[p["partido_id"]]
             fecha = datetime.fromisoformat(partido["fecha"].replace("Z", "+00:00"))
             cerrar = fecha < ahora - timedelta(days=DIAS_REVISAR)
-            r = calcular_boleto(p, partido, hechos[p["partido_id"]], cerrar)
+            r = calcular_boletos(p, partido, hechos[p["partido_id"]], cerrar)
             if r is None:
                 totales[p["usuario_id"]] = totales.get(p["usuario_id"], 0) + (p["puntos_obtenidos"] or 0)
                 continue
-            puntos, detalle = r
-            exacto = any(
-                s["mercado"] == "exacto" and ok for s, ok in zip(p["boleto"], detalle["aciertos"])
-            )
+            puntos, detalle, exacto, resueltos = r
+            for b, ganado, aciertos in resueltos:
+                if (b["ganado"], b["aciertos"]) != (ganado, aciertos):
+                    supabase.table("boletos").update({"ganado": ganado, "aciertos": aciertos}).eq(
+                        "id", b["id"]
+                    ).execute()
         else:
             puntos, detalle = calcular(p, real, hechos[p["partido_id"]], nuevas[p["partido_id"]])
             exacto = detalle["marcador"] == PUNTOS_EXACTO
