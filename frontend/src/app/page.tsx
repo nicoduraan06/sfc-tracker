@@ -1,3 +1,4 @@
+import AccesoResumen from "@/components/AccesoResumen";
 import Bajas from "@/components/Bajas";
 import { AccesoMvp } from "@/components/partido/VotacionMvp";
 import TarjetaPartido from "@/components/calendario/TarjetaPartido";
@@ -40,6 +41,7 @@ export default async function Home() {
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 pt-5">
       <div className="flex flex-col gap-4">
         <Saludo />
+        <AccesoResumen />
         {partido ? (
           <div data-tutorial="partido">
             <ProximoPartido partido={partido} />
