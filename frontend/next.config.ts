@@ -36,7 +36,6 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["tesseract.js", "tesseract.js-core"],
   outputFileTracingIncludes: {
     "/api/avisos-directo": OCR,
-    "/api/probar-ocr": OCR,
   },
   async headers() {
     return [{ source: "/:path*", headers: seguridad }];

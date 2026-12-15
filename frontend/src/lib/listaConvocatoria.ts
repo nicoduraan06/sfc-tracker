@@ -140,7 +140,8 @@ async function getListaDeMedio(url: string): Promise<Convocado[]> {
 // ---------- El once (la crónica en directo de sevillafc.es) ----------
 
 // «19:55 | Once confirmado de los blanquirrojos: Fran González, Adrián, … y Ure.»
-// El club lo publica en su narración en directo antes de que llegue a ESPN.
+// El club lo publica en su narración en directo antes de que llegue a ESPN; si
+// solo sube la imagen del once, se lee la imagen (ver onceImagen.ts).
 export async function getOnceOficial(partido: PartidoConvocatoria): Promise<string[] | null> {
   const portada = await leer(`${WEB_OFICIAL}/actualidad/noticias`, 0, true);
   if (!portada) return null;
@@ -161,6 +162,21 @@ export async function getOnceOficial(partido: PartidoConvocatoria): Promise<stri
       .map((n) => entidades(n).trim())
       .filter(Boolean);
     if (nombres.length === 11 && nombres.every((n) => n.split(" ").length <= 3)) return nombres;
+  }
+  // Muchas veces solo pone «¡ALINEACIÓN CONFIRMADA DEL SEVILLA FC!» con la
+  // imagen del once: se lee la imagen que va con esa línea
+  const html2 = desescapar(html);
+  const marca = /alineaci[oó]n confirmada|once confirmado|confirmado el once/i.exec(html2);
+  if (!marca) return null;
+  const imagenes = [...html2.slice(marca.index, marca.index + 4000).matchAll(/src="(https:\/\/mediaverse[^"]+)"/g)]
+    .map((x) => x[1])
+    .slice(0, 3);
+  if (imagenes.length === 0) return null;
+  const { data: plantilla } = await supabase.from("jugadores").select("nombre, dorsal").eq("activo", true);
+  const { leerOnceDeImagen } = await import("@/lib/onceImagen");
+  for (const url of imagenes) {
+    const once = await leerOnceDeImagen(`${url}?webp&q=90&size=1400x-`, plantilla ?? []).catch(() => null);
+    if (once) return once;
   }
   return null;
 }
