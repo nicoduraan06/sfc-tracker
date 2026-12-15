@@ -14,6 +14,8 @@ export function etiquetaVuelta(b: { estado: EstadoLesion; vuelta: string | null 
   // fecha vieja: está a punto de volver
   const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(new Date());
   if (b.vuelta.slice(0, 10) < hoy) return { texto: "A punto de volver", buena: true };
+  // Transfermarkt pone el 30 de junio cuando se pierde lo que queda de temporada
+  if (b.vuelta.slice(5, 10) === "06-30") return { texto: "Fin de temporada", buena: false };
   return { texto: `Vuelve ${FECHA_VUELTA.format(new Date(b.vuelta))}`, buena: false };
 }
 
@@ -161,4 +163,20 @@ export function onceTipo(plantilla: JugadorPlantilla[], soloDisponibles: boolean
 
   const banquillo = candidatos.filter((c) => !usados.has(c.id));
   return { once, banquillo };
+}
+
+// Bajas que son enfermedades, no lesiones
+export const esEnfermedad = (motivo: string) => /gripe|estómago|gastro|enfermedad|covid|apendicitis|cardíacos/i.test(motivo);
+
+// Cuánto lleva de baja: "desde hoy", "hace 5 días", "hace 3 semanas", "hace 2 meses"
+export function tiempoDeBaja(desde: string | null): string | null {
+  if (!desde) return null;
+  const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(new Date());
+  const dias = Math.round((Date.parse(hoy) - Date.parse(desde.slice(0, 10))) / 86_400_000);
+  if (dias < 0) return null;
+  if (dias === 0) return "desde hoy";
+  if (dias === 1) return "desde ayer";
+  if (dias < 14) return `hace ${dias} días`;
+  if (dias < 60) return `hace ${Math.round(dias / 7)} semanas`;
+  return `hace ${Math.round(dias / 30)} meses`;
 }

@@ -80,6 +80,7 @@ export type Baja = {
   foto: string | null;
   tipo: "lesion" | "sancion";
   motivo: string;
+  desde: string | null;
   vuelta: string | null;
   estado: EstadoLesion;
 };
@@ -341,6 +342,7 @@ export async function getBajas(): Promise<Baja[]> {
       foto: (j?.foto_url as string | null | undefined) ?? null,
       tipo: ((l.tipo as string) ?? "lesion") as Baja["tipo"],
       motivo: l.motivo as string,
+      desde: (l.desde as string | null) ?? null,
       vuelta,
       estado,
     };
