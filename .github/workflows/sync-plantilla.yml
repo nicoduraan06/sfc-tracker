@@ -1,10 +1,14 @@
 name: Sincronizar plantilla
 
-# Una vez al día (6:00 en España): fotos, fichas, valor de mercado,
-# estadísticas y bajas desde Transfermarkt
+# Tres veces al día: fotos, fichas, valor de mercado, estadísticas y bajas
+# desde Transfermarkt. GitHub retrasa mucho las tareas programadas (la de
+# madrugada llegaba a salir por la noche), así que un cambio en Transfermarkt
+# (como la actualización de valores) llega en unas horas, no al día siguiente
 on:
   schedule:
     - cron: "0 5 * * *"
+    - cron: "0 12 * * *"
+    - cron: "0 18 * * *"
   workflow_dispatch:
 
 concurrency:
