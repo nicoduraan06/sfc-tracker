@@ -18,7 +18,9 @@ Los avisos de vuelta los manda sync_avisos con lo que se apunta aquí.
 
 import html
 import re
+import unicodedata
 from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 import httpx
 
@@ -191,7 +193,7 @@ def _refrescar_transfermarkt(bajas: list[dict]) -> list[tuple[str, str]]:
     altas = []
     for b in bajas:
         tm_id = (b.get("jugadores") or {}).get("tm_id")
-        if not tm_id:
+        if not tm_id or b.get("fuente") == "oficial":
             continue
         try:
             lesiones = tm(f"/players/{tm_id}/injuries").get("injuries", [])
@@ -210,12 +212,12 @@ def _refrescar_transfermarkt(bajas: list[dict]) -> list[tuple[str, str]]:
                         "fecha_estimada_vuelta": otra.get("untilDate"),
                         "motivo": traducir_lesion(otra.get("injury") or ""),
                     }
-                ).eq("jugador_id", b["jugador_id"]).eq("tipo", "lesion").execute()
+                ).eq("jugador_id", b["jugador_id"]).eq("tipo", "lesion").eq("fuente", "transfermarkt").execute()
                 continue
             # Ya no está lesionado: fuera de las bajas
             supabase.table("lesiones").update({"activa": False}).eq("jugador_id", b["jugador_id"]).eq(
                 "tipo", "lesion"
-            ).execute()
+            ).eq("fuente", "transfermarkt").execute()
             altas.append((b["jugador_id"], "alta"))
             continue
         al_dia = {
@@ -223,7 +225,9 @@ def _refrescar_transfermarkt(bajas: list[dict]) -> list[tuple[str, str]]:
             "motivo": traducir_lesion(esta.get("injury") or ""),
         }
         if any(b.get(k) != v for k, v in al_dia.items()):
-            supabase.table("lesiones").update(al_dia).eq("jugador_id", b["jugador_id"]).eq("tipo", "lesion").execute()
+            supabase.table("lesiones").update(al_dia).eq("jugador_id", b["jugador_id"]).eq("tipo", "lesion").eq(
+                "fuente", "transfermarkt"
+            ).execute()
     return altas
 
 
@@ -234,6 +238,10 @@ WEB_OFICIAL = "https://sevillafc.es"
 
 def _texto_oficial(pagina: str) -> str:
     """El texto de una noticia de sevillafc.es (va dentro del código de la página)."""
+    return " ".join(_parrafos_oficiales(pagina)[:6])
+
+
+def _parrafos_oficiales(pagina: str) -> list[str]:
     t = re.sub(r'self\.__next_f\.push\(\[1,"', "", pagina)
     t = t.replace("\\u003c", "<").replace("\\u003e", ">").replace("\\u0026", "&").replace('\\"', '"')
     vistos: list[str] = []
@@ -241,7 +249,7 @@ def _texto_oficial(pagina: str) -> str:
         p = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", m))).replace("\xa0", " ").strip()
         if len(p) > 40 and p not in vistos and not re.search(r"datos|socio|tratamiento|abonad", p, re.I):
             vistos.append(p)
-    return " ".join(vistos[:6])
+    return vistos
 
 
 def _noticias_oficiales(desde: datetime) -> list[dict]:
@@ -281,8 +289,165 @@ def _noticias_oficiales(desde: datetime) -> list[dict]:
     return noticias
 
 
+# ── Bajas nuevas que cuenta el club ─────────────────────────────────────────
+
+# Qué tiene (lo primero que aparece da el motivo)
+DOLENCIA = re.compile(
+    r"molestias?|sobrecarga|rotura|lesion|esguince|contusion|golpe|gastroenteritis|fiebre|gripe|"
+    r"proceso (?:febril|viral|virico|gripal)|virus|fractura|distension|elongacion|edema|tendinitis|"
+    r"tendinopatia|fascitis|pubalgia|enfermedad|microrrotura",
+    re.I,
+)
+# Que está fuera por ello (y no que lo superó)
+FUERA = re.compile(
+    r"sufr\w*|padec\w*|aquejad\w*|se cae|caido|no (?:se )?(?:ha|han) (?:participado|entrenado|ejercitado|podido)|no viaj\w*|"
+    r"al margen|baja|pendiente de evolucion|servicios medicos|se retir\w*|no (?:estara|entra|se ejercit)\w*",
+    re.I,
+)
+ENFERMEDAD = [
+    (r"gastroenteritis", "Gastroenteritis"),
+    (r"fiebre|febril", "Fiebre"),
+    (r"gripe|gripal", "Gripe"),
+    (r"virus|viral|virico", "Proceso vírico"),
+]
+
+
+def _plano(s: str) -> str:
+    """Sin tildes pero con mayúsculas y la misma longitud (las posiciones valen)."""
+    return "".join(unicodedata.normalize("NFD", c)[0] for c in s)
+
+
+def _motivo(frase: str, inicio: int) -> str:
+    """«una molestia en el isquiotibial de la pierna izquierda» -> «Molestia en el isquiotibial»."""
+    resto = frase[inicio:]
+    for patron, nombre in ENFERMEDAD:
+        if re.match(rf"[\w\s]{{0,25}}?(?:{patron})", _plano(resto), re.I):
+            return nombre
+    trozo = re.split(r"[,.;:(]|\s(?:y|e|que|tras|por lo que|segun|tal y como|lo que|el (?:canterano|brasileno|jugador|futbolista|delantero|central|lateral|centrocampista))\b", resto)[0]
+    trozo = re.sub(r"\s+de (?:la|su) pi\w*(?:\s+\w+)?.*$", "", trozo, flags=re.I)  # «de la pierna izquierda»
+    # «… en el entrenamiento de hoy», «… durante la sesión»
+    trozo = re.split(r"\s(?:en|durante) (?:el|la|los|las) (?:entrenamiento|sesion|sesión|partido|encuentro)|\s(?:hoy|ayer|este|esta)\b", trozo, flags=re.I)[0]
+    palabras = trozo.split()[:7]
+    while palabras and _plano(palabras[-1]).lower() in {"de", "del", "la", "el", "en", "su", "los", "las"}:
+        palabras.pop()
+    texto = " ".join(palabras)
+    if texto.isupper():  # de un titular
+        texto = texto.lower()
+    return texto[:1].upper() + texto[1:] if texto else "Molestias"
+
+
+def _menciones(texto: str, jugadores: list[dict]) -> list[tuple[int, str]]:
+    """[(posición, jugador_id)] de los jugadores que nombra el texto: por su nombre
+    entero, su apellido o su nombre de pila (si no se confunden con otro: en
+    «Rafa Romero» no está Isaac Romero)."""
+    plano = _plano(texto)
+    partes = {j["id"]: _plano(j["nombre"]).split() for j in jugadores}
+    cuenta: dict[str, int] = {}
+    for p in partes.values():
+        for w in {p[0].lower(), p[-1].lower()}:
+            cuenta[w] = cuenta.get(w, 0) + 1
+    vistos: list[tuple[int, str]] = []
+    for jid, p in partes.items():
+        claves = [(" ".join(p), None)]
+        if len(p) > 1:
+            ape, nom = p[-1].lower(), p[0].lower()
+            if len(ape) >= 4 and cuenta[ape] == 1 and ape not in APELLIDOS_COMUNES:
+                claves.append((p[-1], "ape"))
+            if len(nom) >= 4 and cuenta[nom] == 1 and nom not in NOMBRES_COMUNES:
+                claves.append((p[0], "nom"))
+        for clave, tipo in claves:
+            for m in re.finditer(rf"\b{re.escape(clave)}\b", plano, re.I):
+                antes = re.search(r"(\S+)\s+$", plano[: m.start()])
+                despues = re.match(r"\s+(\S+)", plano[m.end():])
+                # «Rafa Romero» no es Isaac Romero; «Isaac Newton» no es Isaac Romero
+                if tipo == "ape" and antes and antes.group(1)[:1].isupper() and not antes.group(1).endswith(".") \
+                        and antes.group(1).lower() != p[0].lower():
+                    continue
+                if tipo == "nom" and despues and despues.group(1)[:1].isupper() and despues.group(1).lower() != p[-1].lower():
+                    continue
+                vistos.append((m.start(), jid))
+    # Un jugador, una vez por sitio
+    return sorted({(pos, jid) for pos, jid in vistos})
+
+
+def bajas_del_parte(texto: str, jugadores: list[dict]) -> dict[str, str]:
+    """{jugador_id: motivo} de los que el club cuenta que están fuera por una
+    lesión o enfermedad. Con varios jugadores y varias dolencias en la misma
+    frase, van por orden («… Isaac y Marcao, aquejados de X el canterano y de Y
+    el brasileño»)."""
+    bajas: dict[str, str] = {}
+    for frase in re.split(r"(?<=[.!?;])\s+", texto):
+        plano = _plano(frase)
+        n = norm(frase)
+        if not FUERA.search(plano) or GRUPO.search(n) or ALTA.search(n):
+            continue
+        dolencias = [m.start() for m in DOLENCIA.finditer(plano)]
+        if not dolencias:
+            continue
+        ids = list(dict.fromkeys(jid for _, jid in _menciones(frase, jugadores)))
+        if not ids:
+            continue
+        if len(ids) == 1:
+            motivos = [_motivo(frase, dolencias[0])]
+        elif len(dolencias) == len(ids):
+            motivos = [_motivo(frase, d) for d in dolencias]
+        else:
+            motivos = ["Molestias"] * len(ids)
+        for jid, motivo in zip(ids, motivos):
+            # Lo más concreto gana («Molestias» solo si no hay otra cosa)
+            if jid not in bajas or bajas[jid] == "Molestias":
+                bajas[jid] = motivo
+    return bajas
+
+
+def _bajas_oficiales(noticias: list[dict], bajas: list[dict], seguimiento: dict, ahora: datetime) -> list[dict]:
+    """Apunta como baja a quien el club da por lesionado o enfermo en los últimos
+    3 días y no tiene ya una baja. Devuelve las nuevas."""
+    jugadores = supabase.table("jugadores").select("id, nombre").eq("activo", True).execute().data
+    con_baja = {b["jugador_id"] for b in bajas}
+    nuevas: dict[str, dict] = {}
+    for n in noticias:
+        fecha = _fecha(n["fecha"])
+        if fecha < ahora - timedelta(days=3):
+            continue
+        dia = fecha.astimezone(MADRID).date().isoformat()
+        for jid, motivo in bajas_del_parte(f"{n.get('resumen') or ''} {n['titulo']}.", jugadores).items():
+            s = seguimiento.get(jid)
+            # Ya la tiene, o esta ya se apuntó (y quizá ya volvió)
+            if jid in con_baja or (s and (s.get("desde") or "") >= dia):
+                continue
+            if jid in nuevas and nuevas[jid]["motivo"] != "Molestias":
+                continue
+            nuevas[jid] = {
+                "jugador_id": jid,
+                "tipo": "lesion",
+                "motivo": motivo,
+                "desde": dia,
+                "fecha_estimada_vuelta": None,
+                "activa": True,
+                "fuente": "oficial",
+            }
+    if nuevas:
+        supabase.table("lesiones").insert(list(nuevas.values())).execute()
+    return list(nuevas.values())
+
+
+def _limpiar_oficiales(seguimiento: dict, hoy: date) -> None:
+    """Las bajas del club acaban con el alta, o a las 3 semanas sin noticias (si
+    fuera larga, ya la tendría Transfermarkt)."""
+    for b in (
+        supabase.table("lesiones").select("jugador_id, desde").eq("fuente", "oficial").execute().data
+    ):
+        s = seguimiento.get(b["jugador_id"])
+        alta = s and s.get("desde") == b["desde"] and s.get("estado") == "alta"
+        vieja = b["desde"] and date.fromisoformat(b["desde"]) < hoy - timedelta(days=21)
+        if alta or vieja:
+            supabase.table("lesiones").delete().eq("jugador_id", b["jugador_id"]).eq("fuente", "oficial").execute()
+
+
 # ── La lista de convocados ──────────────────────────────────────────────────
 
+MADRID = ZoneInfo("Europe/Madrid")
 CABECERAS = {"User-Agent": "Mozilla/5.0 (compatible; PISALO/1.0)"}
 
 
@@ -301,7 +466,7 @@ def nombres_de_la_lista(textos: list[str]) -> list[str]:
     mejor: list[str] = []
     for p in textos:
         for frase in re.split(r"(?<=[a-záéíóúñ)])\.\s+(?=[A-ZÁÉÍÓÚÑ\"«])", p):
-            trozos = re.split(r",\s*|\s+y\s+(?=[A-ZÁÉÍÓÚÑ])", frase)
+            trozos = re.split(r",\s*|\s+[ye]\s+(?=[A-ZÁÉÍÓÚÑ])|(?<=[a-záéíóúñ]\s[A-Z]\.)\s+(?=[A-ZÁÉÍÓÚÑ])", frase)
             cortos = [t for t in trozos if len(t.split()) <= 3]
             if len(cortos) < 10 or len(cortos) < len(trozos) * 0.7 or len(cortos) <= len(mejor):
                 continue
@@ -323,10 +488,10 @@ def _es_el(nombre_lista: str, nombre_jugador: str) -> bool:
 
 
 def _convocados(ahora: datetime) -> tuple[list[str], datetime] | None:
-    """Los convocados del partido de estos días (de la noticia que trae la lista)."""
+    """Los convocados del partido de estos días, de la noticia oficial del club."""
     partido = (
         supabase.table("partidos")
-        .select("fecha")
+        .select("fecha, rival")
         .gte("fecha", (ahora - timedelta(hours=30)).isoformat())
         .lte("fecha", (ahora + timedelta(days=2)).isoformat())
         .order("fecha")
@@ -337,48 +502,60 @@ def _convocados(ahora: datetime) -> tuple[list[str], datetime] | None:
     if not partido:
         return None
     inicio = _fecha(partido[0]["fecha"])
-    noticias = (
-        supabase.table("noticias")
-        .select("titulo, url, fecha")
-        .gte("fecha", (inicio - timedelta(days=3)).isoformat())
-        .lte("fecha", inicio.isoformat())
-        .order("fecha", desc=True)
-        .limit(200)
-        .execute()
-        .data
-    )
-    noticias = [
-        n
-        for n in noticias
-        if re.search(r"convocatoria|convocados|lista de \d+", norm(n["titulo"]))
-        and not re.search(r"femenin|sevilla atletico|filial|juvenil", norm(n["titulo"]))
+    rival = [
+        p for p in re.split(r"[^a-z0-9]+", norm(partido[0]["rival"]))
+        if len(p) >= 4 and p not in {"club", "futbol", "real", "balompie", "union"}
     ]
-    for n in noticias[:4]:
+    try:
+        portada = httpx.get(f"{WEB_OFICIAL}/actualidad/noticias", headers=CABECERAS, timeout=10).text
+    except Exception:  # noqa: BLE001 - sin la web oficial no hay lista
+        return None
+    slugs = [
+        s
+        for s in dict.fromkeys(
+            re.findall(r"actualidad/noticias/((?:convocatoria|lista|convocados|citados)[a-z0-9-]*)", portada)
+        )
+        if not re.search(r"femenin|sevilla-atletico|juvenil|cantera|sub-?\d|seleccion|espana", s)
+        and (not rival or any(p in s for p in rival))
+    ]
+    for slug in slugs[:3]:
         try:
-            r = httpx.get(n["url"], headers=CABECERAS, timeout=10, follow_redirects=True)
-            if r.status_code != 200:
-                continue
-            lista = nombres_de_la_lista(_parrafos(r.text))
-        except Exception:  # noqa: BLE001 - un medio caído no para nada
+            pagina = httpx.get(f"{WEB_OFICIAL}/actualidad/noticias/{slug}", headers=CABECERAS, timeout=10).text
+        except Exception:  # noqa: BLE001
             continue
+        m = re.search(r'datePublished\\?"\s*:\s*\\?"([^"\\]+)', pagina)
+        if not m:
+            continue
+        fecha = datetime.strptime(m.group(1)[:19], "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc)
+        if not inicio - timedelta(days=4) <= fecha <= inicio:
+            continue
+        lista = nombres_de_la_lista(_parrafos_oficiales(pagina))
         if len(lista) >= 10:
-            return lista, _fecha(n["fecha"])
+            return lista, fecha
     return None
 
 
-def sync_lesiones() -> dict:
-    ahora = datetime.now(timezone.utc)
-    bajas = (
+def _bajas_activas() -> list[dict]:
+    return (
         supabase.table("lesiones")
-        .select("jugador_id, desde, motivo, fecha_estimada_vuelta, jugadores(nombre, tm_id)")
+        .select("jugador_id, desde, motivo, fecha_estimada_vuelta, fuente, jugadores(nombre, tm_id)")
         .eq("activa", True)
         .eq("tipo", "lesion")
         .execute()
         .data
     )
+
+
+def sync_lesiones() -> dict:
+    ahora = datetime.now(timezone.utc)
     seguimiento = {
         s["jugador_id"]: s for s in supabase.table("seguimiento_lesiones").select("*").execute().data
     }
+    # Lo que cuenta el club: los partes nuevos dan bajas que Transfermarkt aún no tiene
+    oficiales = _noticias_oficiales(ahora - timedelta(days=10))
+    _limpiar_oficiales(seguimiento, ahora.astimezone(MADRID).date())
+    nuevas_oficiales = _bajas_oficiales(oficiales, _bajas_activas(), seguimiento, ahora)
+    bajas = _bajas_activas()
 
     # Una lesión nueva (o distinta de la que se seguía) empieza de cero
     for b in bajas:
@@ -410,9 +587,7 @@ def sync_lesiones() -> dict:
         .execute()
         .data
     )
-    noticias = sorted(
-        noticias + _noticias_oficiales(ahora - timedelta(days=10)), key=lambda n: _fecha(n["fecha"])
-    )
+    noticias = sorted(noticias + oficiales, key=lambda n: _fecha(n["fecha"]))
     nombres = {b["jugador_id"]: _apellidos((b.get("jugadores") or {}).get("nombre") or "") for b in bajas}
 
     cambios = 0
@@ -480,7 +655,12 @@ def sync_lesiones() -> dict:
     for jugador_id, _ in _refrescar_transfermarkt(bajas):
         dar_alta(jugador_id, "Transfermarkt le da el alta", None)
 
-    return {"lesionados": len(bajas), "cambios": cambios, "convocados": len(conv[0]) if conv else 0}
+    return {
+        "lesionados": len(bajas),
+        "cambios": cambios,
+        "convocados": len(conv[0]) if conv else 0,
+        "bajas_del_club": len(nuevas_oficiales),
+    }
 
 
 def apuntar_altas(antes: set[str], ahora_lesionados: set[str]) -> None:
