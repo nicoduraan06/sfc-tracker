@@ -187,7 +187,8 @@ DONDE = [
 ENFERMEDADES = [
     (r"corona|covid", "Covid-19"),
     (r"flu\b|influenza", "Gripe"),
-    (r"stomach|gastro", "Problemas de estómago"),
+    (r"gastro", "Gastroenteritis"),
+    (r"stomach", "Problemas de estómago"),
     (r"heart|cardiac", "Problemas cardíacos"),
     (r"appendi", "Apendicitis"),
     (r"virus|viral|infection|fever|ill|sick", "Enfermedad"),
@@ -202,8 +203,11 @@ def traducir_lesion(texto: str) -> str:
         return LESIONES[t]
     donde = next((es for patron, es in DONDE if re.search(patron, t)), "")
     que = next((es for patron, es in QUE_TIENE if re.search(patron, t)), "")
-    if not donde and not que:
-        return next((es for patron, es in ENFERMEDADES if re.search(patron, t)), "Lesión")
+    if not donde:
+        # Sin parte del cuerpo puede ser una enfermedad ("stomach problems")
+        enfermedad = next((es for patron, es in ENFERMEDADES if re.search(patron, t)), None)
+        if enfermedad or not que:
+            return enfermedad or "Lesión"
     que = que or "Lesión"
     if donde == "muscular" and que == "Molestias":
         return "Molestias musculares"

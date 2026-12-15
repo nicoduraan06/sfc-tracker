@@ -32,6 +32,8 @@ AMISTOSO = "Amistoso"
 MADRID = ZoneInfo("Europe/Madrid")
 DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
 FORMATO = "%Y-%m-%dT%H:%M:%SZ"
+# Bajas que son enfermedades, no lesiones (otro icono)
+ENFERMO = r"(?i)gripe|estómago|gastro|enfermedad|covid|apendicitis|cardíacos"
 
 
 def _norm(texto: str) -> str:
@@ -205,7 +207,7 @@ def _avisos_lesiones(ahora, club_ok) -> int:
             f"lesion:{b['jugador_id']}:{b['desde']}",
             [
                 (
-                    f"🩹 {j.get('nombre', 'Lesión')}",
+                    f"{'🤒' if re.search(ENFERMO, b['motivo'] or '') else '🩹'} {j.get('nombre', 'Lesión')}",
                     f"{b['motivo']}{vuelta}",
                     f"{WEB}/plantilla/{b['jugador_id']}",
                     club_ok,

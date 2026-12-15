@@ -200,6 +200,18 @@ def _refrescar_transfermarkt(bajas: list[dict]) -> list[tuple[str, str]]:
             continue
         esta = next((l for l in lesiones if l.get("fromDate") == b.get("desde")), None)
         if esta is None or not _activa(esta.get("fromDate"), esta.get("untilDate"), hoy):
+            # Si ya tiene otra baja (acabó una lesión y ahora está enfermo), no es
+            # un alta: pasa a la nueva sin avisar de su vuelta
+            otra = next((l for l in lesiones if _activa(l.get("fromDate"), l.get("untilDate"), hoy)), None)
+            if otra:
+                supabase.table("lesiones").update(
+                    {
+                        "desde": otra.get("fromDate"),
+                        "fecha_estimada_vuelta": otra.get("untilDate"),
+                        "motivo": traducir_lesion(otra.get("injury") or ""),
+                    }
+                ).eq("jugador_id", b["jugador_id"]).eq("tipo", "lesion").execute()
+                continue
             # Ya no está lesionado: fuera de las bajas
             supabase.table("lesiones").update({"activa": False}).eq("jugador_id", b["jugador_id"]).eq(
                 "tipo", "lesion"
@@ -213,6 +225,60 @@ def _refrescar_transfermarkt(bajas: list[dict]) -> list[tuple[str, str]]:
         if any(b.get(k) != v for k, v in al_dia.items()):
             supabase.table("lesiones").update(al_dia).eq("jugador_id", b["jugador_id"]).eq("tipo", "lesion").execute()
     return altas
+
+
+# ── La web oficial: partes médicos y crónicas de los entrenamientos ─────────
+
+WEB_OFICIAL = "https://sevillafc.es"
+
+
+def _texto_oficial(pagina: str) -> str:
+    """El texto de una noticia de sevillafc.es (va dentro del código de la página)."""
+    t = re.sub(r'self\.__next_f\.push\(\[1,"', "", pagina)
+    t = t.replace("\\u003c", "<").replace("\\u003e", ">").replace("\\u0026", "&").replace('\\"', '"')
+    vistos: list[str] = []
+    for m in re.findall(r"<p[^>]*>([\s\S]*?)</p>", t):
+        p = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", m))).replace("\xa0", " ").strip()
+        if len(p) > 40 and p not in vistos and not re.search(r"datos|socio|tratamiento|abonad", p, re.I):
+            vistos.append(p)
+    return " ".join(vistos[:6])
+
+
+def _noticias_oficiales(desde: datetime) -> list[dict]:
+    """Los partes médicos y las crónicas de entrenamiento del primer equipo que
+    ha publicado el club, como si fueran noticias."""
+    try:
+        portada = httpx.get(f"{WEB_OFICIAL}/actualidad/noticias", headers=CABECERAS, timeout=10).text
+    except Exception:  # noqa: BLE001 - sin la web oficial se sigue con los medios
+        return []
+    slugs = dict.fromkeys(
+        s
+        for s in re.findall(r"actualidad/noticias/((?:parte-medico|entrenamiento)[a-z0-9-]*)", portada)
+        if not re.search(r"femenin|juvenil|cantera|refugiados", s)
+    )
+    noticias = []
+    for slug in list(slugs)[:8]:
+        url = f"{WEB_OFICIAL}/actualidad/noticias/{slug}"
+        try:
+            pagina = httpx.get(url, headers=CABECERAS, timeout=10).text
+        except Exception:  # noqa: BLE001
+            continue
+        m = re.search(r'datePublished\\?"\s*:\s*\\?"([^"\\]+)', pagina)
+        titulo = re.search(r'<meta property="og:title" content="([^"]*)"', pagina)
+        if not m:
+            continue
+        fecha = datetime.strptime(m.group(1)[:19], "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc)
+        if fecha < desde:
+            continue
+        noticias.append(
+            {
+                "titulo": html.unescape(titulo.group(1)) if titulo else "Parte del Sevilla FC",
+                "resumen": _texto_oficial(pagina),
+                "url": url,
+                "fecha": fecha.isoformat(),
+            }
+        )
+    return noticias
 
 
 # ── La lista de convocados ──────────────────────────────────────────────────
@@ -343,6 +409,9 @@ def sync_lesiones() -> dict:
         .order("fecha")
         .execute()
         .data
+    )
+    noticias = sorted(
+        noticias + _noticias_oficiales(ahora - timedelta(days=10)), key=lambda n: _fecha(n["fecha"])
     )
     nombres = {b["jugador_id"]: _apellidos((b.get("jugadores") or {}).get("nombre") or "") for b in bajas}
 
