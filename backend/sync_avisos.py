@@ -32,11 +32,6 @@ AMISTOSO = "Amistoso"
 MADRID = ZoneInfo("Europe/Madrid")
 DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
 FORMATO = "%Y-%m-%dT%H:%M:%SZ"
-CONVOCATORIA = (
-    r"convocatoria|convocados|citados|lista de \d+|(la|su) lista (del sevilla|de nervion|para)|lista del sevilla"
-)
-# Convocatorias que no son del primer equipo (los canteranos en la lista no la descartan)
-CONVOCATORIA_OTRA = r"femenin|sevilla atletico|division de honor|youth league|seleccion|sub-?\d\d|mundial|betis"
 
 
 def _norm(texto: str) -> str:
@@ -169,46 +164,6 @@ def _aviso_puntos(p, porras, porra_ok) -> int:
         )
         grupos.append((titulo, texto, f"{WEB}/ligas", ids))
     return _avisar(f"resultado:{p['id']}", grupos)
-
-
-def _avisos_convocatoria(siguiente, directo_ok) -> int:
-    """Cuando un medio publica la lista de convocados del próximo partido."""
-    if not siguiente:
-        return 0
-    inicio = _inicio(siguiente)
-    desde = (inicio - timedelta(hours=30)).strftime(FORMATO)
-    noticias = (
-        supabase.table("noticias")
-        .select("titulo, url")
-        .gte("fecha", desde)
-        .order("fecha", desc=True)
-        .limit(200)
-        .execute()
-        .data
-    )
-    n = next(
-        (
-            x
-            for x in noticias
-            if re.search(CONVOCATORIA, _norm(x["titulo"]))
-            and not re.search(CONVOCATORIA_OTRA, _norm(x["titulo"]))
-        ),
-        None,
-    )
-    if not n:
-        return 0
-    local, visitante = _equipos(siguiente)
-    return _avisar(
-        f"convocatoria:{siguiente['id']}",
-        [
-            (
-                "📋 Convocatoria",
-                f"{local} - {visitante}: {n['titulo']}",
-                f"{WEB}/partido/{siguiente['id']}/convocatoria",  # nuestra lista, no la noticia
-                directo_ok,
-            )
-        ],
-    )
 
 
 def _avisos_fichajes(ahora, club_ok) -> int:
@@ -379,7 +334,6 @@ def sync_avisos() -> dict:
 
     nombres = {u["id"]: u["nombre"] for u in usuarios}
     # Quién quiere cada grupo de avisos (se eligen en la app, en la porra)
-    directo_ok = [u["id"] for u in usuarios if u.get("avisos_directo", True)]
     porra_ok = [u["id"] for u in usuarios if u.get("avisos_porra", True)]
     club_ok = [u["id"] for u in usuarios if u.get("avisos_club", True)]
 
@@ -429,10 +383,6 @@ def sync_avisos() -> dict:
         ):
             enviados += _aviso_puntos(p, porras, set(porra_ok))
 
-    siguiente = next(
-        (p for p in partidos if p["estado"] != "finalizado" and _inicio(p) > ahora), None
-    )
-    enviados += _avisos_convocatoria(siguiente, directo_ok)
     enviados += _avisos_fichajes(ahora, club_ok)
     enviados += _avisos_lesiones(ahora, club_ok)
     try:

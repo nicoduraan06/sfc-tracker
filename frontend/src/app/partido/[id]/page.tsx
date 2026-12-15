@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import VistaPartido, { type PartidoFicha } from "@/components/partido/VistaPartido";
-import { getConvocatoriaOficial, getNoticiasConvocatoria } from "@/lib/listaConvocatoria";
+import { getConvocatoria } from "@/lib/listaConvocatoria";
 import { supabase } from "@/lib/supabase";
 
 export const revalidate = 60;
@@ -33,13 +33,8 @@ export default async function PartidoPage({ params }: { params: Promise<{ id: st
     fotos[partes[0]] ??= j.foto_url;
   }
 
-  // Convocatoria: la noticia que la anuncia (la lista se ve en su propia página)
-  // (la oficial del club si ya ha salido)
-  const [oficial, noticias] = await Promise.all([
-    getConvocatoriaOficial(partido),
-    getNoticiasConvocatoria(partido.fecha),
-  ]);
-  const convocatoria = oficial?.noticia ?? noticias[0] ?? null;
+  // Convocatoria: la noticia oficial del club (la lista se ve en su propia página)
+  const convocatoria = (await getConvocatoria(partido))?.noticia ?? null;
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pt-6">

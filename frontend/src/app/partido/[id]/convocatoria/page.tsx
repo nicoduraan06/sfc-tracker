@@ -86,7 +86,7 @@ export default async function ConvocatoriaPage({ params }: { params: Promise<{ i
         </div>
       ) : lista.length === 0 ? (
         <div className="tarjeta p-6 text-center text-texto-3">
-          Esta noticia no trae la lista completa de convocados. Puedes leerla en el medio.
+          Esta vez el club ha publicado la lista solo en imagen. Puedes verla en la noticia oficial.
         </div>
       ) : (
         grupos.map((g) => (

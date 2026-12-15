@@ -1,5 +1,5 @@
-// Avisos push lo más en directo posible: convocatoria (en cuanto la publica un
-// medio), porra sin hacer 1 h antes, alineación, inicio, goles, VAR, expulsiones de los dos equipos y
+// Avisos push lo más en directo posible: convocatoria (en cuanto la publica el
+// club en sevillafc.es), porra sin hacer 1 h antes, alineación, inicio, goles, VAR, expulsiones de los dos equipos y
 // final. cron-job.org llama a esta dirección cada minuto; la función responde
 // al momento y, después, revisa el partido 3 veces (cada 20 s). Si no hay
 // partido cerca, solo mira si ha salido la convocatoria.
@@ -21,7 +21,7 @@ import {
   type Aviso,
 } from "@/lib/avisosDirecto";
 import { seguirBoletos } from "@/lib/boletosDirecto";
-import { buscarConvocatoria } from "@/lib/convocatoria";
+import { getConvocatoria } from "@/lib/listaConvocatoria";
 import { buscarPartidoEspn, getDirecto, type Directo } from "@/lib/directo";
 import { nombreCorto } from "@/lib/equipos";
 import { guardarCandidatos } from "@/lib/mvpServidor";
@@ -146,18 +146,8 @@ async function avisarConvocatoria(sb: SupabaseClient) {
   const { data: ya } = await sb.from("notificaciones_enviadas").select("clave").eq("clave", clave);
   if (ya?.length) return { convocatoria: "ya avisada" };
 
-  // Desde 30 h antes, pero nunca antes del partido anterior (su convocatoria no vale)
-  const { data: anterior } = await sb
-    .from("partidos")
-    .select("fecha")
-    .lt("fecha", p.fecha)
-    .order("fecha", { ascending: false })
-    .limit(1);
-  const desde = Math.max(
-    new Date(p.fecha).getTime() - VENTANA_CONVOCATORIA,
-    anterior?.[0] ? new Date(anterior[0].fecha).getTime() : 0,
-  );
-  const noticia = await buscarConvocatoria(desde);
+  // Solo con la noticia oficial del club (sin caché: se mira cada minuto)
+  const noticia = (await getConvocatoria(p, true))?.noticia;
   if (!noticia) return { convocatoria: "aún no" };
 
   const { data: nuevo } = await sb
