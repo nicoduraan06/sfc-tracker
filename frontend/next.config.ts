@@ -17,6 +17,13 @@ const seguridad = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // El OCR del once (onceImagen.ts) carga su motor y su trabajador desde
+  // node_modules: sin empaquetar, y con sus archivos incluidos en la función
+  serverExternalPackages: ["tesseract.js", "tesseract.js-core"],
+  outputFileTracingIncludes: {
+    "/api/avisos-directo": ["./node_modules/tesseract.js/**/*", "./node_modules/tesseract.js-core/**/*"],
+    "/api/probar-ocr": ["./node_modules/tesseract.js/**/*", "./node_modules/tesseract.js-core/**/*"],
+  },
   async headers() {
     return [{ source: "/:path*", headers: seguridad }];
   },
