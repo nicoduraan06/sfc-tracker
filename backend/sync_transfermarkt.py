@@ -371,17 +371,27 @@ def sync_transfermarkt() -> dict:
     # Los que estaban lesionados y ya no: alta (para avisar de su vuelta)
     antes = {
         b["jugador_id"]
-        for b in supabase.table("lesiones").select("jugador_id").eq("activa", True).eq("tipo", "lesion").execute().data
+        for b in supabase.table("lesiones")
+        .select("jugador_id")
+        .eq("activa", True)
+        .eq("tipo", "lesion")
+        .eq("fuente", "transfermarkt")
+        .execute()
+        .data
     }
     try:
         apuntar_altas(antes, {b["jugador_id"] for b in bajas if b["tipo"] == "lesion"})
     except Exception as e:  # noqa: BLE001 - sin la tabla de seguimiento (SQL 022) se sigue igual
         print("Seguimiento de lesiones:", e)
 
-    # Las bajas se sustituyen por las actuales
-    supabase.table("lesiones").delete().neq("id", "00000000-0000-0000-0000-000000000000").execute()
+    # Las bajas de Transfermarkt se sustituyen por las actuales (las que ha
+    # contado el club se quedan, salvo si Transfermarkt ya tiene la suya)
+    supabase.table("lesiones").delete().eq("fuente", "transfermarkt").execute()
     if bajas:
         supabase.table("lesiones").insert(bajas).execute()
+    lesionados_tm = list({b["jugador_id"] for b in bajas if b["tipo"] == "lesion"})
+    if lesionados_tm:
+        supabase.table("lesiones").delete().eq("fuente", "oficial").in_("jugador_id", lesionados_tm).execute()
 
     return {"jugadores": jugadores_ok, "bajas": len(bajas), "errores": errores}
 

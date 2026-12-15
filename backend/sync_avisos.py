@@ -186,7 +186,8 @@ def _avisos_fichajes(ahora, club_ok) -> int:
 
 
 def _avisos_lesiones(ahora, club_ok) -> int:
-    """Lesiones nuevas que registra Transfermarkt (se sincroniza cada mañana)."""
+    """Bajas nuevas: las que cuenta el club en sus partes y las que registra
+    Transfermarkt (se sincroniza cada mañana)."""
     bajas = (
         supabase.table("lesiones")
         .select("jugador_id, motivo, desde, fecha_estimada_vuelta, jugadores(nombre)")
@@ -199,6 +200,18 @@ def _avisos_lesiones(ahora, club_ok) -> int:
     enviados = 0
     for b in bajas:
         j = b.get("jugadores") or {}
+        # Si ya se avisó de su baja estos días (la contó el club y ahora la
+        # registra Transfermarkt con otra fecha), no se repite
+        ya = (
+            supabase.table("notificaciones_enviadas")
+            .select("clave")
+            .like("clave", f"lesion:{b['jugador_id']}:%")
+            .gte("enviada_en", (ahora - timedelta(days=7)).strftime(FORMATO))
+            .execute()
+            .data
+        )
+        if any(x["clave"] != f"lesion:{b['jugador_id']}:{b['desde']}" for x in ya):
+            continue
         vuelta = ""
         if b.get("fecha_estimada_vuelta"):
             f = datetime.fromisoformat(b["fecha_estimada_vuelta"])
