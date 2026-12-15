@@ -19,7 +19,7 @@ export async function GET() {
     const img = await sharp(buf).resize({ width: 2000 }).greyscale().negate().png().toBuffer();
     marca("sharp");
     const worker = await plazo(
-      createWorker("spa", 1, { cachePath: "/tmp", logger: (m) => { if (m.progress === 1 || m.progress === 0) pasos.push(`· ${m.status}`); } }),
+      createWorker("spa", 1, { cachePath: "/tmp", errorHandler: (e) => pasos.push(`error ${String(e)}`), logger: (m) => { if (m.progress === 1 || m.progress === 0) pasos.push(`· ${m.status}`); } }),
       40_000,
       "createWorker",
     );

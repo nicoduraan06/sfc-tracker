@@ -15,14 +15,28 @@ const seguridad = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
 ];
 
+// El trabajador del OCR se arranca por ruta (no se ve al empaquetar): sus
+// archivos y dependencias se incluyen a mano
+const OCR = [
+  "tesseract.js",
+  "tesseract.js-core",
+  "wasm-feature-detect",
+  "regenerator-runtime",
+  "is-url",
+  "bmp-js",
+  "zlibjs",
+  "node-fetch",
+  "idb-keyval",
+].map((p) => `./node_modules/${p}/**/*`);
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   // El OCR del once (onceImagen.ts) carga su motor y su trabajador desde
   // node_modules: sin empaquetar, y con sus archivos incluidos en la función
   serverExternalPackages: ["tesseract.js", "tesseract.js-core"],
   outputFileTracingIncludes: {
-    "/api/avisos-directo": ["./node_modules/tesseract.js/**/*", "./node_modules/tesseract.js-core/**/*"],
-    "/api/probar-ocr": ["./node_modules/tesseract.js/**/*", "./node_modules/tesseract.js-core/**/*"],
+    "/api/avisos-directo": OCR,
+    "/api/probar-ocr": OCR,
   },
   async headers() {
     return [{ source: "/:path*", headers: seguridad }];
