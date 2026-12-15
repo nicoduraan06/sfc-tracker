@@ -137,6 +137,34 @@ async function getListaDeMedio(url: string): Promise<Convocado[]> {
   return nombres.length >= 15 ? cruzar(nombres) : [];
 }
 
+// ---------- El once (la crónica en directo de sevillafc.es) ----------
+
+// «19:55 | Once confirmado de los blanquirrojos: Fran González, Adrián, … y Ure.»
+// El club lo publica en su narración en directo antes de que llegue a ESPN.
+export async function getOnceOficial(partido: PartidoConvocatoria): Promise<string[] | null> {
+  const portada = await leer(`${WEB_OFICIAL}/actualidad/noticias`, 0, true);
+  if (!portada) return null;
+  const rival = quitarTildes(partido.rival)
+    .split(/[^a-z0-9]+/)
+    .filter((p) => p.length >= 4 && !GENERICAS.has(p));
+  const slug = [...new Set([...portada.matchAll(/actualidad\/noticias\/([a-z0-9-]*directo[a-z0-9-]*)/g)].map((m) => m[1]))]
+    .filter((s) => !OTRAS.test(s))
+    .find((s) => rival.length === 0 || rival.some((p) => s.includes(p)));
+  if (!slug) return null;
+  const html = await leer(`${WEB_OFICIAL}/actualidad/noticias/${slug}`, 0, true);
+  if (!html) return null;
+  const texto = desescapar(html).replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ");
+  // La primera frase con 11 nombres (la página trae otros «XI Inicial» en sus textos)
+  for (const m of texto.matchAll(/\b(?:once|xi)\s+(?:confirmado|inicial|titular|del sevilla)[^:.]{0,60}:\s*([^.<]+?)\.(?:\s|$)/gi)) {
+    const nombres = m[1]
+      .split(/,\s*|\s+[ye]\s+(?=[A-ZÁÉÍÓÚÑ])/)
+      .map((n) => entidades(n).trim())
+      .filter(Boolean);
+    if (nombres.length === 11 && nombres.every((n) => n.split(" ").length <= 3)) return nombres;
+  }
+  return null;
+}
+
 // ---------- Leer la lista ----------
 
 

@@ -21,7 +21,7 @@ import {
   type Aviso,
 } from "@/lib/avisosDirecto";
 import { seguirBoletos } from "@/lib/boletosDirecto";
-import { getConvocatoria } from "@/lib/listaConvocatoria";
+import { getConvocatoria, getOnceOficial } from "@/lib/listaConvocatoria";
 import { buscarPartidoEspn, getDirecto, type Directo } from "@/lib/directo";
 import { nombreCorto } from "@/lib/equipos";
 import { guardarCandidatos } from "@/lib/mvpServidor";
@@ -214,6 +214,29 @@ async function avisarPorraPendiente(sb: SupabaseClient) {
   return { porra: ok ? `avisados ${sinPorra.length}` : "error al enviar" };
 }
 
+// La alineación en cuanto la publica el club en su crónica en directo (sale
+// antes que en ESPN). Misma clave que la de ESPN: solo llega una de las dos.
+async function avisarOnceOficial(sb: SupabaseClient, partido: Partido & { rival: string }) {
+  const minutos = (new Date(partido.fecha).getTime() - Date.now()) / 60_000;
+  if (minutos <= 0 || minutos > 90) return { once: null };
+  const clave = `alineacion:${partido.id}`;
+  const { data: ya } = await sb.from("notificaciones_enviadas").select("clave").eq("clave", clave);
+  if (ya?.length) return { once: "ya avisada" };
+  const once = await getOnceOficial(partido);
+  if (!once) return { once: "aún no" };
+  const { data: nuevo } = await sb
+    .from("notificaciones_enviadas")
+    .upsert({ clave }, { onConflict: "clave", ignoreDuplicates: true })
+    .select();
+  if (!nuevo?.length) return { once: "ya avisada" };
+  const destinatarios = await destinatariosDirecto(sb);
+  if (destinatarios.length === 0) return { once: "sin destinatarios" };
+  const aviso = { clave, titulo: "📝 Alineación del Sevilla", texto: once.join(", ") };
+  const ok = await enviar(aviso, destinatarios, `${WEB}/partido/${partido.id}?pestana=alineaciones`);
+  if (!ok) await sb.from("notificaciones_enviadas").delete().eq("clave", clave);
+  return { once: ok ? once.join(", ") : "error al enviar" };
+}
+
 async function revisar(sb: SupabaseClient, partido: Partido, evento: { id: string; liga: string }) {
   const directo = await getDirecto(evento.id, evento.liga);
   if (!directo) return { directo: null };
@@ -301,13 +324,19 @@ export async function GET(req: Request) {
   // cuanto se publica) hasta 3 h después
   const { data: partidos } = await sb
     .from("partidos")
-    .select("id, fecha, es_local, estado")
+    .select("id, fecha, es_local, estado, rival")
     .gte("fecha", new Date(ahora - 3 * 3600_000).toISOString())
     .lte("fecha", new Date(ahora + 2 * 3600_000).toISOString())
     .order("fecha")
     .limit(1);
-  const partido = partidos?.[0] as Partido | undefined;
+  const partido = partidos?.[0] as (Partido & { rival: string }) | undefined;
   if (!partido) return Response.json({ partido: null });
+
+  // El once, de la web del club (no depende de ESPN)
+  after(async () => {
+    const r = await avisarOnceOficial(sb, partido).catch((e) => ({ error: String(e) }));
+    console.log("avisos-directo once", JSON.stringify(r));
+  });
 
   const evento = await buscarPartidoEspn(partido.fecha);
   if (!evento) return Response.json({ partido: partido.id, espn: null });
