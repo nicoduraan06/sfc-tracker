@@ -83,6 +83,7 @@ export type Baja = {
   desde: string | null;
   vuelta: string | null;
   estado: EstadoLesion;
+  delClub: boolean; // la ha contado el club en un parte (Transfermarkt aún no la tiene)
 };
 
 type Seguimiento = { estado: EstadoLesion; vuelta: string | null };
@@ -319,7 +320,7 @@ export async function getBajas(): Promise<Baja[]> {
   const [{ data }, seg] = await Promise.all([
     supabase
       .from("lesiones")
-      .select("id, jugador_id, tipo, motivo, desde, fecha_estimada_vuelta, jugadores(id, nombre, foto_url)")
+      .select("id, jugador_id, tipo, motivo, desde, fecha_estimada_vuelta, fuente, jugadores(id, nombre, foto_url)")
       .eq("activa", true)
       .order("fecha_estimada_vuelta", { ascending: true }),
     getSeguimiento(),
@@ -345,6 +346,7 @@ export async function getBajas(): Promise<Baja[]> {
       desde: (l.desde as string | null) ?? null,
       vuelta,
       estado,
+      delClub: l.fuente === "oficial",
     };
   });
   // Los que tienen el alta salen de la enfermería; primero los que ya vuelven

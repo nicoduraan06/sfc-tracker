@@ -46,7 +46,9 @@ export default function Bajas({ bajas }: { bajas: Baja[] }) {
                 <p className="mt-0.5 text-sm leading-snug text-texto-2">{b.motivo}</p>
                 <div className="mt-2 flex items-center justify-between gap-2">
                   <span className="truncate text-xs text-texto-4">
-                    {tiempo && tiempo[0].toUpperCase() + tiempo.slice(1)}
+                    {[tiempo && tiempo[0].toUpperCase() + tiempo.slice(1), b.delClub && "Parte del club"]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </span>
                   <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${claseVuelta(v.buena)}`}>
                     {v.texto}
