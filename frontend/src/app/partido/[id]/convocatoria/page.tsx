@@ -52,7 +52,7 @@ export default async function ConvocatoriaPage({ params }: { params: Promise<{ i
     .maybeSingle();
   if (!partido) notFound();
 
-  const conv = await getConvocatoria(partido.fecha);
+  const conv = await getConvocatoria(partido);
   const lista = conv?.lista ?? [];
   const grupos = [
     ...GRUPOS.map((g) => ({ titulo: g.titulo, jugadores: lista.filter((c) => c.jugador?.posicion === g.clave) })),
@@ -116,7 +116,7 @@ export default async function ConvocatoriaPage({ params }: { params: Promise<{ i
       )}
       {lista.length > 0 && (
         <p className="px-2 text-center text-xs text-texto-4">
-          Lista sacada de la noticia. Los nombres que no están en la plantilla del primer equipo
+          {conv?.noticia.fuente?.includes("oficial") ? "Lista oficial del Sevilla FC." : "Lista sacada de la noticia."} Los nombres que no están en la plantilla del primer equipo
           aparecen como canteranos.
         </p>
       )}
