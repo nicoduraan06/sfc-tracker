@@ -1,8 +1,18 @@
 import type { JugadorPlantilla } from "@/lib/datos";
-import { apercibido } from "@/lib/jugadores";
+import { apercibido, esEnfermedad } from "@/lib/jugadores";
 
-// Iconos pequeños sobre la foto: lesión, sanción o apercibido (4 amarillas)
+// Iconos pequeños sobre la foto: lesión, enfermedad, sanción o apercibido (4 amarillas)
 export default function Insignias({ j, className = "" }: { j: JugadorPlantilla; className?: string }) {
+  if (j.baja?.tipo === "lesion" && j.baja.estado !== "alta" && esEnfermedad(j.baja.motivo)) {
+    return (
+      <span
+        title={j.baja.motivo}
+        className={`flex size-5 items-center justify-center rounded-full bg-white text-[13px] leading-none ring-2 ring-white ${className}`}
+      >
+        🤒
+      </span>
+    );
+  }
   if (j.baja?.tipo === "lesion" && j.baja.estado !== "alta") {
     return (
       <span

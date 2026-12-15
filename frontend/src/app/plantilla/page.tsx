@@ -119,24 +119,24 @@ export default async function PlantillaPage() {
               <ul className="tarjeta divide-y divide-borde-suave overflow-hidden">
                 {[...bajas, ...apercibidos].map((j) => (
                   <li key={j.id}>
-                    <Link href={`/plantilla/${j.id}`} className="flex items-center gap-3 p-4 active:bg-superficie-2">
-                      <span className="relative">
+                    <Link href={`/plantilla/${j.id}`} className="flex items-start gap-3 p-4 active:bg-superficie-2">
+                      <span className="relative shrink-0">
                         <FotoJugador nombre={j.nombre} url={j.foto_url} tamano={44} />
                         <Insignias j={j} className="absolute -bottom-0.5 -right-1" />
                       </span>
                       <div className="min-w-0 flex-1">
                         <p className="truncate font-semibold">{j.nombre}</p>
-                        <p className="truncate text-sm text-texto-3">
+                        <p className="mt-0.5 text-sm leading-snug text-texto-3">
                           {j.baja?.motivo ?? `Apercibido · ${j.amarillas_liga} amarillas en LaLiga`}
                         </p>
+                        {j.baja && (
+                          <span
+                            className={`mt-2 inline-block rounded-full px-2.5 py-1 text-xs font-medium ${claseVuelta(etiquetaVuelta(j.baja).buena)}`}
+                          >
+                            {etiquetaVuelta(j.baja).texto}
+                          </span>
+                        )}
                       </div>
-                      {j.baja && (
-                        <span
-                          className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${claseVuelta(etiquetaVuelta(j.baja).buena)}`}
-                        >
-                          {etiquetaVuelta(j.baja).texto}
-                        </span>
-                      )}
                     </Link>
                   </li>
                 ))}
