@@ -27,6 +27,8 @@ export default function InstalarApp() {
   const [guia, setGuia] = useState<Sitio | null>(null);
   // Chrome tarda unos segundos en dejar instalarla con el botón
   const [conBoton, setConBoton] = useState(false);
+  // Tras aceptar, Chrome la instala en segundo plano y puede tardar un rato
+  const [instalando, setInstalando] = useState(false);
 
   const cerrar = useCallback(() => {
     try {
@@ -47,7 +49,11 @@ export default function InstalarApp() {
     setConBoton(false);
     setGuia(null);
     await aviso.prompt();
-    if ((await aviso.userChoice).outcome === "accepted") cerrar();
+    if ((await aviso.userChoice).outcome === "accepted") {
+      cerrar();
+      setInstalando(true);
+      setTimeout(() => setInstalando(false), 12_000);
+    }
   }, [cerrar]);
 
   useEffect(() => {
@@ -101,6 +107,17 @@ export default function InstalarApp() {
             <button type="button" onClick={cerrar} aria-label="Cerrar aviso" className="-mr-1 p-1.5 text-texto-3">
               ✕
             </button>
+          </div>
+        </div>
+      )}
+      {instalando && (
+        <div role="status" className="fixed inset-x-0 bottom-24 z-50 mx-auto w-fit max-w-[90%]">
+          <div className="tarjeta px-4 py-3 text-center text-sm">
+            <p className="font-bold">Instalando PÍSALO…</p>
+            <p className="text-xs text-texto-3">
+              Puede tardar un minuto. Aparecerá en la pantalla de inicio; si no, vuelve a intentarlo
+              desde el menú ⋮ de Chrome → Instalar aplicación.
+            </p>
           </div>
         </div>
       )}
