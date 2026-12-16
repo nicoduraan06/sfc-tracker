@@ -74,7 +74,8 @@ export default function TarjetaPartido({ partido: p }: { partido: PartidoCalenda
             {nombreCorto(p.rival)}
           </span>
           <span className="block truncate text-xs text-texto-3">
-            {nombreCompeticion(p.competicion)} · {p.es_local ? "En casa" : "Fuera"}
+            {nombreCompeticion(p.competicion)}
+            {p.ronda && ` · ${p.ronda}`} · {p.es_local ? "En casa" : "Fuera"}
           </span>
         </span>
       </div>

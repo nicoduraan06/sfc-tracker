@@ -16,7 +16,7 @@ export default async function PartidoPage({ params }: { params: Promise<{ id: st
   const { id } = await params;
   const { data: partido } = await supabase
     .from("partidos")
-    .select(`id, rival, rival_escudo, fecha, competicion, es_local, estado, goles_sevilla, goles_rival, ${CAMPOS_ELIMINATORIA}`)
+    .select(`id, rival, rival_escudo, fecha, competicion, es_local, estado, goles_sevilla, goles_rival, ronda, ${CAMPOS_ELIMINATORIA}`)
     .eq("id", id)
     .maybeSingle();
   if (!partido) notFound();

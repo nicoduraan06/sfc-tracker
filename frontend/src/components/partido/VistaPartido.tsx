@@ -25,6 +25,7 @@ export type PartidoFicha = {
   estado: string;
   goles_sevilla: number | null;
   goles_rival: number | null;
+  ronda?: string | null;
 } & Omit<DatosEliminatoria, "es_local">;
 
 export type NoticiaConvocatoria = { titulo: string; url: string; fuente: string | null; fecha: string };
@@ -142,7 +143,7 @@ export default function VistaPartido({
           style={{ backgroundImage: "repeating-linear-gradient(115deg, #fff 0 14px, transparent 14px 44px)" }}
         />
         <div className="relative flex items-center justify-between">
-          <Competicion competicion={partido.competicion} />
+          <Competicion competicion={partido.competicion} ronda={partido.ronda} />
           {estado === "en_juego" && (
             <span className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-black text-sevilla">
               <span className="size-2 rounded-full bg-sevilla" style={{ animation: "latido 1.2s ease-in-out infinite" }} />

@@ -125,11 +125,12 @@ async function getTemporadaActualId() {
 }
 
 export async function getProximoPartido() {
-  // Programados o en juego, descartando los que empezaron hace más de 3 h
-  const desde = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString();
+  // Programados o en juego, descartando los que empezaron hace más de 4 h (con
+  // prórroga y penaltis se alarga)
+  const desde = new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString();
   const { data } = await supabase
     .from("partidos")
-    .select("id, rival, rival_escudo, fecha, competicion, es_local, estado")
+    .select("id, rival, rival_escudo, fecha, competicion, es_local, estado, ronda")
     .in("estado", ["programado", "en_directo"])
     .gte("fecha", desde)
     .order("fecha", { ascending: true })
@@ -147,6 +148,7 @@ export type PartidoCalendario = {
   estado: "programado" | "en_directo" | "finalizado";
   goles_sevilla: number | null;
   goles_rival: number | null;
+  ronda?: string | null;
 } & Omit<DatosEliminatoria, "es_local">;
 
 // Todos los partidos de la temporada: los próximos (de antes a después) y los
@@ -156,7 +158,7 @@ export async function getCalendario() {
   if (!temporadaId) return { proximos: [], jugados: [] };
   const { data } = await supabase
     .from("partidos")
-    .select(`id, rival, rival_escudo, fecha, competicion, es_local, estado, goles_sevilla, goles_rival, ${CAMPOS_ELIMINATORIA}`)
+    .select(`id, rival, rival_escudo, fecha, competicion, es_local, estado, goles_sevilla, goles_rival, ronda, ${CAMPOS_ELIMINATORIA}`)
     .eq("temporada_id", temporadaId)
     .order("fecha", { ascending: true });
   const todos = (data ?? []) as PartidoCalendario[];

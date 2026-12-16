@@ -39,8 +39,21 @@ const MARCAS: Record<string, { logo: string; rotulo: string; letra: string }> = 
 };
 
 // Placa blanca con el logo y el nombre de la competición, para las tarjetas
-// rojas. Si no conocemos su logo (p. ej. un amistoso), solo el nombre.
-export default function Competicion({ competicion }: { competicion: string }) {
+// rojas. Si no conocemos su logo (p. ej. un amistoso), solo el nombre. Con la
+// ronda o fase debajo ("Dieciseisavos", "Fase de liga · Jornada 3"...)
+export default function Competicion({ competicion, ronda }: { competicion: string; ronda?: string | null }) {
+  if (ronda) {
+    return (
+      <span className="flex flex-col items-start gap-1.5">
+        <Placa competicion={competicion} />
+        <span className="pl-1 text-[11px] font-black uppercase tracking-widest text-white/90">{ronda}</span>
+      </span>
+    );
+  }
+  return <Placa competicion={competicion} />;
+}
+
+function Placa({ competicion }: { competicion: string }) {
   const marca = MARCAS[competicion];
   if (!marca) {
     return (

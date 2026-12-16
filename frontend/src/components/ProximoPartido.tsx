@@ -18,6 +18,7 @@ export type Partido = {
   competicion: string;
   es_local: boolean;
   estado: "programado" | "en_directo" | "finalizado";
+  ronda?: string | null;
 };
 
 const dosDigitos = (n: number) => String(n).padStart(2, "0");
@@ -145,7 +146,7 @@ export default function ProximoPartido({ partido }: { partido: Partido }) {
 
       <div className="relative">
         <div className="flex items-center justify-between gap-2">
-          <Competicion competicion={partido.competicion} />
+          <Competicion competicion={partido.competicion} ronda={partido.ronda} />
           {enDirecto ? (
             <span className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-bold text-sevilla">
               <span
