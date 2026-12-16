@@ -15,8 +15,23 @@ export type MotivoPausa = "prorroga" | "descanso_prorroga" | "penaltis";
 // Tanda de penaltis: cada tiro, marcado (true) o no
 export type TandaPenaltis = { local: boolean[]; visitante: boolean[] };
 
+// Ronda de la eliminatoria, según ESPN ("Copa del Rey, Round of 32", "Semifinals"...)
+export type Ronda = "previa" | "playoff" | "dieciseisavos" | "octavos" | "cuartos" | "semis" | "final";
+
+export function rondaDe(texto: string): Ronda | null {
+  if (/semi/i.test(texto)) return "semis";
+  if (/quarter|cuartos/i.test(texto)) return "cuartos";
+  if (/round of 16|octavos/i.test(texto)) return "octavos";
+  if (/round of 32|dieciseisavos/i.test(texto)) return "dieciseisavos";
+  if (/play-?off|knockout round/i.test(texto)) return "playoff";
+  if (/\bfinal\b/i.test(texto)) return "final";
+  if (/round|ronda|qualif/i.test(texto)) return "previa";
+  return null;
+}
+
 // Eliminatoria que se decide en este partido (único o vuelta de ida y vuelta)
 export type Eliminatoria = {
+  ronda: Ronda | null;
   vuelta: boolean;
   // Global de la ida y la vuelta (local/visitante de este partido)
   global: { local: number; visitante: number } | null;
@@ -307,8 +322,11 @@ export function faseDe(d: any, comp: any, vivo: any, liga: string, status: any) 
     (unico ? competidores.find((x: any) => x.winner === true)?.team?.id : null) ??
     null;
   const decide = unico || vuelta;
+  const ronda = esFinal
+    ? "final"
+    : rondaDe(`${serie?.title ?? ""} ${comp.altGameNote ?? ""} ${d.header?.season?.name ?? ""}`);
   const eliminatoria: Eliminatoria | null = decide
-    ? { vuelta, global, final: esFinal, pasa: ganadorEspn ? `${ganadorEspn}` : null }
+    ? { ronda, vuelta, global, final: esFinal, pasa: ganadorEspn ? `${ganadorEspn}` : null }
     : null;
   const empatado = vuelta
     ? global !== null && global.local === global.visitante
