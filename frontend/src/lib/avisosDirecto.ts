@@ -59,7 +59,7 @@ export function avisoEliminatoria(d: Directo, pasa: boolean): { titulo: string; 
   if (ronda === "final")
     return {
       titulo: "🏆🏆🏆 ¡¡¡CAMPEONES!!! ¡¡EL SEVILLA GANA " + comp.replace(/^la /, "LA ").toUpperCase() + "!! 🏆🏆🏆",
-      texto: `${resultado}. ¡Hay que celebrarlo! ¡VAMOS MI SEVILLA! 🔴⚪`,
+      texto: resultado,
     };
   if (ronda === "semis")
     return {
