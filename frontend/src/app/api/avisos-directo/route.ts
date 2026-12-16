@@ -16,8 +16,10 @@ import {
   avisosDe,
   claveAnulado,
   claveGol,
+  enMarcha,
   golesDe,
   marcador,
+  pasaSevilla,
   type Aviso,
 } from "@/lib/avisosDirecto";
 import { seguirBoletos } from "@/lib/boletosDirecto";
@@ -107,14 +109,45 @@ async function golesAnulados(sb: SupabaseClient, partidoId: string, d: Directo):
 }
 
 // En cuanto ESPN da el final, se guarda el resultado: la portada pasa al
-// siguiente partido y la porra se puede puntuar sin esperar a la sincronización
+// siguiente partido y la porra se puede puntuar sin esperar a la sincronización.
+// Si se dio por terminado antes de tiempo (una eliminatoria que se va a la
+// prórroga), vuelve a estar en directo.
 async function guardarFinal(sb: SupabaseClient, partido: Partido, d: Directo) {
-  if (d.estado !== "final" || partido.estado === "finalizado") return;
+  if (enMarcha(d) && partido.estado === "finalizado") {
+    await sb.from("partidos").update({ estado: "en_directo" }).eq("id", partido.id);
+    partido.estado = "en_directo";
+    revalidatePath("/");
+    return;
+  }
+  if (d.estado !== "final") return;
+  // Una sola vez (la sincronización también puede haberlo marcado ya como
+  // terminado, pero sin penaltis ni eliminatoria)
+  const { data: nuevo } = await sb
+    .from("notificaciones_enviadas")
+    .upsert({ clave: `guardado:${partido.id}` }, { onConflict: "clave", ignoreDuplicates: true })
+    .select();
+  if (!nuevo?.length) return;
   const sev = golesDe(d, true);
   const riv = golesDe(d, false);
+  const deSevilla = <T,>(local: T, visitante: T) => (d.local.esSevilla ? [local, visitante] : [visitante, local]);
+  const [penSev, penRiv] = d.tanda
+    ? deSevilla(d.tanda.local.filter(Boolean).length, d.tanda.visitante.filter(Boolean).length)
+    : [null, null];
+  const g = d.eliminatoria?.global;
+  const [globalSev, globalRiv] = g ? deSevilla(g.local, g.visitante) : [null, null];
   await sb
     .from("partidos")
-    .update({ estado: "finalizado", goles_sevilla: sev, goles_rival: riv })
+    .update({
+      estado: "finalizado",
+      goles_sevilla: sev,
+      goles_rival: riv,
+      prorroga: d.prorroga,
+      penaltis_sevilla: penSev,
+      penaltis_rival: penRiv,
+      global_sevilla: globalSev,
+      global_rival: globalRiv,
+      pasa: pasaSevilla(d),
+    })
     .eq("id", partido.id);
   partido.estado = "finalizado";
   revalidatePath("/");
@@ -321,11 +354,11 @@ export async function GET(req: Request) {
   });
 
   // Partido "activo": desde 2 h antes de empezar (para avisar de la alineación en
-  // cuanto se publica) hasta 3 h después
+  // cuanto se publica) hasta 4 h después (con prórroga y penaltis se alarga)
   const { data: partidos } = await sb
     .from("partidos")
     .select("id, fecha, es_local, estado, rival")
-    .gte("fecha", new Date(ahora - 3 * 3600_000).toISOString())
+    .gte("fecha", new Date(ahora - 4 * 3600_000).toISOString())
     .lte("fecha", new Date(ahora + 2 * 3600_000).toISOString())
     .order("fecha")
     .limit(1);

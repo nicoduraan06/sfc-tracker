@@ -14,6 +14,25 @@ export const marcador = (d: Directo) =>
 
 const apellido = (n: string) => n.split(" ").slice(-1)[0];
 
+// Balón rodando o parado entre partes (descanso, prórroga, penaltis)
+export const enMarcha = (d: Directo) => d.estado !== "previa" && d.estado !== "final";
+
+const marcados = (tiros: boolean[]) => tiros.filter(Boolean).length;
+
+// "Cartagena 1-1 Sevilla (prórroga) · penaltis 0-2 · global 3-2"
+export function resultadoCompleto(d: Directo) {
+  let texto = marcador(d);
+  if (d.prorroga) texto += " (prórroga)";
+  if (d.tanda) texto += ` · penaltis ${marcados(d.tanda.local)}-${marcados(d.tanda.visitante)}`;
+  const g = d.eliminatoria?.global;
+  if (g) texto += ` · global ${g.local}-${g.visitante}`;
+  return texto;
+}
+
+// ¿Pasa el Sevilla? null si no hay eliminatoria o aún no se sabe
+export const pasaSevilla = (d: Directo) =>
+  d.eliminatoria?.pasa ? d.eliminatoria.pasa === SEVILLA : null;
+
 export const golesDe = (d: Directo, sevilla: boolean) =>
   (d.local.esSevilla === sevilla ? d.local.goles : d.visitante.goles) ?? 0;
 
@@ -47,7 +66,7 @@ export function avisosDe(partidoId: string, d: Directo): Aviso[] {
     });
   }
 
-  if (d.estado === "en_juego" || d.estado === "descanso") {
+  if (enMarcha(d)) {
     avisos.push({ clave: `inicio:${partidoId}`, titulo: "▶️ ¡Arranca el partido!", texto: marcador(d) });
   }
 
@@ -128,8 +147,35 @@ export function avisosDe(partidoId: string, d: Directo): Aviso[] {
     });
   }
 
+  // Eliminatorias: prórroga y penaltis
+  if (d.estado === "pausa" && d.pausa === "prorroga") {
+    avisos.push({
+      clave: `prorroga:${partidoId}`,
+      titulo: "⏱️ ¡Hay prórroga!",
+      texto: `${marcador(d)}. Se acaban los 90 y la eliminatoria sigue empatada: 30 minutos más.`,
+    });
+  }
+  if ((d.estado === "pausa" && d.pausa === "penaltis") || d.estado === "penaltis") {
+    avisos.push({
+      clave: `penaltis:${partidoId}`,
+      titulo: "🎯 ¡A los penaltis!",
+      texto: `${marcador(d)}${d.prorroga ? " tras la prórroga" : ""}. Todo se decide en la tanda.`,
+    });
+  }
+
   if (d.estado === "final") {
-    avisos.push({ clave: `final:${partidoId}`, titulo: "🏁 Final del partido", texto: marcador(d) });
+    const pasa = pasaSevilla(d);
+    const titulo =
+      pasa === null
+        ? "🏁 Final del partido"
+        : d.eliminatoria?.final
+          ? pasa
+            ? "🏆 ¡EL SEVILLA, CAMPEÓN!"
+            : "🥈 Final perdida"
+          : pasa
+            ? "✅ ¡El Sevilla pasa de ronda!"
+            : "❌ El Sevilla, eliminado";
+    avisos.push({ clave: `final:${partidoId}`, titulo, texto: resultadoCompleto(d) });
   }
   return avisos;
 }
