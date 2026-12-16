@@ -9,6 +9,7 @@ from main import sync_clasificacion, sync_partidos
 from sync_avisos import sync_avisos
 from cuotas import sync_cuotas
 from sync_bilardines import sync_bilardines
+from sync_cuadros import sync_cuadros
 from sync_lesiones import sync_lesiones
 from sync_noticias import sync_noticias
 from sync_otras import sync_otras_competiciones
@@ -20,6 +21,7 @@ from sync_rondas import sync_rondas
 PASOS = [
     ("partidos", sync_partidos),
     ("otras competiciones", sync_otras_competiciones),
+    ("cuadros", sync_cuadros),
     ("clasificacion", sync_clasificacion),
     ("puntos", sync_puntos),
     ("rondas", sync_rondas),
