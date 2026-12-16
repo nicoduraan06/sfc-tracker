@@ -331,6 +331,81 @@ def _avisos_rondas(ahora, porra_ok) -> int:
     return enviados
 
 
+COMPETICION_CORTA = {
+    "esp.copa_del_rey": "Copa",
+    "esp.super_cup": "Supercopa",
+    "uefa.champions": "Champions",
+    "uefa.europa": "Europa League",
+    "uefa.europa.conf": "Conference",
+    "uefa.super_cup": "Supercopa de Europa",
+}
+DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
+
+
+def _cuando(inicio: datetime) -> str:
+    """"jueves 15 de enero a las 21:30" (hora de Madrid)."""
+    from zoneinfo import ZoneInfo
+
+    h = inicio.astimezone(ZoneInfo("Europe/Madrid"))
+    return f"{DIAS[h.weekday()]} {h.day} de {MESES[h.month - 1]} a las {h:%H:%M}"
+
+
+def _avisos_cuadros(directo_ok) -> int:
+    """Próximo rival en Copa o Europa, cuando ESPN ya tiene el cruce (si el club
+    lo publicó antes, ya lo avisó api/avisos-directo con la misma clave)."""
+    enviados = 0
+    cuadros = supabase.table("cuadros").select("slug, competicion, datos").eq("temporada_id", get_temporada_id()).execute().data
+    for c in cuadros:
+        s = c["datos"]["sevilla"]
+        if s["estado"] != "vivo" or not s.get("rival") or not s.get("proximo"):
+            continue
+        p = s["proximo"]
+        if p["estado"] != "programado":
+            continue
+        corta = COMPETICION_CORTA.get(c["slug"], c["competicion"])
+        en_casa = p["local"] == "243"
+        inicio = datetime.fromisoformat(p["fecha"].replace("Z", "+00:00")) if p.get("fecha") else None
+        con_hora = inicio and not (inicio.hour == 0 and inicio.minute == 0)
+        texto = f"{s['ronda']} de {c['competicion']} · {'en casa' if en_casa else 'fuera'}."
+        texto += f" {_cuando(inicio).capitalize()}." if con_hora else " Te avisamos cuando haya fecha y hora."
+        enviados += _avisar(
+            f"rival:{c['slug']}:{s['ronda']}",
+            [(f"🎲 Próximo rival de {corta}: {s['rival']['corto']}", texto, f"{WEB}/competicion/{c['slug']}", directo_ok)],
+        )
+    return enviados
+
+
+def _avisos_fechas(ahora, directo_ok) -> int:
+    """Día y hora de los partidos de Copa y Europa en cuanto se fijan (y si cambian)."""
+    enviados = 0
+    partidos = (
+        supabase.table("partidos")
+        .select("id, rival, fecha, competicion, es_local, ronda")
+        .eq("temporada_id", get_temporada_id())
+        .eq("estado", "programado")
+        .not_.in_("competicion", ["Primera Division", AMISTOSO])
+        .gte("fecha", ahora.strftime(FORMATO))
+        .execute()
+        .data
+    )
+    for p in partidos:
+        inicio = _inicio(p)
+        if inicio.hour == 0 and inicio.minute == 0:
+            continue  # hora aún sin fijar
+        local, visitante = _equipos(p)
+        cambio = (
+            supabase.table("notificaciones_enviadas").select("clave").like("clave", f"fecha:{p['id']}:%").execute().data
+        )
+        titulo = "🕒 Cambio de horario" if cambio else "📅 Ya hay fecha y hora"
+        ronda = f" ({p['ronda']})" if p.get("ronda") else ""
+        enviados += _avisar(
+            f"fecha:{p['id']}:{p['fecha']}",
+            [(titulo, f"{local} - {visitante}{ronda}: {_cuando(inicio)}.", f"{WEB}/partido/{p['id']}", directo_ok)],
+        )
+    return enviados
+
+
 def sync_avisos() -> dict:
     if not ONESIGNAL_API_KEY:
         return {"avisos": "sin ONESIGNAL_API_KEY: no se envía nada"}
@@ -350,6 +425,7 @@ def sync_avisos() -> dict:
     nombres = {u["id"]: u["nombre"] for u in usuarios}
     # Quién quiere cada grupo de avisos (se eligen en la app, en la porra)
     porra_ok = [u["id"] for u in usuarios if u.get("avisos_porra", True)]
+    directo_ok = [u["id"] for u in usuarios if u.get("avisos_directo", True)]
     club_ok = [u["id"] for u in usuarios if u.get("avisos_club", True)]
 
     ahora = datetime.now(timezone.utc)
@@ -406,6 +482,8 @@ def sync_avisos() -> dict:
         print("Avisos de vuelta:", e)
     enviados += _avisos_ligas(ahora, porra_ok, nombres)
     enviados += _avisos_rondas(ahora, porra_ok)
+    enviados += _avisos_cuadros(directo_ok)
+    enviados += _avisos_fechas(ahora, directo_ok)
 
     return {"avisos_enviados": enviados}
 
