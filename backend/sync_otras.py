@@ -16,6 +16,7 @@ ESPN_SEVILLA_ID = "243"
 ESPN_CALENDARIO = (
     f"https://site.api.espn.com/apis/site/v2/sports/soccer/all/teams/{ESPN_SEVILLA_ID}/schedule"
 )
+ESPN_RESUMEN = "https://site.api.espn.com/apis/site/v2/sports/soccer/{slug}/summary?event={id}"
 LIGA_SLUG = "esp.1"
 
 # Nombre de la competición en ESPN (slug) -> nombre que guardamos
@@ -40,6 +41,64 @@ def _goles(equipo: dict) -> int | None:
         return int(float(marcador))
     except (TypeError, ValueError):
         return None
+
+
+# Un partido suelto de estas decide una eliminatoria (Copa hasta cuartos,
+# Supercopa); en las europeas solo la final (el resto, liguilla o ida y vuelta)
+UNICO = {"esp.copa_del_rey", "esp.super_cup", "uefa.super_cup"}
+
+
+def _eliminatoria(slug: str, evento_id: str, sevilla_lista: dict, rival_lista: dict) -> dict:
+    """Prórroga, penaltis, global y quién pasa, del resumen del partido en ESPN
+    (el calendario no trae la ida y vuelta). ESPN da por terminado el partido al
+    acabar los 90 aunque la eliminatoria siga empatada: entonces se devuelve
+    sin_terminar y se deja en directo (lo cierra el aviso en directo o la
+    siguiente sincronización)."""
+    r = httpx.get(ESPN_RESUMEN.format(slug=slug, id=evento_id), timeout=20)
+    r.raise_for_status()
+    comp = r.json()["header"]["competitions"][0]
+    sevilla = next(t for t in comp["competitors"] if t["team"]["id"] == ESPN_SEVILLA_ID)
+    rival = next(t for t in comp["competitors"] if t["team"]["id"] != ESPN_SEVILLA_ID)
+    tipo = comp["status"]["type"]
+    nombre = tipo.get("name", "")
+    periodo = int(comp["status"].get("period") or 0)
+    serie = comp.get("series") or {}
+    if isinstance(serie, list):
+        serie = serie[0] if serie else {}
+    ida = int((comp.get("leg") or {}).get("value") or 0)
+    ida_y_vuelta = serie.get("totalCompetitions") == 2 or ida > 0
+    unico = not ida_y_vuelta and (slug in UNICO or (slug.startswith("uefa.") and bool(comp.get("isFinal"))))
+    vuelta = ida_y_vuelta and ida == 2
+    prorroga = periodo > 2 or bool(re.search(r"AET|PEN", nombre))
+    if not (unico or vuelta):
+        return {"prorroga": prorroga}
+
+    def numero(v):
+        try:
+            return int(float(v))
+        except (TypeError, ValueError):
+            return None
+
+    gana = next((t for t in (sevilla, rival) if t.get("advance") is True), None)
+    if not gana and unico:
+        gana = next((t for t in (sevilla, rival) if t.get("winner") is True), None)
+    con_tanda = "PEN" in nombre
+    datos = {
+        "prorroga": prorroga,
+        "penaltis_sevilla": numero(sevilla.get("shootoutScore")) if con_tanda else None,
+        "penaltis_rival": numero(rival.get("shootoutScore")) if con_tanda else None,
+        "global_sevilla": numero(sevilla.get("aggregateScore")) if vuelta else None,
+        "global_rival": numero(rival.get("aggregateScore")) if vuelta else None,
+        "pasa": (gana is sevilla) if gana else None,
+    }
+    if tipo.get("state") == "post" and not gana and not re.search(r"AET|PEN", nombre):
+        if vuelta:
+            empate = datos["global_sevilla"] is not None and datos["global_sevilla"] == datos["global_rival"]
+        else:
+            empate = _goles(sevilla_lista) == _goles(rival_lista)
+        if empate:
+            datos["sin_terminar"] = True
+    return datos
 
 
 def _eventos() -> list[dict]:
@@ -100,6 +159,18 @@ def sync_otras_competiciones() -> dict:
             continue
 
         estado = ESTADOS.get(comp["status"]["type"].get("state"), "programado")
+        eliminatoria = {
+            "prorroga": False,
+            "penaltis_sevilla": None,
+            "penaltis_rival": None,
+            "global_sevilla": None,
+            "global_rival": None,
+            "pasa": None,
+            # todas las filas con las mismas columnas (el upsert va en bloque)
+            **(_eliminatoria(slug, e["id"], sevilla, rival) if estado != "programado" and slug != "club.friendly" else {}),
+        }
+        if eliminatoria.pop("sin_terminar", False):
+            estado = "en_directo"
         logos = rival["team"].get("logos") or []
         escudo = (
             (logos[0]["href"] if logos else rival["team"].get("logo"))
@@ -119,6 +190,7 @@ def sync_otras_competiciones() -> dict:
                 "goles_sevilla": _goles(sevilla) if estado != "programado" else None,
                 "goles_rival": _goles(rival) if estado != "programado" else None,
                 "estado": estado,
+                **eliminatoria,
             }
         )
 
