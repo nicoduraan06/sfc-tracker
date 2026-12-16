@@ -27,6 +27,14 @@ import { getConvocatoria, getOnceOficial } from "@/lib/listaConvocatoria";
 import { buscarPartidoEspn, getDirecto, type Directo } from "@/lib/directo";
 import { nombreCorto } from "@/lib/equipos";
 import { guardarCandidatos } from "@/lib/mvpServidor";
+import {
+  COMPETICION_CORTA,
+  posiblesRivales,
+  rondaPorSortear,
+  ultimoPartidoSevilla,
+  type Cuadro,
+} from "@/lib/cuadros";
+import { rivalDelSorteo } from "@/lib/sorteoOficial";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -270,6 +278,46 @@ async function avisarOnceOficial(sb: SupabaseClient, partido: Partido & { rival:
   return { once: ok ? once.join(", ") : "error al enviar" };
 }
 
+// El rival del próximo sorteo (Copa, Europa...), en cuanto el club lo publica.
+// Solo mira cuando el Sevilla está esperando un sorteo. Si la noticia aún da
+// dos posibles rivales ("X o Y"), se avisa así y luego, con el rival seguro
+// (desde ESPN, en sync_avisos.py), otra vez.
+async function avisarSorteo(sb: SupabaseClient) {
+  const { data } = await sb
+    .from("cuadros")
+    .select("slug, competicion, datos")
+    .gte("actualizado", new Date(Date.now() - 30 * 86_400_000).toISOString());
+  const hechos: string[] = [];
+  for (const c of (data ?? []) as Cuadro[]) {
+    const ronda = rondaPorSortear(c);
+    if (!ronda) continue;
+    const clave = `rival:${c.slug}:${ronda}`;
+    const { data: ya } = await sb.from("notificaciones_enviadas").select("clave").in("clave", [clave, `${clave}:dos`]);
+    if (ya?.some((x) => x.clave === clave)) continue;
+    const r = await rivalDelSorteo(c.slug, posiblesRivales(c), ultimoPartidoSevilla(c));
+    if (!r) continue;
+    const dos = r.rivales.length === 2;
+    if (dos && ya?.length) continue;
+    const reservada = dos ? `${clave}:dos` : clave;
+    const { data: nuevo } = await sb
+      .from("notificaciones_enviadas")
+      .upsert({ clave: reservada }, { onConflict: "clave", ignoreDuplicates: true })
+      .select();
+    if (!nuevo?.length) continue;
+    const corta = COMPETICION_CORTA[c.slug] ?? c.competicion;
+    const nombres = r.rivales.map((e) => nombreCorto(e.nombre)).join(" o ");
+    const aviso = {
+      clave: reservada,
+      titulo: `🎲 Próximo rival de ${corta}: ${nombres}`,
+      texto: `${ronda} de ${c.competicion}.${dos ? " Saldrá de ese partido." : ""} Te avisamos cuando haya fecha y hora.`,
+    };
+    const ok = await enviar(aviso, await destinatariosDirecto(sb), `${WEB}/competicion/${c.slug}`);
+    if (!ok) await sb.from("notificaciones_enviadas").delete().eq("clave", reservada);
+    hechos.push(`${aviso.titulo}${ok ? "" : " (error)"}`);
+  }
+  return { sorteo: hechos };
+}
+
 async function revisar(sb: SupabaseClient, partido: Partido, evento: { id: string; liga: string }) {
   const directo = await getDirecto(evento.id, evento.liga);
   if (!directo) return { directo: null };
@@ -351,6 +399,8 @@ export async function GET(req: Request) {
     console.log("avisos-directo convocatoria", JSON.stringify(r));
     const porra = await avisarPorraPendiente(sb).catch((e) => ({ error: String(e) }));
     console.log("avisos-directo porra", JSON.stringify(porra));
+    const sorteo = await avisarSorteo(sb).catch((e) => ({ error: String(e) }));
+    console.log("avisos-directo sorteo", JSON.stringify(sorteo));
   });
 
   // Partido "activo": desde 2 h antes de empezar (para avisar de la alineación en

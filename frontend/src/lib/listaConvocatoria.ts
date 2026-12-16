@@ -34,7 +34,7 @@ const GENERICAS = new Set(["club", "futbol", "real", "balompie", "union"]);
 const OTRAS = /femenin|sevilla-atletico|juvenil|cantera|sub-?\d|seleccion|espana/;
 
 // fresca: sin caché (el aviso push, que mira cada minuto)
-async function leer(url: string, revalidar: number, fresca = false): Promise<string | null> {
+export async function leer(url: string, revalidar: number, fresca = false): Promise<string | null> {
   try {
     const r = await fetch(url, {
       ...(fresca ? { cache: "no-store" as const } : { next: { revalidate: revalidar } }),
@@ -48,7 +48,7 @@ async function leer(url: string, revalidar: number, fresca = false): Promise<str
 }
 
 // La web del Sevilla mete el texto de la noticia dentro de código (\u003cp\u003e…)
-const desescapar = (html: string) =>
+export const desescapar = (html: string) =>
   html
     .replace(/<\/?script[^>]*>/gi, " ")
     .replace(/\\u003c/g, "<")
@@ -184,7 +184,7 @@ export async function getOnceOficial(partido: PartidoConvocatoria): Promise<stri
 // ---------- Leer la lista ----------
 
 
-const entidades = (t: string) =>
+export const entidades = (t: string) =>
   t
     .replace(/&nbsp;/g, " ")
     .replace(/&amp;/g, "&")
