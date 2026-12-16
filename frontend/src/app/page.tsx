@@ -2,6 +2,7 @@ import AccesoResumen from "@/components/AccesoResumen";
 import Bajas from "@/components/Bajas";
 import { AccesoMvp } from "@/components/partido/VotacionMvp";
 import TarjetaPartido from "@/components/calendario/TarjetaPartido";
+import TarjetaCompeticion from "@/components/cuadro/TarjetaCompeticion";
 import ProximoPartido from "@/components/ProximoPartido";
 import Racha from "@/components/Racha";
 import Resumen from "@/components/Resumen";
@@ -13,6 +14,7 @@ import {
   getBajas,
   getCalendario,
   getClasificacion,
+  getCuadros,
   getNoticias,
   getProximoPartido,
   getUltimosResultados,
@@ -24,14 +26,17 @@ export const revalidate = 60;
 // Orden de la portada: lo más inmediato arriba (el partido y la porra), luego
 // cómo va el equipo, quién no está, qué se cuenta y, al final, la tabla.
 export default async function Home() {
-  const [partido, bajas, noticias, resultados, clasificacion, calendario] = await Promise.all([
+  const [partido, bajas, noticias, resultados, clasificacion, calendario, cuadros] = await Promise.all([
     getProximoPartido(),
     getBajas(),
     getNoticias(8),
     getUltimosResultados(8),
     getClasificacion(),
     getCalendario(),
+    getCuadros(),
   ]);
+  // Competiciones de eliminatorias en las que sigue vivo el Sevilla
+  const vivas = cuadros.filter((c) => ["vivo", "sorteo", "liga", "campeon"].includes(c.datos.sevilla.estado));
   // Los siguientes al de la tarjeta grande
   const siguientes = calendario.proximos.filter((p) => p.id !== partido?.id).slice(0, 3);
 
@@ -66,6 +71,16 @@ export default async function Home() {
               </li>
             ))}
           </ul>
+        </Seccion>
+      )}
+
+      {vivas.length > 0 && (
+        <Seccion titulo="Eliminatorias">
+          <div className="flex flex-col gap-3">
+            {vivas.map((c) => (
+              <TarjetaCompeticion key={c.slug} cuadro={c} />
+            ))}
+          </div>
         </Seccion>
       )}
 

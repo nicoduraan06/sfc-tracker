@@ -1,3 +1,4 @@
+import type { Cuadro } from "@/lib/cuadros";
 import { CAMPOS_ELIMINATORIA, type DatosEliminatoria } from "@/lib/eliminatoria";
 import type { Partido } from "@/components/ProximoPartido";
 import type { ResultadoPartido } from "@/components/Racha";
@@ -357,4 +358,15 @@ export async function getBajas(): Promise<Baja[]> {
     (a, b) =>
       orden[a.estado] - orden[b.estado] || (a.vuelta ?? "9999").localeCompare(b.vuelta ?? "9999"),
   );
+}
+// Cuadros de Copa y Europa de esta temporada (backend/sync_cuadros.py)
+export async function getCuadros(): Promise<Cuadro[]> {
+  const temporadaId = await getTemporadaActualId();
+  if (!temporadaId) return [];
+  const { data } = await supabase.from("cuadros").select("slug, competicion, datos").eq("temporada_id", temporadaId);
+  return (data ?? []) as Cuadro[];
+}
+
+export async function getCuadro(slug: string): Promise<Cuadro | null> {
+  return (await getCuadros()).find((c) => c.slug === slug) ?? null;
 }
