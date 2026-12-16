@@ -179,6 +179,12 @@ body {
   }
 }
 
+@keyframes subir {
+  from {
+    transform: translateY(100%);
+  }
+}
+
 @keyframes latido {
   0%,
   100% {
