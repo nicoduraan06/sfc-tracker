@@ -59,3 +59,75 @@ export function getOneSignal(): Promise<OneSignalApi | null> {
   });
   return promesa;
 }
+// Resultado de pedir los avisos en este móvil:
+// - activos: OneSignal ya tiene este móvil dado de alta
+// - cancelado: cerró el aviso del móvil sin contestar
+// - bloqueados: dijo que no (o los tiene bloqueados en los ajustes)
+// - sin-alta: dio permiso, pero el móvil no ha conseguido darse de alta en el
+//   servicio de avisos de Google (pasa con los Servicios de Google Play
+//   desactualizados o en móviles sin ellos)
+// - no-disponible: este navegador no tiene avisos
+export type ResultadoAvisos = "activos" | "cancelado" | "bloqueados" | "sin-alta" | "no-disponible";
+
+const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+function conPlazo<T>(p: Promise<T>, ms: number): Promise<T | "plazo"> {
+  return Promise.race([p, esperar(ms).then(() => "plazo" as const)]);
+}
+
+// Pide permiso y da de alta este móvil. Nunca se queda colgado: como mucho
+// tarda unos 25 s y siempre dice cómo ha ido.
+export async function activarAvisos(): Promise<ResultadoAvisos> {
+  const os = await getOneSignal();
+  if (!os || !os.Notifications.isPushSupported()) return "no-disponible";
+  let error: string | null = null;
+  try {
+    await os.Notifications.requestPermission(); // el aviso típico del móvil
+  } catch (e) {
+    error = String(e);
+  }
+  const permiso = typeof Notification === "undefined" ? "default" : Notification.permission;
+  if (permiso === "denied") return "bloqueados";
+  if (!os.Notifications.permission && permiso !== "granted") return "cancelado";
+
+  try {
+    if ((await conPlazo(os.User.PushSubscription.optIn(), 20_000)) === "plazo") error = "optIn sin respuesta en 20 s";
+  } catch (e) {
+    error = String(e);
+  }
+  // OneSignal tarda un poco en tener la suscripción
+  for (let i = 0; i < 10 && !(os.User.PushSubscription.optedIn && os.User.PushSubscription.id); i++) await esperar(500);
+  if (os.User.PushSubscription.optedIn) return "activos";
+  await apuntarFallo(os, error);
+  return "sin-alta";
+}
+
+// Guarda en qué estado se quedó el móvil para poder ver después por qué falló
+async function apuntarFallo(os: OneSignalApi, error: string | null) {
+  try {
+    const { supabase } = await import("@/lib/supabase");
+    const { data } = await supabase.auth.getSession();
+    if (!data.session) return;
+    const registros = "serviceWorker" in navigator ? await navigator.serviceWorker.getRegistrations() : [];
+    const trabajadores = await Promise.all(
+      registros.map(async (r) => ({
+        ambito: r.scope,
+        guion: r.active?.scriptURL ?? null,
+        suscripcion: Boolean(await r.pushManager?.getSubscription().catch(() => null)),
+      })),
+    );
+    await supabase.from("fallos_avisos").insert({
+      detalle: {
+        error,
+        permiso: typeof Notification === "undefined" ? null : Notification.permission,
+        optedIn: os.User.PushSubscription.optedIn ?? null,
+        idOneSignal: os.User.PushSubscription.id ?? null,
+        trabajadores,
+        instalada: window.matchMedia("(display-mode: standalone)").matches,
+        navegador: navigator.userAgent,
+      },
+    });
+  } catch {
+    /* apuntarlo es solo para depurar */
+  }
+}

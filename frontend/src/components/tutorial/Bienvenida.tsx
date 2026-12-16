@@ -3,7 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { getOneSignal } from "@/lib/onesignal";
+import { activarAvisos as darDeAlta, getOneSignal } from "@/lib/onesignal";
 import { cobrarMision, getPretemporada, marcarTutorial } from "@/lib/pretemporada";
 import { EVENTO_TUTORIAL, iniciarTutorial, TUTORIAL_LISTO, tutorialEnCurso } from "@/lib/tutorial";
 import { useUsuario } from "@/lib/useUsuario";
@@ -129,15 +129,9 @@ export default function Bienvenida() {
   async function activarAvisos() {
     setTrabajando(true);
     try {
-      const os = await getOneSignal();
-      if (os) {
-        await os.Notifications.requestPermission(); // el aviso típico del móvil
-        if (os.Notifications.permission) {
-          await os.User.PushSubscription.optIn();
-          // La misión de Pretemporada se paga sola (OneSignal tarda un poco en apuntarlo)
-          setTimeout(() => cobrarMision("avisos"), 4000);
-        }
-      }
+      // La misión de Pretemporada se paga sola (OneSignal tarda un poco en apuntarlo).
+      // Si el móvil no consigue darse de alta, el perfil lo explica.
+      if ((await darDeAlta()) === "activos") setTimeout(() => cobrarMision("avisos"), 4000);
     } catch (e) {
       console.warn("Avisos", e);
     } finally {

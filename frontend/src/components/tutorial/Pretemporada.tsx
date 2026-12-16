@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import Moneda from "@/components/ui/Moneda";
 import { avisarCambioSaldo } from "@/lib/bilardines";
-import { getOneSignal } from "@/lib/onesignal";
+import { activarAvisos as darDeAlta, getOneSignal } from "@/lib/onesignal";
 import {
   cobrarMision,
   getPretemporada,
@@ -76,11 +76,7 @@ export default function Pretemporada() {
   async function activarAvisos() {
     setCobrando("avisos");
     try {
-      const os = await getOneSignal();
-      if (os) {
-        await os.Notifications.requestPermission();
-        if (os.Notifications.permission) await os.User.PushSubscription.optIn();
-      }
+      await darDeAlta();
     } finally {
       setCobrando(null);
     }

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import PreferenciasAvisos from "@/components/PreferenciasAvisos";
 import { pedirInstalar } from "@/lib/instalar";
-import { getOneSignal, type OneSignalApi } from "@/lib/onesignal";
+import { activarAvisos, getOneSignal, type OneSignalApi } from "@/lib/onesignal";
 import { supabase } from "@/lib/supabase";
 
 type Estado =
@@ -41,6 +41,7 @@ export default function BotonNotificaciones({ conPreferencias = true }: { conPre
   const [estado, setEstado] = useState<Estado>("cargando");
   const [trabajando, setTrabajando] = useState(false);
   const [prueba, setPrueba] = useState<string | null>(null);
+  const [fallo, setFallo] = useState(false);
 
   useEffect(() => {
     let cancelado = false;
@@ -74,10 +75,7 @@ export default function BotonNotificaciones({ conPreferencias = true }: { conPre
       const os = await getOneSignal();
       if (!os) return;
       if (activar) {
-        await os.Notifications.requestPermission();
-        if (os.Notifications.permission) {
-          await os.User.PushSubscription.optIn();
-        }
+        setFallo((await activarAvisos()) === "sin-alta");
       } else {
         await os.User.PushSubscription.optOut();
       }
@@ -182,9 +180,16 @@ export default function BotonNotificaciones({ conPreferencias = true }: { conPre
             disabled={trabajando}
             className="shrink-0 rounded-full bg-sevilla px-4 py-2 font-bold text-white transition-transform active:scale-95 disabled:opacity-60"
           >
-            Activar avisos
+            {trabajando ? "Activando…" : "Activar avisos"}
           </button>
         </div>
+      )}
+      {estado === "inactivo" && fallo && (
+        <p className="mt-2 text-xs text-texto-2">
+          Has dado permiso, pero este móvil no ha conseguido darse de alta en los avisos. Suele
+          arreglarse actualizando Chrome y los «Servicios de Google Play» desde Play Store y
+          reiniciando el móvil. Después, vuelve a darle a Activar avisos.
+        </p>
       )}
 
       {estado === "activo" && (
