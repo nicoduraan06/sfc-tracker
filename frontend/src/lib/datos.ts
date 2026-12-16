@@ -1,3 +1,4 @@
+import { CAMPOS_ELIMINATORIA, type DatosEliminatoria } from "@/lib/eliminatoria";
 import type { Partido } from "@/components/ProximoPartido";
 import type { ResultadoPartido } from "@/components/Racha";
 import type { FilaClasificacion } from "@/components/TablaClasificacion";
@@ -146,7 +147,7 @@ export type PartidoCalendario = {
   estado: "programado" | "en_directo" | "finalizado";
   goles_sevilla: number | null;
   goles_rival: number | null;
-};
+} & Omit<DatosEliminatoria, "es_local">;
 
 // Todos los partidos de la temporada: los próximos (de antes a después) y los
 // jugados (del último al primero)
@@ -155,7 +156,7 @@ export async function getCalendario() {
   if (!temporadaId) return { proximos: [], jugados: [] };
   const { data } = await supabase
     .from("partidos")
-    .select("id, rival, rival_escudo, fecha, competicion, es_local, estado, goles_sevilla, goles_rival")
+    .select(`id, rival, rival_escudo, fecha, competicion, es_local, estado, goles_sevilla, goles_rival, ${CAMPOS_ELIMINATORIA}`)
     .eq("temporada_id", temporadaId)
     .order("fecha", { ascending: true });
   const todos = (data ?? []) as PartidoCalendario[];

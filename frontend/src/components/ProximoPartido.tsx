@@ -1,5 +1,6 @@
 "use client";
 
+import Tanda from "@/components/partido/Tanda";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -80,6 +81,8 @@ export default function ProximoPartido({ partido }: { partido: Partido }) {
   const enDirecto =
     directo?.estado === "en_juego" ||
     directo?.estado === "descanso" ||
+    directo?.estado === "pausa" ||
+    directo?.estado === "penaltis" ||
     (!directo && partido.estado === "en_directo");
   const marcador =
     directo && directo.estado !== "previa" && directo.local.goles !== null
@@ -149,7 +152,13 @@ export default function ProximoPartido({ partido }: { partido: Partido }) {
                 className="size-2 rounded-full bg-sevilla"
                 style={{ animation: "latido 1.2s ease-in-out infinite" }}
               />
-              {directo?.estado === "descanso" ? "DESCANSO" : "EN DIRECTO"}
+              {directo?.estado === "descanso"
+                ? "DESCANSO"
+                : directo?.estado === "penaltis" || directo?.pausa === "penaltis"
+                  ? "PENALTIS"
+                  : directo?.estado === "pausa"
+                    ? "PRÓRROGA"
+                    : "EN DIRECTO"}
             </span>
           ) : (
             <span className="text-xs font-medium text-white/75">Próximo partido</span>
@@ -188,8 +197,12 @@ export default function ProximoPartido({ partido }: { partido: Partido }) {
             reloj={directo?.reloj}
             minuto={directo?.minuto}
             descanso={directo?.estado === "descanso"}
+            pausa={directo?.pausa}
+            penaltis={directo?.estado === "penaltis"}
           />
         )}
+
+        {directo?.tanda && <Tanda tanda={directo.tanda} local={local} visitante={visitante} />}
 
         <p className="mt-5 text-center text-sm font-medium text-white/85 first-letter:uppercase">
           {dia}

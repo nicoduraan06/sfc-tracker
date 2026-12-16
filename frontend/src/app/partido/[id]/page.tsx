@@ -1,3 +1,4 @@
+import { CAMPOS_ELIMINATORIA } from "@/lib/eliminatoria";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import VistaPartido, { type PartidoFicha } from "@/components/partido/VistaPartido";
@@ -15,7 +16,7 @@ export default async function PartidoPage({ params }: { params: Promise<{ id: st
   const { id } = await params;
   const { data: partido } = await supabase
     .from("partidos")
-    .select("id, rival, rival_escudo, fecha, competicion, es_local, estado, goles_sevilla, goles_rival")
+    .select(`id, rival, rival_escudo, fecha, competicion, es_local, estado, goles_sevilla, goles_rival, ${CAMPOS_ELIMINATORIA}`)
     .eq("id", id)
     .maybeSingle();
   if (!partido) notFound();

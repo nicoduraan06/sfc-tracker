@@ -1,6 +1,6 @@
 "use client";
 
-import type { RelojEspn } from "@/lib/directo";
+import type { MotivoPausa, RelojEspn } from "@/lib/directo";
 import { useReloj } from "@/lib/useReloj";
 
 const PARTES = ["", "1ª parte", "2ª parte", "Prórroga 1ª", "Prórroga 2ª"];
@@ -18,20 +18,35 @@ export default function RelojDirecto({
   reloj,
   minuto,
   descanso,
+  pausa,
+  penaltis,
 }: {
   reloj: RelojEspn | null | undefined;
   minuto?: string | null;
   descanso?: boolean;
+  // Eliminatorias: parado antes de la prórroga, en su descanso o antes de la tanda
+  pausa?: MotivoPausa | null;
+  // Tanda de penaltis en juego
+  penaltis?: boolean;
 }) {
   const texto = useReloj(reloj);
 
-  if (descanso) {
+  const parado: [string, string] | null = descanso
+    ? ["DESCANSO", "Vuelve en unos minutos"]
+    : penaltis
+      ? ["PENALTIS", "Tanda en juego"]
+      : pausa === "prorroga"
+        ? ["PRÓRROGA", "Empieza en unos minutos"]
+        : pausa === "descanso_prorroga"
+          ? ["DESCANSO", "De la prórroga"]
+          : pausa === "penaltis"
+            ? ["PENALTIS", "La tanda empieza enseguida"]
+            : null;
+  if (parado) {
     return (
       <div className="mx-auto mt-5 flex w-fit flex-col items-center rounded-2xl bg-black/25 px-6 py-2.5 ring-1 ring-white/15 backdrop-blur-sm">
-        <span className="text-2xl font-black tracking-[0.2em]">DESCANSO</span>
-        <span className="text-[10px] font-semibold uppercase tracking-widest text-white/65">
-          Vuelve en unos minutos
-        </span>
+        <span className="text-2xl font-black tracking-[0.2em]">{parado[0]}</span>
+        <span className="text-[10px] font-semibold uppercase tracking-widest text-white/65">{parado[1]}</span>
       </div>
     );
   }

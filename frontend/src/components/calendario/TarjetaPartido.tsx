@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Escudo from "@/components/Escudo";
 import type { PartidoCalendario } from "@/lib/datos";
+import { etiquetaCorta } from "@/lib/eliminatoria";
 import { nombreCompeticion, nombreCorto } from "@/lib/equipos";
 
 const formatoDia = new Intl.DateTimeFormat("es-ES", {
@@ -24,12 +25,18 @@ function Resultado({ p }: { p: PartidoCalendario }) {
   const letra = s > r ? "V" : s < r ? "D" : "E";
   const local = p.es_local ? s : r;
   const visitante = p.es_local ? r : s;
+  const extra = etiquetaCorta(p);
   return (
     <div className="flex flex-col items-center gap-1">
       <span className="text-xl font-black tabular-nums">
         {local}-{visitante}
       </span>
-      <span className={`rounded-full px-2 text-[10px] font-black text-white ${color}`}>{letra}</span>
+      {extra && <span className="-mt-1 text-[10px] font-semibold text-texto-3">{extra}</span>}
+      <span className={`rounded-full px-2 text-[10px] font-black text-white ${color}`}>
+        {letra}
+        {/* Solo cuando el marcador no lo dice: penaltis o global de la eliminatoria */}
+        {p.pasa != null && (s === r || p.global_sevilla != null) && (p.pasa ? " · pasa" : " · fuera")}
+      </span>
     </div>
   );
 }

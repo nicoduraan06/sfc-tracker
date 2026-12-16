@@ -7,6 +7,8 @@ import Competicion from "@/components/Competicion";
 import Escudo from "@/components/Escudo";
 import CampoAlineacion from "@/components/partido/CampoAlineacion";
 import type { EquipoDirecto, EventoDirecto } from "@/lib/directo";
+import { enOrden, textoPasa, type DatosEliminatoria } from "@/lib/eliminatoria";
+import Tanda from "@/components/partido/Tanda";
 import { nombreCorto } from "@/lib/equipos";
 import { useDirecto } from "@/lib/useDirecto";
 import RelojDirecto from "@/components/partido/RelojDirecto";
@@ -23,7 +25,7 @@ export type PartidoFicha = {
   estado: string;
   goles_sevilla: number | null;
   goles_rival: number | null;
-};
+} & Omit<DatosEliminatoria, "es_local">;
 
 export type NoticiaConvocatoria = { titulo: string; url: string; fuente: string | null; fecha: string };
 
@@ -100,6 +102,27 @@ export default function VistaPartido({
   const estado = directo?.estado ?? (partido.estado === "finalizado" ? "final" : "previa");
   const hayMarcador = estado !== "previa" && golesLocal !== null && golesVisitante !== null;
 
+  // Eliminatorias: "Tras la prórroga · Penaltis 0-2 · Global 4-5 · ✅ Pasa el Sevilla"
+  const guardado = enOrden({ ...partido });
+  const penaltis = directo?.tanda
+    ? [directo.tanda.local.filter(Boolean).length, directo.tanda.visitante.filter(Boolean).length]
+    : guardado.penaltis;
+  const global = directo?.eliminatoria?.global
+    ? [directo.eliminatoria.global.local, directo.eliminatoria.global.visitante]
+    : guardado.global;
+  const pasa = directo?.eliminatoria?.pasa ? directo.eliminatoria.pasa === "243" : (partido.pasa ?? null);
+  const resumenEliminatoria =
+    estado === "previa"
+      ? null
+      : [
+          (directo?.prorroga ?? partido.prorroga) && estado === "final" ? "Tras la prórroga" : null,
+          penaltis && !directo?.tanda ? `Penaltis ${penaltis[0]}-${penaltis[1]}` : null,
+          global ? `Global ${global[0]}-${global[1]}` : null,
+          estado === "final" ? textoPasa(pasa, directo?.eliminatoria?.final) : null,
+        ]
+          .filter(Boolean)
+          .join(" · ") || null;
+
   const goles = (directo?.eventos ?? []).filter((e) => e.tipo === "gol");
   const goleadores = (equipoId?: string) =>
     goles.filter((g) => g.equipoId === equipoId).map((g) => `${g.jugador ?? "Gol"} ${g.minuto}`);
@@ -129,6 +152,12 @@ export default function VistaPartido({
           {estado === "descanso" && (
             <span className="rounded-full bg-white px-3 py-1 text-xs font-black text-sevilla">DESCANSO</span>
           )}
+          {(estado === "pausa" || estado === "penaltis") && (
+            <span className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-black text-sevilla">
+              <span className="size-2 rounded-full bg-sevilla" style={{ animation: "latido 1.2s ease-in-out infinite" }} />
+              {estado === "penaltis" || directo?.pausa === "penaltis" ? "PENALTIS" : "PRÓRROGA"}
+            </span>
+          )}
           {estado === "final" && (
             <span className="rounded-full bg-black/25 px-3 py-1 text-xs font-bold">Final</span>
           )}
@@ -156,10 +185,26 @@ export default function VistaPartido({
           <Equipo nombre={visitante.nombre} escudo={visitante.escudo} goleadores={goleadores(fuera?.id)} />
         </div>
 
-        {(estado === "en_juego" || estado === "descanso") && (
+        {estado !== "previa" && estado !== "final" && (
           <div className="relative">
-            <RelojDirecto reloj={directo?.reloj} minuto={directo?.minuto} descanso={estado === "descanso"} />
+            <RelojDirecto
+              reloj={directo?.reloj}
+              minuto={directo?.minuto}
+              descanso={estado === "descanso"}
+              pausa={directo?.pausa}
+              penaltis={estado === "penaltis"}
+            />
           </div>
+        )}
+
+        {directo?.tanda && (
+          <div className="relative">
+            <Tanda tanda={directo.tanda} local={local.nombre} visitante={visitante.nombre} />
+          </div>
+        )}
+
+        {resumenEliminatoria && (
+          <p className="relative mt-3 text-center text-sm font-bold">{resumenEliminatoria}</p>
         )}
 
         <p className="relative mt-4 text-center text-sm text-white/80 first-letter:uppercase">

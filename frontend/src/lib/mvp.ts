@@ -13,7 +13,8 @@ const CANDIDATOS = 5;
 export function toca(d: Directo) {
   const sevilla = d.alineaciones.find((a) => a.equipoId === SEVILLA);
   if (!sevilla || sevilla.titulares.length < 11) return false;
-  if (d.estado === "final") return true;
+  // Al final, o en los parones de la prórroga y los penaltis (ya pasó el 90)
+  if (d.estado === "final" || d.estado === "pausa" || d.estado === "penaltis") return true;
   return d.estado === "en_juego" && (d.reloj?.periodo ?? 0) >= 2 && (d.reloj?.segundos ?? 0) >= MINUTO * 60;
 }
 

@@ -7,7 +7,7 @@ import { buscarPartidoEspn, getDirecto, type Directo } from "@/lib/directo";
 // y nada cuando ya ha terminado
 function intervalo(d: Directo | null, fecha: string) {
   if (!d) return 60_000;
-  if (d.estado === "en_juego" || d.estado === "descanso") return 15_000;
+  if (d.estado !== "previa" && d.estado !== "final") return 15_000;
   if (d.estado === "final") return null;
   const faltan = new Date(fecha).getTime() - Date.now();
   return faltan < 2 * 3600 * 1000 ? 30_000 : null;
