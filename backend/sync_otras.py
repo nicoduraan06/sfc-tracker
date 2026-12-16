@@ -48,15 +48,54 @@ def _goles(equipo: dict) -> int | None:
 UNICO = {"esp.copa_del_rey", "esp.super_cup", "uefa.super_cup"}
 
 
-def _eliminatoria(slug: str, evento_id: str, sevilla_lista: dict, rival_lista: dict) -> dict:
+def _cabecera(slug: str, evento_id: str) -> dict:
+    """La competición del resumen del partido en ESPN (ronda, ida/vuelta, global...)."""
+    r = httpx.get(ESPN_RESUMEN.format(slug=slug, id=evento_id), timeout=20)
+    r.raise_for_status()
+    return r.json()["header"]
+
+
+# Rondas de ESPN -> cómo las enseñamos
+RONDAS = [
+    (r"semi", "Semifinales"),
+    (r"quarter", "Cuartos"),
+    (r"round of 16", "Octavos"),
+    (r"round of 32", "Dieciseisavos"),
+    (r"knockout round play", "Play-off"),
+    (r"league phase", "Fase de liga"),
+    (r"first round|round 1\b", "Primera ronda"),
+    (r"second round|round 2\b", "Segunda ronda"),
+    (r"third round|round 3\b", "Tercera ronda"),
+    (r"qualif|preliminary", "Previa"),
+    (r"\bfinal\b", "Final"),
+]
+
+
+def _ronda(cabecera: dict, jornada: int | None) -> str | None:
+    """"Dieciseisavos", "Semifinales · Vuelta", "Fase de liga · Jornada 3"..."""
+    comp = cabecera["competitions"][0]
+    serie = comp.get("series") or {}
+    if isinstance(serie, list):
+        serie = serie[0] if serie else {}
+    texto = f"{comp.get('altGameNote') or ''} {cabecera.get('season', {}).get('name') or ''} {serie.get('title') or ''}"
+    nombre = "Final" if comp.get("isFinal") else next((n for p, n in RONDAS if re.search(p, texto, re.I)), None)
+    if not nombre:
+        return None
+    if nombre == "Fase de liga" and jornada:
+        return f"Fase de liga · Jornada {jornada}"
+    ida = int((comp.get("leg") or {}).get("value") or 0)
+    if ida in (1, 2) and nombre != "Final":
+        return f"{nombre} · {'Ida' if ida == 1 else 'Vuelta'}"
+    return nombre
+
+
+def _eliminatoria(slug: str, cabecera: dict, sevilla_lista: dict, rival_lista: dict) -> dict:
     """Prórroga, penaltis, global y quién pasa, del resumen del partido en ESPN
     (el calendario no trae la ida y vuelta). ESPN da por terminado el partido al
     acabar los 90 aunque la eliminatoria siga empatada: entonces se devuelve
     sin_terminar y se deja en directo (lo cierra el aviso en directo o la
     siguiente sincronización)."""
-    r = httpx.get(ESPN_RESUMEN.format(slug=slug, id=evento_id), timeout=20)
-    r.raise_for_status()
-    comp = r.json()["header"]["competitions"][0]
+    comp = cabecera["competitions"][0]
     sevilla = next(t for t in comp["competitors"] if t["team"]["id"] == ESPN_SEVILLA_ID)
     rival = next(t for t in comp["competitors"] if t["team"]["id"] != ESPN_SEVILLA_ID)
     tipo = comp["status"]["type"]
@@ -145,7 +184,22 @@ def sync_otras_competiciones() -> dict:
         .data
     }
 
-    for e in _eventos():
+    eventos = sorted(_eventos(), key=lambda e: e["date"])
+    cabeceras = {
+        e["id"]: _cabecera(e["league"]["slug"], e["id"])
+        for e in eventos
+        if e.get("league", {}).get("slug", "") not in (LIGA_SLUG, "club.friendly")
+    }
+    # Jornada de la fase de liga europea: el orden de los partidos de esa fase
+    jornadas, cuenta = {}, {}
+    for e in eventos:
+        cab = cabeceras.get(e["id"])
+        if cab and re.search(r"league phase", cab["competitions"][0].get("altGameNote") or "", re.I):
+            slug = e["league"]["slug"]
+            cuenta[slug] = cuenta.get(slug, 0) + 1
+            jornadas[e["id"]] = cuenta[slug]
+
+    for e in eventos:
         liga = e.get("league", {})
         slug = liga.get("slug", "")
         if slug == LIGA_SLUG:
@@ -167,8 +221,9 @@ def sync_otras_competiciones() -> dict:
             "global_rival": None,
             "pasa": None,
             # todas las filas con las mismas columnas (el upsert va en bloque)
-            **(_eliminatoria(slug, e["id"], sevilla, rival) if estado != "programado" and slug != "club.friendly" else {}),
+            **(_eliminatoria(slug, cabeceras[e["id"]], sevilla, rival) if estado != "programado" and e["id"] in cabeceras else {}),
         }
+        eliminatoria["ronda"] = _ronda(cabeceras[e["id"]], jornadas.get(e["id"])) if e["id"] in cabeceras else None
         if eliminatoria.pop("sin_terminar", False):
             estado = "en_directo"
         logos = rival["team"].get("logos") or []

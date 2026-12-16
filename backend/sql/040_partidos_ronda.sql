@@ -1,0 +1,3 @@
+-- Ronda o fase de cada partido fuera de LaLiga, en español y lista para
+-- enseñar: "Dieciseisavos", "Semifinales · Vuelta", "Fase de liga · Jornada 3"...
+alter table public.partidos add column if not exists ronda text;
