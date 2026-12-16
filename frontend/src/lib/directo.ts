@@ -5,7 +5,26 @@
 const ESPN = "https://site.api.espn.com/apis/site/v2/sports/soccer";
 const SEVILLA_ESPN = "243";
 
-export type EstadoDirecto = "previa" | "en_juego" | "descanso" | "final";
+// pausa: parado entre partes de una eliminatoria (final de los 90 con prórroga
+// por delante, descanso de la prórroga, antes de los penaltis)
+export type EstadoDirecto = "previa" | "en_juego" | "descanso" | "pausa" | "penaltis" | "final";
+
+// Por qué está parado el partido cuando el estado es "pausa"
+export type MotivoPausa = "prorroga" | "descanso_prorroga" | "penaltis";
+
+// Tanda de penaltis: cada tiro, marcado (true) o no
+export type TandaPenaltis = { local: boolean[]; visitante: boolean[] };
+
+// Eliminatoria que se decide en este partido (único o vuelta de ida y vuelta)
+export type Eliminatoria = {
+  vuelta: boolean;
+  // Global de la ida y la vuelta (local/visitante de este partido)
+  global: { local: number; visitante: number } | null;
+  // Es la final de la competición: el que pasa, gana el título
+  final: boolean;
+  // Quién pasa (id de ESPN), cuando ya se sabe
+  pasa: string | null;
+};
 
 export type EquipoDirecto = {
   id: string;
@@ -74,6 +93,10 @@ export type Directo = {
   id: string;
   liga: string;
   estado: EstadoDirecto;
+  pausa: MotivoPausa | null;
+  prorroga: boolean;
+  tanda: TandaPenaltis | null;
+  eliminatoria: Eliminatoria | null;
   minuto: string | null;
   reloj: RelojEspn | null;
   local: EquipoDirecto;
@@ -214,6 +237,110 @@ function statsDe(stats: any[]): StatsJugador {
   };
 }
 
+// Competiciones en las que un partido suelto decide la eliminatoria (la Copa
+// hasta cuartos, la Supercopa entera). En las europeas, solo la final: el resto
+// son liguillas o ida y vuelta (ESPN lo marca con "leg" y "series").
+const UNICO = new Set(["esp.copa_del_rey", "esp.super_cup", "uefa.super_cup"]);
+// Sin prórroga: si hay empate, directos a los penaltis
+const SIN_PRORROGA = new Set(["esp.super_cup", "uefa.super_cup"]);
+
+// Marcas de fase del resumen de ESPN, en el orden en que pasan
+const FASES = [
+  "end-regular-time",
+  "start-extra-time",
+  "halftime-extra-time",
+  "start-2nd-half-extra-time",
+  "end-extra-time",
+  "start-shootout",
+  "end-match",
+];
+
+// Estado real del partido. ESPN da por terminado el partido al acabar los 90
+// aunque una eliminatoria vaya empatada (pasó en la Copa en Cartagena): por eso
+// una eliminatoria sin decidir nunca se da por terminada.
+export function faseDe(d: any, comp: any, vivo: any, liga: string, status: any) {
+  const tipo = status?.type ?? {};
+  const nombre: string = tipo.name ?? "";
+  const periodo = Number(status?.period ?? 0);
+  const marcas: string[] = (d.keyEvents ?? []).map((k: any) => `${k.type?.type ?? ""}`).filter((x: string) => FASES.includes(x));
+  const ultima = marcas.at(-1) ?? null;
+  const fuente = vivo ?? comp;
+  const competidores: any[] = fuente?.competitors ?? comp.competitors ?? [];
+  const idDe = (lado: string) => comp.competitors.find((x: any) => x.homeAway === lado)?.team?.id ?? "";
+  const golesDe = (lado: string) => {
+    const c = competidores.find((x: any) => (x.team?.id ?? x.id) === idDe(lado));
+    const n = Number(c?.score?.value ?? c?.score);
+    return Number.isNaN(n) ? 0 : n;
+  };
+
+  // Tanda de penaltis, tiro a tiro
+  const tiros = (lado: string): boolean[] =>
+    ((d.shootout ?? []).find((s: any) => `${s.id}` === idDe(lado))?.shots ?? [])
+      .slice()
+      .sort((a: any, b: any) => a.shotNumber - b.shotNumber)
+      .map((s: any) => Boolean(s.didScore));
+  const tanda: TandaPenaltis | null =
+    (d.shootout ?? []).length > 0 ? { local: tiros("home"), visitante: tiros("away") } : null;
+
+  // Eliminatoria
+  // En el resumen, "series" es una lista; en el marcador general, un objeto
+  const serieDe = (s: any) => (Array.isArray(s) ? (s[0] ?? null) : (s ?? null));
+  const serie = serieDe(fuente?.series) ?? serieDe(comp.series);
+  const ida = Number((fuente?.leg ?? comp.leg)?.value ?? 0);
+  const idaYVuelta = Number(serie?.totalCompetitions ?? 0) === 2 || ida > 0;
+  const esFinal = !idaYVuelta && comp.isFinal === true;
+  const unico = !idaYVuelta && (UNICO.has(liga) || (liga.startsWith("uefa.") && esFinal));
+  const vuelta = idaYVuelta && (ida === 2 || Number(serie?.leg ?? 0) === 2);
+  const globalDe = (lado: string) => {
+    const s =
+      (serie?.competitors ?? []).find((x: any) => `${x.id}` === idDe(lado)) ??
+      comp.competitors.find((x: any) => x.homeAway === lado);
+    return s?.aggregateScore == null ? null : Number(s.aggregateScore);
+  };
+  const global =
+    vuelta && globalDe("home") !== null && globalDe("away") !== null
+      ? { local: globalDe("home")!, visitante: globalDe("away")! }
+      : null;
+  const ganadorEspn =
+    competidores.find((x: any) => x.advance === true)?.team?.id ??
+    (serie?.competitors ?? []).find((x: any) => x.winner === true)?.id ??
+    (unico ? competidores.find((x: any) => x.winner === true)?.team?.id : null) ??
+    null;
+  const decide = unico || vuelta;
+  const eliminatoria: Eliminatoria | null = decide
+    ? { vuelta, global, final: esFinal, pasa: ganadorEspn ? `${ganadorEspn}` : null }
+    : null;
+  const empatado = vuelta
+    ? global !== null && global.local === global.visitante
+    : golesDe("home") === golesDe("away");
+
+  const prorroga =
+    periodo > 2 || /AET|EXTRA|OVERTIME/i.test(nombre) || marcas.includes("start-extra-time");
+  const sinProrroga = SIN_PRORROGA.has(liga);
+  const enTanda = (/SHOOTOUT|PENALT/i.test(nombre) && !/FINAL/i.test(nombre)) || ultima === "start-shootout";
+
+  let estado: EstadoDirecto;
+  let pausa: MotivoPausa | null = null;
+  if (tipo.state === "pre") estado = "previa";
+  else if (enTanda && !/FINAL/i.test(nombre)) estado = "penaltis";
+  else if (/HALFTIME/i.test(nombre) && (periodo >= 3 || /ET|EXTRA/i.test(nombre))) {
+    estado = "pausa";
+    pausa = "descanso_prorroga";
+  } else if (/HALFTIME/i.test(nombre)) estado = "descanso"; // ojo: STATUS_FIRST_HALF no es el descanso
+  else if (/END_OF_REGULATION|END_OF_EXTRA|END_PERIOD/i.test(nombre) && !/FINAL/i.test(nombre)) estado = "pausa";
+  else if (tipo.state === "post") estado = "final";
+  else estado = "en_juego";
+
+  // Una eliminatoria empatada y sin ganador aún no ha terminado
+  if (estado === "final" && decide && empatado && !ganadorEspn && !/AET|PEN/i.test(nombre) && ultima !== "end-match")
+    estado = tanda ? "penaltis" : "pausa";
+
+  if (estado === "pausa" && !pausa)
+    pausa = sinProrroga || periodo >= 4 || ultima === "end-extra-time" ? "penaltis" : "prorroga";
+
+  return { estado, pausa, prorroga, tanda, eliminatoria };
+}
+
 export async function getDirecto(id: string, liga: string): Promise<Directo | null> {
   // El resumen trae eventos y alineaciones; el marcador general de la
   // competición va algo por delante con el minuto y el resultado, así que de
@@ -251,15 +378,8 @@ export async function getDirecto(id: string, liga: string): Promise<Directo | nu
     };
   };
 
-  const tipo = status?.type ?? {};
-  const estado: EstadoDirecto =
-    tipo.state === "pre"
-      ? "previa"
-      : tipo.state === "post"
-        ? "final"
-        : /HALFTIME/i.test(tipo.name ?? "") // ojo: STATUS_FIRST_HALF no es el descanso
-          ? "descanso"
-          : "en_juego";
+  const fase = faseDe(d, comp, vivo, liga, status);
+  const { estado, pausa } = fase;
 
   const nombreEquipo = (id: string | null) =>
     comp.competitors.find((x: any) => x.team?.id === id)?.team?.shortDisplayName ??
@@ -342,6 +462,10 @@ export async function getDirecto(id: string, liga: string): Promise<Directo | nu
     id,
     liga,
     estado,
+    pausa,
+    prorroga: fase.prorroga,
+    tanda: fase.tanda,
+    eliminatoria: fase.eliminatoria,
     minuto: estado === "en_juego" ? (status?.displayClock ?? null) : null,
     reloj: estado === "en_juego" ? relojDe(status) : null,
     local: equipo("home"),
