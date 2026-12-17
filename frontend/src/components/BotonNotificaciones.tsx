@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import PreferenciasAvisos from "@/components/PreferenciasAvisos";
 import { pedirInstalar } from "@/lib/instalar";
-import { activarAvisos, getOneSignal, type OneSignalApi } from "@/lib/onesignal";
+import { activarAvisos, esAppInstalada, getOneSignal, type OneSignalApi } from "@/lib/onesignal";
 import { supabase } from "@/lib/supabase";
 
 type Estado =
@@ -41,7 +41,7 @@ export default function BotonNotificaciones({ conPreferencias = true }: { conPre
   const [estado, setEstado] = useState<Estado>("cargando");
   const [trabajando, setTrabajando] = useState(false);
   const [prueba, setPrueba] = useState<string | null>(null);
-  const [fallo, setFallo] = useState(false);
+  const [fallo, setFallo] = useState<"sin-alta" | "cancelado" | null>(null);
 
   useEffect(() => {
     let cancelado = false;
@@ -72,13 +72,18 @@ export default function BotonNotificaciones({ conPreferencias = true }: { conPre
   async function cambiar(activar: boolean) {
     setTrabajando(true);
     try {
+      if (activar) {
+        // Sin esperar a nada antes: el aviso de permiso tiene que salir del toque
+        const r = await activarAvisos();
+        setFallo(r === "sin-alta" ? "sin-alta" : r === "cancelado" ? "cancelado" : null);
+        const os = await getOneSignal();
+        if (os) setEstado(calcular(os));
+        else if (r === "bloqueados") setEstado("bloqueado");
+        return;
+      }
       const os = await getOneSignal();
       if (!os) return;
-      if (activar) {
-        setFallo((await activarAvisos()) === "sin-alta");
-      } else {
-        await os.User.PushSubscription.optOut();
-      }
+      await os.User.PushSubscription.optOut();
       setEstado(calcular(os));
     } catch (error) {
       console.warn("Notificaciones", error);
@@ -164,8 +169,9 @@ export default function BotonNotificaciones({ conPreferencias = true }: { conPre
 
       {estado === "bloqueado" && (
         <p className="text-texto-2">
-          Has bloqueado las notificaciones de esta web. Para recibirlas,
-          actívalas en los ajustes del navegador o del móvil.
+          {esAppInstalada()
+            ? "Las notificaciones de PÍSALO están bloqueadas en este móvil. Actívalas en Ajustes del móvil › Aplicaciones › PÍSALO › Notificaciones y vuelve a abrir la app."
+            : "Has bloqueado las notificaciones de esta web. Para recibirlas, actívalas en los ajustes del navegador o del móvil."}
         </p>
       )}
 
@@ -184,7 +190,15 @@ export default function BotonNotificaciones({ conPreferencias = true }: { conPre
           </button>
         </div>
       )}
-      {estado === "inactivo" && fallo && (
+      {estado === "inactivo" && fallo === "cancelado" && (
+        <p className="mt-2 text-xs text-texto-2">
+          No ha salido el aviso para dar permiso.{" "}
+          {esAppInstalada()
+            ? "Mira en Ajustes del móvil › Aplicaciones › PÍSALO › Notificaciones que estén permitidas y vuelve a darle a Activar avisos. Si sigue igual, actívalos desde la web en Chrome: valen también para la app."
+            : "Vuelve a darle a Activar avisos y, cuando salga, toca Permitir."}
+        </p>
+      )}
+      {estado === "inactivo" && fallo === "sin-alta" && (
         <p className="mt-2 text-xs text-texto-2">
           Has dado permiso, pero este móvil no ha conseguido darse de alta en los avisos. Suele
           arreglarse actualizando Chrome y los «Servicios de Google Play» desde Play Store y

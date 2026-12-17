@@ -75,20 +75,55 @@ function conPlazo<T>(p: Promise<T>, ms: number): Promise<T | "plazo"> {
   return Promise.race([p, esperar(ms).then(() => "plazo" as const)]);
 }
 
-// Pide permiso y da de alta este móvil. Nunca se queda colgado: como mucho
-// tarda unos 25 s y siempre dice cómo ha ido.
-export async function activarAvisos(): Promise<ResultadoAvisos> {
-  const os = await getOneSignal();
-  if (!os || !os.Notifications.isPushSupported()) return "no-disponible";
-  let error: string | null = null;
+// Pide permiso directamente al navegador, en el mismo toque del botón: si
+// antes se espera a otra cosa (OneSignal cargando), Chrome puede tomarlo como
+// una petición sin toque y no enseñar el aviso, sobre todo en la app instalada.
+function pedirPermisoNativo(): Promise<NotificationPermission | "plazo"> {
+  if (typeof Notification === "undefined") return Promise.resolve("default");
+  if (Notification.permission !== "default") return Promise.resolve(Notification.permission);
   try {
-    await os.Notifications.requestPermission(); // el aviso típico del móvil
-  } catch (e) {
-    error = String(e);
+    return conPlazo(Notification.requestPermission(), 60_000);
+  } catch {
+    return Promise.resolve("default");
   }
+}
+
+// Pide permiso y da de alta este móvil. Nunca se queda colgado y siempre dice
+// cómo ha ido. Si no sale bien, apunta en qué paso se quedó (fallos_avisos).
+export async function activarAvisos(): Promise<ResultadoAvisos> {
+  const nativo = pedirPermisoNativo(); // lo primero, sin esperar a nada
+  const os = await conPlazo(getOneSignal(), 15_000);
+  if (os === "plazo") {
+    await apuntarFallo(null, "OneSignal no carga en 15 s");
+    return "sin-alta";
+  }
+  if (!os || !os.Notifications.isPushSupported()) return "no-disponible";
+
+  let error: string | null = null;
+  const respuesta = await nativo;
+  if (respuesta === "plazo") error = "el aviso de permiso no contesta en 60 s";
   const permiso = typeof Notification === "undefined" ? "default" : Notification.permission;
-  if (permiso === "denied") return "bloqueados";
-  if (!os.Notifications.permission && permiso !== "granted") return "cancelado";
+  if (permiso === "denied") {
+    await apuntarFallo(os, "permiso denegado", "bloqueados");
+    return "bloqueados";
+  }
+  if (permiso !== "granted") {
+    // El aviso no salió o lo cerró: se prueba también por OneSignal
+    try {
+      if ((await conPlazo(os.Notifications.requestPermission(), 30_000)) === "plazo") error = "requestPermission sin respuesta";
+    } catch (e) {
+      error = String(e);
+    }
+    const ahora = typeof Notification === "undefined" ? "default" : Notification.permission;
+    if (ahora === "denied") {
+      await apuntarFallo(os, error ?? "permiso denegado", "bloqueados");
+      return "bloqueados";
+    }
+    if (ahora !== "granted" && !os.Notifications.permission) {
+      await apuntarFallo(os, error ?? "el aviso de permiso no salió o se cerró", "cancelado");
+      return "cancelado";
+    }
+  }
 
   try {
     if ((await conPlazo(os.User.PushSubscription.optIn(), 20_000)) === "plazo") error = "optIn sin respuesta en 20 s";
@@ -98,12 +133,15 @@ export async function activarAvisos(): Promise<ResultadoAvisos> {
   // OneSignal tarda un poco en tener la suscripción
   for (let i = 0; i < 10 && !(os.User.PushSubscription.optedIn && os.User.PushSubscription.id); i++) await esperar(500);
   if (os.User.PushSubscription.optedIn) return "activos";
-  await apuntarFallo(os, error);
+  await apuntarFallo(os, error, "sin-alta");
   return "sin-alta";
 }
 
+export const esAppInstalada = () =>
+  typeof window !== "undefined" && window.matchMedia("(display-mode: standalone)").matches;
+
 // Guarda en qué estado se quedó el móvil para poder ver después por qué falló
-async function apuntarFallo(os: OneSignalApi, error: string | null) {
+async function apuntarFallo(os: OneSignalApi | null, error: string | null, resultado = "sin-alta") {
   try {
     const { supabase } = await import("@/lib/supabase");
     const { data } = await supabase.auth.getSession();
@@ -119,9 +157,10 @@ async function apuntarFallo(os: OneSignalApi, error: string | null) {
     await supabase.from("fallos_avisos").insert({
       detalle: {
         error,
+        resultado,
         permiso: typeof Notification === "undefined" ? null : Notification.permission,
-        optedIn: os.User.PushSubscription.optedIn ?? null,
-        idOneSignal: os.User.PushSubscription.id ?? null,
+        optedIn: os?.User.PushSubscription.optedIn ?? null,
+        idOneSignal: os?.User.PushSubscription.id ?? null,
         trabajadores,
         instalada: window.matchMedia("(display-mode: standalone)").matches,
         navegador: navigator.userAgent,
