@@ -11,6 +11,8 @@ const ANCHO = 156; // columna
 const HUECO = 30; // entre columnas (ahí van las líneas)
 const ALTO_CRUCE = 64;
 const MINIMO_HUECO = 84; // alto mínimo del hueco de cada cruce en la primera columna
+const CABECERA = 26; // fila con los nombres de las rondas
+const LIBRE = 190; // alto de pantalla que ocupan la barra de arriba y la de abajo
 
 const formatoDia = new Intl.DateTimeFormat("es-ES", {
   weekday: "short",
@@ -230,16 +232,92 @@ export default function CuadroCompeticion({ cuadro, fichas }: { cuadro: Cuadro; 
     });
   });
 
-  // Al abrir, el cuadro se coloca en el último cruce del Sevilla (a la vista)
-  const caja = useRef<HTMLDivElement>(null);
+  // Zoom: al abrir, el cuadro entero cabe en la pantalla (ajuste); con dos
+  // dedos o con el botón se amplía hasta su tamaño real (1) para leer nombres
+  const anchoTotal = columnas.length * (ANCHO + HUECO) - HUECO;
+  const altoTotal = alto + CABECERA;
+  const [ajuste, setAjuste] = useState(1);
+  const [escala, setEscala] = useState(1);
+  const escalaRef = useRef(1);
   useEffect(() => {
-    const el = caja.current;
+    escalaRef.current = escala;
+  }, [escala]);
+  const caja = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
     const s = scroll.current;
-    if (!el || !s) return;
-    s.scrollLeft = Math.max(0, el.offsetLeft - 24);
-    const y = el.getBoundingClientRect().top + window.scrollY - window.innerHeight / 2;
-    if (y > 0) window.scrollTo({ top: y });
-  }, [vista]);
+    if (!s) return;
+    const a = Math.min(1, s.clientWidth / anchoTotal, (window.innerHeight - LIBRE) / altoTotal);
+    setAjuste(a);
+    setEscala(a);
+  }, [vista, anchoTotal, altoTotal]);
+
+  // Cambia la escala dejando quieto el punto (x, y) del recuadro
+  const zoomA = (nueva: number, x: number, y: number) => {
+    const s = scroll.current;
+    if (!s) return;
+    const e = escalaRef.current;
+    const px = (s.scrollLeft + x) / e;
+    const py = (s.scrollTop + y) / e;
+    escalaRef.current = nueva;
+    setEscala(nueva);
+    requestAnimationFrame(() => {
+      s.scrollLeft = px * nueva - x;
+      s.scrollTop = py * nueva - y;
+    });
+  };
+
+  // Pellizco con dos dedos (como en una foto)
+  useEffect(() => {
+    const s = scroll.current;
+    if (!s) return;
+    let inicio: { d: number; e: number } | null = null;
+    const dist = (t: TouchList) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    const empieza = (ev: TouchEvent) => {
+      if (ev.touches.length === 2) inicio = { d: dist(ev.touches), e: escalaRef.current };
+    };
+    const mueve = (ev: TouchEvent) => {
+      if (!inicio || ev.touches.length !== 2) return;
+      ev.preventDefault();
+      const r = s.getBoundingClientRect();
+      const x = (ev.touches[0].clientX + ev.touches[1].clientX) / 2 - r.left;
+      const y = (ev.touches[0].clientY + ev.touches[1].clientY) / 2 - r.top;
+      zoomA(Math.min(1.3, Math.max(ajuste, (inicio.e * dist(ev.touches)) / inicio.d)), x, y);
+    };
+    const acaba = (ev: TouchEvent) => {
+      if (ev.touches.length < 2) inicio = null;
+    };
+    const gesto = (ev: Event) => ev.preventDefault(); // Safari: que no amplíe la página entera
+    s.addEventListener("touchstart", empieza, { passive: true });
+    s.addEventListener("touchmove", mueve, { passive: false });
+    s.addEventListener("touchend", acaba);
+    s.addEventListener("gesturestart", gesto);
+    return () => {
+      s.removeEventListener("touchstart", empieza);
+      s.removeEventListener("touchmove", mueve);
+      s.removeEventListener("touchend", acaba);
+      s.removeEventListener("gesturestart", gesto);
+    };
+  }, [ajuste]);
+
+  const ampliado = escala > ajuste + 0.01;
+  // El botón: ampliar se centra en el último cruce del Sevilla
+  function alternar() {
+    const s = scroll.current;
+    if (!s) return;
+    if (ampliado) {
+      setEscala(ajuste);
+      return;
+    }
+    const el = caja.current;
+    setEscala(1);
+    requestAnimationFrame(() => {
+      if (!el) return;
+      window.scrollTo({ top: s.getBoundingClientRect().top + window.scrollY - 120 });
+      s.scrollLeft = el.offsetLeft - 24;
+      s.scrollTop = el.offsetTop + el.offsetHeight / 2 + CABECERA - s.clientHeight / 2;
+    });
+  }
 
   const ultimaSevilla = columnas.findLastIndex((c) =>
     c.cruces.some((x) => x.a.id === SEVILLA_ESPN || x.b.id === SEVILLA_ESPN),
@@ -292,10 +370,23 @@ export default function CuadroCompeticion({ cuadro, fichas }: { cuadro: Cuadro; 
         <Liga filas={liga} />
       ) : (
         <>
-          <div ref={scroll} className="-mx-4 overflow-x-auto px-4 pb-2">
-            <div style={{ width: columnas.length * (ANCHO + HUECO) - HUECO }}>
+          <div className="-mb-2 flex items-center justify-between px-1">
+            <p className="text-xs text-texto-3">{ampliado ? "Pellizca para alejar" : "Pellizca para ampliar"}</p>
+            {ajuste < 0.99 && (
+              <button type="button" onClick={alternar} className="rounded-full bg-superficie-2 px-3 py-1.5 text-xs font-bold active:scale-95">
+                {ampliado ? "Ver todo" : "Ampliar"}
+              </button>
+            )}
+          </div>
+          <div
+            ref={scroll}
+            className="-mx-4 overflow-auto overscroll-contain"
+            style={{ maxHeight: `calc(100dvh - ${LIBRE}px)` }}
+          >
+            <div className="mx-auto" style={{ width: anchoTotal * escala + 32, height: altoTotal * escala + 8, padding: "0 16px" }}>
+            <div style={{ width: anchoTotal, transform: `scale(${escala})`, transformOrigin: "0 0" }}>
               {/* Nombres de las rondas */}
-              <div className="mb-2 flex" style={{ gap: HUECO }}>
+              <div className="flex" style={{ gap: HUECO, height: CABECERA }}>
                 {columnas.map((c) => (
                   <p
                     key={c.nombre}
@@ -345,6 +436,7 @@ export default function CuadroCompeticion({ cuadro, fichas }: { cuadro: Cuadro; 
                   ))}
                 </div>
               </div>
+            </div>
             </div>
           </div>
           <p className="px-1 text-xs text-texto-3">
