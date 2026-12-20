@@ -1,8 +1,9 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Escudo from "@/components/Escudo";
+import { aplicarDirecto, MARCADOR_LALIGA, type EventoEspn, type FilaDirecto } from "@/lib/clasificacionDirecto";
 import { nombreCorto, zonaTabla } from "@/lib/equipos";
 
 export type FilaClasificacion = {
@@ -26,7 +27,7 @@ const LEYENDA = [
   { color: "bg-red-600", texto: "Descenso" },
 ];
 
-function Fila({ f, indice }: { f: FilaClasificacion; indice: number }) {
+function Fila({ f, indice }: { f: FilaDirecto; indice: number }) {
   const propio = f.equipo === EQUIPO_PROPIO;
   const dg = f.goles_favor - f.goles_contra;
   const zona = zonaTabla(f.posicion);
@@ -51,7 +52,22 @@ function Fila({ f, indice }: { f: FilaClasificacion; indice: number }) {
         {f.posicion}
       </span>
       <Escudo equipo={f.equipo} tamano={22} />
-      <span className="min-w-0 flex-1 truncate">{nombreCorto(f.equipo)}</span>
+      <span className="flex min-w-0 flex-1 flex-col items-start">
+        <span className="max-w-full truncate">{nombreCorto(f.equipo)}</span>
+        {f.directo && (
+          <span
+            className={`mt-0.5 flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
+              propio ? "bg-white/20 text-white" : "bg-sevilla/15 text-sevilla"
+            }`}
+          >
+            {!f.directo.acabado && (
+              <span className="size-1.5 rounded-full bg-current" style={{ animation: "latido 1.2s ease-in-out infinite" }} />
+            )}
+            {f.directo.marcador}
+            {f.directo.minuto ? ` · ${f.directo.minuto}` : f.directo.acabado ? " · Final" : ""}
+          </span>
+        )}
+      </span>
       <span className={`w-6 text-center tabular-nums ${propio ? "text-white/80" : "text-texto-3"}`}>
         {f.partidos_jugados}
       </span>
@@ -73,16 +89,44 @@ export default function TablaClasificacion({
   jornada: number;
 }) {
   const [completa, setCompleta] = useState(false);
+  const [eventos, setEventos] = useState<EventoEspn[]>([]);
 
-  const i = Math.max(0, filas.findIndex((f) => f.equipo === EQUIPO_PROPIO));
-  const desde = Math.max(0, Math.min(i - 2, filas.length - 5));
-  const visibles = completa ? filas : filas.slice(desde, desde + 5);
+  // Los partidos de LaLiga de hoy, cada 30 s, para sumar los que se están jugando
+  useEffect(() => {
+    let vivo = true;
+    const leer = () =>
+      fetch(MARCADOR_LALIGA, { cache: "no-store" })
+        .then((r) => r.json())
+        .then((d) => vivo && setEventos(d.events ?? []))
+        .catch(() => {});
+    leer();
+    const id = setInterval(leer, 30_000);
+    return () => {
+      vivo = false;
+      clearInterval(id);
+    };
+  }, []);
+  const tabla = aplicarDirecto(filas, eventos);
+  const enDirecto = tabla.some((f) => f.directo && !f.directo.acabado);
+
+  const i = Math.max(0, tabla.findIndex((f) => f.equipo === EQUIPO_PROPIO));
+  const desde = Math.max(0, Math.min(i - 2, tabla.length - 5));
+  const visibles = completa ? tabla : tabla.slice(desde, desde + 5);
 
   return (
     <div className="tarjeta p-2">
       <div className="flex items-center gap-3 px-4 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wider text-texto-4">
         <span className="w-5 text-center">#</span>
-        <span className="flex-1">Jornada {jornada}</span>
+        <span className="flex-1">
+          {enDirecto ? (
+            <span className="flex items-center gap-1.5 text-sevilla">
+              <span className="size-1.5 rounded-full bg-sevilla" style={{ animation: "latido 1.2s ease-in-out infinite" }} />
+              En directo
+            </span>
+          ) : (
+            `Jornada ${jornada}`
+          )}
+        </span>
         <span className="w-6 text-center">PJ</span>
         <span className="w-8 text-center">DG</span>
         <span className="w-7 text-right">Pts</span>
