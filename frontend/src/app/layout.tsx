@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Caveat, Geist, Geist_Mono } from "next/font/google";
 import InstalarApp from "@/components/InstalarApp";
+import AvisosSinAlta from "@/components/AvisosSinAlta";
 import Bienvenida from "@/components/tutorial/Bienvenida";
 import Pretemporada from "@/components/tutorial/Pretemporada";
 import Tutorial from "@/components/tutorial/Tutorial";
@@ -60,6 +61,7 @@ export default function RootLayout({
           <Bienvenida />
           <Tutorial />
           <Pretemporada />
+          <AvisosSinAlta />
           <CartelLogro />
           {children}
         </Proveedores>

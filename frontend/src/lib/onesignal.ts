@@ -140,7 +140,7 @@ export async function activarAvisos(): Promise<ResultadoAvisos> {
 }
 
 // Dado de alta de verdad: sin token, el móvil no tiene dirección a la que mandar avisos
-const suscrito = (os: OneSignalApi) =>
+export const suscrito = (os: OneSignalApi) =>
   Boolean(os.User.PushSubscription.optedIn && os.User.PushSubscription.id && os.User.PushSubscription.token);
 
 // Si el usuario los quita a mano desde el perfil, no se le vuelven a dar de alta solos
@@ -152,11 +152,19 @@ export const apuntarDesactivados = (si: boolean) => {
   } catch {}
 };
 
+export const avisosDesactivados = () => {
+  try {
+    return localStorage.getItem(CLAVE_DESACTIVADOS) === "1";
+  } catch {
+    return false;
+  }
+};
+
 // Al abrir la app: si el móvil ya dio permiso pero el alta no terminó (p. ej.
 // porque se cerró la bienvenida antes de tiempo), se termina sola, sin tocar nada.
 export async function terminarAlta(os: OneSignalApi) {
   if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
-  if (suscrito(os) || localStorage.getItem(CLAVE_DESACTIVADOS) === "1") return;
+  if (suscrito(os) || avisosDesactivados()) return;
   try {
     await conPlazo(os.User.PushSubscription.optIn(), 20_000);
   } catch (e) {
