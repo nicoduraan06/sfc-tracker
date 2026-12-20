@@ -73,7 +73,9 @@ const ESTADISTICAS = {
 } as const;
 type Estadistica = keyof typeof ESTADISTICAS;
 // Mercados de estadísticas: [estadística, de quién]
-const MERCADOS_STATS: Record<string, [Estadistica, "total" | "sevilla" | "rival" | "comparar"]> = {
+// "ambos": ¿los dos equipos ven al menos una? (va con las amarillas para que combine bien con sus líneas)
+// shortcut: la cuota cuenta solo amarillas y la liquidación también una roja directa (rarísima), si se nota, meter las rojas en el modelo
+const MERCADOS_STATS: Record<string, [Estadistica, "total" | "sevilla" | "rival" | "comparar" | "ambos"]> = {
   corners: ["corners", "total"],
   corners_sevilla: ["corners", "sevilla"],
   corners_rival: ["corners", "rival"],
@@ -89,6 +91,7 @@ const MERCADOS_STATS: Record<string, [Estadistica, "total" | "sevilla" | "rival"
   amarillas: ["amarillas", "total"],
   amarillas_sevilla: ["amarillas", "sevilla"],
   amarillas_rival: ["amarillas", "rival"],
+  ambos_tarjeta: ["amarillas", "ambos"],
 };
 
 // Líneas de más/menos
@@ -285,6 +288,7 @@ export function mercados(rival: string, jugadores: { id: string; nombre: string 
     lista.push(
       { clave: "amarillas_sevilla", titulo: "Amarillas del Sevilla", grupo: "Tarjetas", opciones: lineas(st.amarillas[0], "amarillas", 3) },
       { clave: "amarillas_rival", titulo: `Amarillas de ${rival}`, grupo: "Tarjetas", opciones: lineas(st.amarillas[1], "amarillas", 3) },
+      { clave: "ambos_tarjeta", titulo: "¿Ven tarjeta los dos equipos?", grupo: "Tarjetas", corto: "Tarjeta para los dos", opciones: siNo },
     );
   }
   lista.push(
@@ -372,6 +376,14 @@ function cumpleMarcador(sel: Seleccion, s: number, r: number): boolean | null {
   }
 }
 
+// Lo de la estadística sabiendo que el Sevilla llega al menos a "exige" (si los
+// jugadores del boleto ya lo obligan): así lo imposible sale imposible
+function condicionada(sels: Seleccion[], a: number[], b: number[], minA: number, minB: number, exige: number) {
+  if (exige <= minA) return cumpleEstadistica(sels, a, b, minA, minB);
+  const base = cumpleEstadistica([], a, b, minA, minB, exige);
+  return base > 0 ? cumpleEstadistica(sels, a, b, minA, minB, exige) / base : 0;
+}
+
 // Lo que depende de cómo se reparten los goles entre las dos partes
 const DE_PARTES = new Set([
   "descanso",
@@ -409,11 +421,14 @@ function cumplePartes(sel: Seleccion, s1: number, r1: number, s2: number, r2: nu
 // Estadísticas de equipo: probabilidad de que se cumplan todas las de una misma
 // estadística. Lo de cada equipo va como binomial negativa a partir de un mínimo
 // (en los tiros, los goles: cada gol es un tiro a puerta)
-function cumpleEstadistica(sels: Seleccion[], a: number[], b: number[], minA = 0, minB = 0): number {
+// exigeA: lo mínimo que tiene que tener el Sevilla (p. ej. tantas amarillas como
+// jugadores suyos con tarjeta en el boleto)
+function cumpleEstadistica(sels: Seleccion[], a: number[], b: number[], minA = 0, minB = 0, exigeA = 0): number {
   // Cada condición, leída una vez: (lo del Sevilla, lo del rival) => ¿se cumple?
   const condiciones = sels.map((s): ((x: number, y: number) => boolean) => {
     const quien = MERCADOS_STATS[s.mercado][1];
     if (quien === "comparar") return (x, y) => ganador(x, y) === s.opcion;
+    if (quien === "ambos") return (x, y) => (x > 0 && y > 0) === (s.opcion === "si");
     const [lado, l] = s.opcion.split("_");
     const n = Number(l);
     const valor = quien === "total" ? (x: number, y: number) => x + y : quien === "sevilla" ? (x: number) => x : (_: number, y: number) => y;
@@ -427,7 +442,7 @@ function cumpleEstadistica(sels: Seleccion[], a: number[], b: number[], minA = 0
       if (w < 1e-12) continue;
       const x = i + minA;
       const y = j + minB;
-      if (condiciones.every((c) => c(x, y))) p += w;
+      if (x >= exigeA && condiciones.every((c) => c(x, y))) p += w;
     }
   }
   return p;
@@ -513,8 +528,16 @@ export function probabilidad(boleto: Seleccion[], m: Modelo): number {
     } else delPartido.push(sel);
   }
 
+  // Lo mínimo que exigen al Sevilla las apuestas de sus jugadores: una amarilla
+  // por jugador con tarjeta y 1 o 2 tiros a puerta por cada uno de esos
+  const deCadaJugador = (mercado: string) => new Set(boleto.filter((x) => x.mercado === mercado).map((x) => x.opcion));
+  const conTiro2 = deCadaJugador("puerta_jugador_2");
+  const exige: Partial<Record<Estadistica, number>> = {
+    amarillas: deCadaJugador("tarjeta_jugador").size,
+    puerta: conTiro2.size * 2 + [...deCadaJugador("puerta_jugador")].filter((j) => !conTiro2.has(j)).length,
+  };
   // Las estadísticas que no dependen de los goles, de una vez; los tiros, con cada marcador
-  const conGoles: { sels: Seleccion[]; a: number[]; b: number[] }[] = [];
+  const conGoles: { sels: Seleccion[]; a: number[]; b: number[]; exige: number }[] = [];
   for (const [e, sels] of porEstadistica) {
     const [ma, mb] = m.stats![e];
     const disp = ESTADISTICAS[e].disp;
@@ -523,8 +546,9 @@ export function probabilidad(boleto: Seleccion[], m: Modelo): number {
         sels,
         a: binomialNegativa(Math.max(ma - m.sevilla, 0.3), disp),
         b: binomialNegativa(Math.max(mb - m.rival, 0.3), disp),
+        exige: e === "puerta" ? (exige.puerta ?? 0) : 0,
       });
-    } else fijo *= cumpleEstadistica(sels, binomialNegativa(ma, disp), binomialNegativa(mb, disp));
+    } else fijo *= condicionada(sels, binomialNegativa(ma, disp), binomialNegativa(mb, disp), 0, 0, exige[e] ?? 0);
   }
   if (fijo < 1e-12) return 0;
   if (delPartido.length === 0 && conGoles.length === 0) return fijo;
@@ -545,7 +569,7 @@ export function probabilidad(boleto: Seleccion[], m: Modelo): number {
       if (p < 1e-9) continue;
       if (!porMarcador.every((x) => cumpleMarcador(x, s, r))) continue;
       if (deJugadores.length) p *= cumpleJugadores(deJugadores, s, m);
-      for (const c of conGoles) p *= cumpleEstadistica(c.sels, c.a, c.b, s, r);
+      for (const c of conGoles) p *= condicionada(c.sels, c.a, c.b, s, r, c.exige);
       if (p < 1e-14) continue;
       if (porPartes.length === 0) {
         total += p;
@@ -634,6 +658,7 @@ export function textoSeleccion(s: Seleccion, rival: string, jugadores: Map<strin
   if (j) return j.texto(jugadores.get(s.opcion) ?? "?");
   if (s.mercado === "mas_corners")
     return s.opcion === "empate" ? "Los mismos córners" : `Más córners: ${s.opcion === "sevilla" ? "Sevilla" : rival}`;
+  if (s.mercado === "ambos_tarjeta") return `Tarjeta para los dos: ${s.opcion === "si" ? "Sí" : "No"}`;
   // Líneas de más/menos: se leen del propio valor (sirve aunque no se tenga el modelo)
   if (/^(mas|menos)_/.test(s.opcion)) {
     const [lado, l] = s.opcion.split("_");
