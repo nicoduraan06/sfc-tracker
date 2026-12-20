@@ -76,7 +76,7 @@ export default async function Home() {
 
       {vivas.length > 0 && (
         <Seccion titulo="Eliminatorias">
-          <div className="flex flex-col gap-3">
+          <div data-tutorial="eliminatorias" className="flex flex-col gap-3">
             {vivas.map((c) => (
               <TarjetaCompeticion key={c.slug} cuadro={c} />
             ))}
@@ -115,7 +115,9 @@ export default async function Home() {
 
       {clasificacion && (
         <Seccion titulo="Clasificación">
+          <div data-tutorial="clasificacion">
           <TablaClasificacion filas={clasificacion.filas} jornada={clasificacion.jornada} />
+          </div>
         </Seccion>
       )}
     </main>

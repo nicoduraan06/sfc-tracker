@@ -34,7 +34,7 @@ const PASOS: Paso[] = [
     marca: "partido",
     titulo: "El próximo partido",
     texto:
-      "La cuenta atrás para el siguiente partido del Sevilla. Desde aquí haces tu porra y lo sigues en directo, con avisos de goles y de la alineación.",
+      "La cuenta atrás para el siguiente partido del Sevilla. Desde aquí haces tu porra y lo sigues en directo, con avisos de la convocatoria, la alineación y cada gol.",
   },
   {
     ruta: "/",
@@ -48,7 +48,22 @@ const PASOS: Paso[] = [
     marca: "sevilla",
     titulo: "Cómo va el Sevilla",
     texto:
-      "Más abajo, en el inicio: la racha, los últimos resultados, la enfermería, la última hora y la clasificación.",
+      "Más abajo, en el inicio: los próximos partidos, la racha, los últimos resultados, la enfermería y la última hora.",
+  },
+  {
+    ruta: "/",
+    marca: "eliminatorias",
+    opcional: true,
+    titulo: "Copa y Europa",
+    texto:
+      "Mientras el Sevilla siga vivo, aquí tienes el cuadro entero: cruces, resultados y por dónde iría. Y te avisamos en cuanto salga el rival del sorteo y la fecha y hora del partido.",
+  },
+  {
+    ruta: "/",
+    marca: "clasificacion",
+    titulo: "Clasificación en directo",
+    texto:
+      "Mientras se juega, la tabla suma los puntos al momento según cómo vaya cada partido, y debajo de cada equipo ves su marcador y el minuto.",
   },
   {
     ruta: "/",
