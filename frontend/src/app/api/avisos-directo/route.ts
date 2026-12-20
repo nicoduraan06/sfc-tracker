@@ -69,6 +69,8 @@ async function enviar(aviso: Aviso, destinatarios: string[], url: string) {
       headings: { en: aviso.titulo, es: aviso.titulo },
       contents: { en: aviso.texto, es: aviso.texto },
       url,
+      // Prioridad alta: que el móvil no lo retrase ni lo descarte por ahorrar batería
+      priority: 10,
     }),
   });
   return r.ok;
