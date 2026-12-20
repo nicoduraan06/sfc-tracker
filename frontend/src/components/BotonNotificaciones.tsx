@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import PreferenciasAvisos from "@/components/PreferenciasAvisos";
 import { pedirInstalar } from "@/lib/instalar";
-import { activarAvisos, esAppInstalada, getOneSignal, type OneSignalApi } from "@/lib/onesignal";
+import { activarAvisos, apuntarDesactivados, esAppInstalada, getOneSignal, terminarAlta, type OneSignalApi } from "@/lib/onesignal";
 import { supabase } from "@/lib/supabase";
 
 type Estado =
@@ -57,10 +57,12 @@ export default function BotonNotificaciones({ conPreferencias = true }: { conPre
         setEstado("no-disponible");
         return;
       }
-      setEstado(calcular(os));
       os.User.PushSubscription.addEventListener("change", () => {
         if (!cancelado) setEstado(calcular(os));
       });
+      // Con permiso ya dado (p. ej. en la bienvenida), se termina el alta sin pedir otro toque
+      if (calcular(os) === "inactivo") await terminarAlta(os);
+      if (!cancelado) setEstado(calcular(os));
     }
 
     leer();
@@ -83,6 +85,7 @@ export default function BotonNotificaciones({ conPreferencias = true }: { conPre
       }
       const os = await getOneSignal();
       if (!os) return;
+      apuntarDesactivados(true);
       await os.User.PushSubscription.optOut();
       setEstado(calcular(os));
     } catch (error) {

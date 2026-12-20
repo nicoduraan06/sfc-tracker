@@ -15,6 +15,7 @@ export type OneSignalApi = {
   User: {
     PushSubscription: {
       id?: string | null;
+      token?: string | null;
       optedIn?: boolean;
       optIn: () => Promise<void>;
       optOut: () => Promise<void>;
@@ -92,6 +93,7 @@ function pedirPermisoNativo(): Promise<NotificationPermission | "plazo"> {
 // cómo ha ido. Si no sale bien, apunta en qué paso se quedó (fallos_avisos).
 export async function activarAvisos(): Promise<ResultadoAvisos> {
   const nativo = pedirPermisoNativo(); // lo primero, sin esperar a nada
+  apuntarDesactivados(false);
   const os = await conPlazo(getOneSignal(), 15_000);
   if (os === "plazo") {
     await apuntarFallo(null, "OneSignal no carga en 15 s");
@@ -131,10 +133,35 @@ export async function activarAvisos(): Promise<ResultadoAvisos> {
     error = String(e);
   }
   // OneSignal tarda en tener la suscripción (en iPhone, a veces más de 5 s)
-  for (let i = 0; i < 40 && !(os.User.PushSubscription.optedIn && os.User.PushSubscription.id); i++) await esperar(500);
-  if (os.User.PushSubscription.optedIn) return "activos";
+  for (let i = 0; i < 40 && !suscrito(os); i++) await esperar(500);
+  if (suscrito(os)) return "activos";
   await apuntarFallo(os, error, "sin-alta");
   return "sin-alta";
+}
+
+// Dado de alta de verdad: sin token, el móvil no tiene dirección a la que mandar avisos
+const suscrito = (os: OneSignalApi) =>
+  Boolean(os.User.PushSubscription.optedIn && os.User.PushSubscription.id && os.User.PushSubscription.token);
+
+// Si el usuario los quita a mano desde el perfil, no se le vuelven a dar de alta solos
+const CLAVE_DESACTIVADOS = "pisalo:avisos-desactivados";
+export const apuntarDesactivados = (si: boolean) => {
+  try {
+    if (si) localStorage.setItem(CLAVE_DESACTIVADOS, "1");
+    else localStorage.removeItem(CLAVE_DESACTIVADOS);
+  } catch {}
+};
+
+// Al abrir la app: si el móvil ya dio permiso pero el alta no terminó (p. ej.
+// porque se cerró la bienvenida antes de tiempo), se termina sola, sin tocar nada.
+export async function terminarAlta(os: OneSignalApi) {
+  if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
+  if (suscrito(os) || localStorage.getItem(CLAVE_DESACTIVADOS) === "1") return;
+  try {
+    await conPlazo(os.User.PushSubscription.optIn(), 20_000);
+  } catch (e) {
+    console.warn("OneSignal optIn", e);
+  }
 }
 
 export const esAppInstalada = () =>

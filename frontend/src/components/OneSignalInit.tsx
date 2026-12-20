@@ -2,7 +2,7 @@
 
 import Script from "next/script";
 import { useEffect } from "react";
-import { getOneSignal } from "@/lib/onesignal";
+import { getOneSignal, terminarAlta } from "@/lib/onesignal";
 import { useUsuario } from "@/lib/useUsuario";
 
 export default function OneSignalInit() {
@@ -13,9 +13,11 @@ export default function OneSignalInit() {
   useEffect(() => {
     if (id === undefined) return;
     getOneSignal()
-      .then((OneSignal) => {
+      .then(async (OneSignal) => {
         if (!OneSignal) return;
-        return id ? OneSignal.login(id) : OneSignal.logout();
+        if (!id) return OneSignal.logout();
+        await OneSignal.login(id);
+        await terminarAlta(OneSignal);
       })
       .catch((error) => console.warn("OneSignal", error));
   }, [id]);
