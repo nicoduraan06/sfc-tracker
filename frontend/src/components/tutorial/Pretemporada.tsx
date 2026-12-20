@@ -94,9 +94,13 @@ export default function Pretemporada() {
   const porCobrar = misiones.filter((m) => m.hecha && !m.cobrada).length;
   // En el gachapón no hay barra de abajo y abajo está el botón de tirar
   const enGachapon = ruta.startsWith("/gachapon");
+  // En la porra, por encima de la barra del boleto (que va justo sobre la de abajo)
+  const enPorra = ruta === "/porra";
   const posicion = enGachapon
     ? "top-[max(env(safe-area-inset-top),16px)] left-16 z-[65]"
-    : "right-3 bottom-[calc(max(env(safe-area-inset-bottom),12px)+84px)] z-[45]";
+    : enPorra
+      ? "right-3 bottom-[calc(max(env(safe-area-inset-bottom),12px)+148px)] z-[45]"
+      : "right-3 bottom-[calc(max(env(safe-area-inset-bottom),12px)+84px)] z-[45]";
 
   return (
     <>
@@ -143,7 +147,9 @@ export default function Pretemporada() {
               className={`pizarra fixed ${enGachapon ? "z-[67]" : "z-[47]"} w-[min(calc(100vw-24px),360px)] overflow-hidden rounded-[1.6rem] px-5 pt-4 pb-5 ${
                 enGachapon
                   ? "top-[max(env(safe-area-inset-top),16px)] left-3 mt-14"
-                  : "right-3 bottom-[calc(max(env(safe-area-inset-bottom),12px)+132px)]"
+                  : enPorra
+                    ? "right-3 bottom-[calc(max(env(safe-area-inset-bottom),12px)+196px)]"
+                    : "right-3 bottom-[calc(max(env(safe-area-inset-bottom),12px)+132px)]"
               }`}
               style={{
                 transformOrigin: enGachapon ? "top left" : "bottom right",
