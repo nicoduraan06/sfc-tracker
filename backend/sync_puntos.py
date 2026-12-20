@@ -229,6 +229,9 @@ def resolver(sel: dict, partido: dict, hechos: dict) -> bool | str | None:
     if m == "amarillas":
         n = hechos.get("amarillas")
         return None if n is None else _mas_menos(o, n)
+    if m == "ambos_tarjeta":
+        t = hechos.get("tarjetas")
+        return None if t is None else (t[0] > 0 and t[1] > 0) == (o == "si")
     if m in ("descanso", "primer_gol", "gol_final", "penalti", "roja"):
         real = resp.get(m)
         return None if real is None else real == o

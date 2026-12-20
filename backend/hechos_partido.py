@@ -31,7 +31,7 @@ NAVEGADOR = {"User-Agent": "Mozilla/5.0"}
 # Lo que hace falta saber para resolver cualquier apuesta
 DATOS = (
     "marcador_90", "descanso", "partes", "primer_gol", "goleadores_90", "gol_final", "penalti", "roja",
-    "amarillas", "prorroga",
+    "amarillas", "prorroga", "tarjetas",
 )
 # Estadísticas de cada equipo, [Sevilla, rival]. Las fuentes dan las del partido
 # entero: si hubo prórroga no se pueden separar los 90 minutos y esas apuestas se anulan
@@ -134,6 +134,7 @@ def _datos_espn(partido: dict, plantilla: list[dict]) -> dict | None:
     # Las preguntas se resuelven con los 90 minutos, como en las apuestas
     goles = []
     amarillas = 0
+    tarjetas = [0, 0]  # amarillas o rojas de cada equipo [Sevilla, rival] (la 2ª amarilla no suma)
     roja = penalti = False
     for k in d.get("keyEvents", []):
         tipo = k.get("type", {}).get("text", "")
@@ -152,6 +153,8 @@ def _datos_espn(partido: dict, plantilla: list[dict]) -> dict | None:
             roja = True
         elif re.search(r"yellow card", tipo, re.I):
             amarillas += 1
+        if re.search(r"card", tipo, re.I) and not re.search(r"second yellow", tipo, re.I) and not k.get("scoringPlay"):
+            tarjetas[0 if str(k.get("team", {}).get("id")) == ESPN_SEVILLA_ID else 1] += 1
     # Un penalti fallado o parado también es penalti
     if any(re.match(r"penalty conceded", c.get("text", ""), re.I) for c in d.get("commentary", [])):
         penalti = True
@@ -176,6 +179,7 @@ def _datos_espn(partido: dict, plantilla: list[dict]) -> dict | None:
     hechos["penalti"] = "si" if penalti else "no"
     hechos["roja"] = "si" if roja else "no"
     hechos["amarillas"] = amarillas
+    hechos["tarjetas"] = tarjetas
     nombre_estado = estado.get("name", "")
     prorroga = "AET" in nombre_estado or "PEN" in nombre_estado or any(
         k.get("period", {}).get("number", 1) > 2 for k in d.get("keyEvents", [])
@@ -300,6 +304,7 @@ def _datos_livescore(partido: dict, plantilla: list[dict]) -> dict | None:
 
     goles, goleadores, goleadores_90 = [], [], []
     amarillas = 0
+    tarjetas = [0, 0]
     roja = penalti = False
     for periodo, lista in (d.get("Incs") or {}).items():
         periodo = int(periodo)
@@ -327,8 +332,11 @@ def _datos_livescore(partido: dict, plantilla: list[dict]) -> dict | None:
                     penalti = True
                 elif tipo in (LS_SEGUNDA_AMARILLA, LS_ROJA):
                     roja = True
+                    if tipo == LS_ROJA:
+                        tarjetas[0 if del_sevilla else 1] += 1
                 elif tipo == LS_AMARILLA:
                     amarillas += 1
+                    tarjetas[0 if del_sevilla else 1] += 1
 
     prorroga = marcador.get("Eps") in ("AET", "AP") or any(int(p) > 2 for p in (d.get("Incs") or {}))
     hechos = {
@@ -336,6 +344,7 @@ def _datos_livescore(partido: dict, plantilla: list[dict]) -> dict | None:
         "penalti": "si" if penalti else "no",
         "roja": "si" if roja else "no",
         "amarillas": amarillas,
+        "tarjetas": tarjetas,
         # Su minuto 75 es el que va de 74:00 a 74:59
         "gol_final": "si" if any(g[0] == 2 and g[1] >= 75 for g in goles) else "no",
     }

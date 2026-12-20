@@ -54,6 +54,8 @@ export type Vivo = {
   penalti: boolean;
   roja: boolean;
   amarillas: number;
+  // Tarjetas (amarillas o rojas) de cada equipo en los 90 minutos [Sevilla, rival]
+  tarjetas: [number, number];
   // Córners, tiros... de cada equipo [Sevilla, rival]; null con prórroga (ESPN la suma)
   stats: Record<string, [number, number]> | null;
   jugadores: Record<string, JugadorVivo>;
@@ -201,6 +203,9 @@ export function hechosVivo(d: any, plantilla: Ficha[]): Vivo | null {
     penalti: penaltiComentario || noventa.some((e: any) => /penalty/i.test(e.tipo)),
     roja: noventa.some((e: any) => tarjeta(e, /red card|second yellow/i)),
     amarillas: noventa.filter((e: any) => tarjeta(e, /yellow card/i) && !/second yellow/i.test(e.tipo)).length,
+    tarjetas: [true, false].map(
+      (sev) => noventa.filter((e: any) => e.sevilla === sev && tarjeta(e, /card/i) && !/second yellow/i.test(e.tipo)).length,
+    ) as [number, number],
     stats,
     jugadores,
   };
@@ -300,6 +305,10 @@ export function veredictoVivo(sel: Seleccion, h: Vivo): SelDirecto | undefined {
       return { v: siYa(h.roja, o, fin) };
     case "amarillas":
       return lineaVivo(o, h.amarillas, fin, `Van ${h.amarillas}`);
+    case "ambos_tarjeta": {
+      const [ts, tr] = h.tarjetas ?? [0, 0];
+      return { v: siYa(ts > 0 && tr > 0, o, fin), n: `${ts}-${tr}` };
+    }
   }
 
   if (m in MERCADOS_STATS) {
