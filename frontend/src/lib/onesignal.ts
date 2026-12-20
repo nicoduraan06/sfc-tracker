@@ -130,8 +130,8 @@ export async function activarAvisos(): Promise<ResultadoAvisos> {
   } catch (e) {
     error = String(e);
   }
-  // OneSignal tarda un poco en tener la suscripción
-  for (let i = 0; i < 10 && !(os.User.PushSubscription.optedIn && os.User.PushSubscription.id); i++) await esperar(500);
+  // OneSignal tarda en tener la suscripción (en iPhone, a veces más de 5 s)
+  for (let i = 0; i < 40 && !(os.User.PushSubscription.optedIn && os.User.PushSubscription.id); i++) await esperar(500);
   if (os.User.PushSubscription.optedIn) return "activos";
   await apuntarFallo(os, error, "sin-alta");
   return "sin-alta";

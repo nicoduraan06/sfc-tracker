@@ -200,9 +200,9 @@ export default function BotonNotificaciones({ conPreferencias = true }: { conPre
       )}
       {estado === "inactivo" && fallo === "sin-alta" && (
         <p className="mt-2 text-xs text-texto-2">
-          Has dado permiso, pero este móvil no ha conseguido darse de alta en los avisos. Suele
-          arreglarse actualizando Chrome y los «Servicios de Google Play» desde Play Store y
-          reiniciando el móvil. Después, vuelve a darle a Activar avisos.
+          {/iphone|ipad|ipod|macintosh/i.test(navigator.userAgent)
+            ? "Has dado permiso, pero el iPhone aún no ha terminado de darse de alta en los avisos. Cierra la app del todo, vuelve a abrirla y, si sigue así, dale otra vez a Activar avisos."
+            : "Has dado permiso, pero este móvil no ha conseguido darse de alta en los avisos. Suele arreglarse actualizando Chrome y los «Servicios de Google Play» desde Play Store y reiniciando el móvil. Después, vuelve a darle a Activar avisos."}
         </p>
       )}
 
