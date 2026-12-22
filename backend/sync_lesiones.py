@@ -10,7 +10,8 @@ apunta lo último que se sabe:
 
 Además, cada vez:
 - se vuelve a mirar Transfermarkt solo para los lesionados (su copia completa es
-  diaria y GitHub la lanza con horas de retraso): si ya no lo da por lesionado, alta;
+  diaria y GitHub la lanza con horas de retraso) para poner al día fecha y motivo.
+  Que deje de dar a alguien por lesionado NO es un alta: su fecha es una previsión;
 - se lee la lista de convocados del partido: si un lesionado está en ella, alta.
 
 Los avisos de vuelta los manda sync_avisos con lo que se apunta aquí.
@@ -65,6 +66,14 @@ DUDA = re.compile(
     r"\b(podria\w*|podra\w*|espera\w*|confia\w*|apunta\w*|objetivo|ojala|seria|"
     r"si todo va bien|si no hay contratiempos|duda|en el aire|pendiente)\b"
 )
+# "recibe el alta tras ser operado" es salir del hospital, no volver a jugar
+HOSPITAL = re.compile(r"hospital|clinica|quirofano|cirugia|operad|operacion|interven")
+# Con una vuelta prevista a más de estos días, a un medio no se le cree la vuelta
+# (sí al club: sus partes y la convocatoria)
+DIAS_LARGA = 30
+# Días que aguanta una baja que Transfermarkt ya da por acabada, a la espera de que
+# algo confirme la vuelta; después se quita sin avisar
+DIAS_SIN_CONFIRMAR = 21
 NEGACION = re.compile(r"\b(no|aun no|todavia no|sigue sin|sin|tampoco|ni)\s+(\w+\s+){0,2}$")
 RECAIDA = re.compile(r"recaid\w*|vuelve a lesion\w*|nueva lesion|otra lesion|se ha vuelto a romper")
 
@@ -153,7 +162,7 @@ def leer_noticia(texto: str, apellidos: list[str], otros: list[list[str]] | None
         dudosa = bool(DUDA.search(f))
         # "regresa Guridi", "vuelve Sierra": en una convocatoria es el alta
         vuelve = re.search(r"\b(regresa|vuelve|reaparece|recupera a)\s+(" + "|".join(map(re.escape, apellidos)) + r")\b", f)
-        if not dudosa and (_sin_negar(ALTA, f, suyos, ajenos) or (vuelve and "convoca" in f)):
+        if not dudosa and not HOSPITAL.search(f) and (_sin_negar(ALTA, f, suyos, ajenos) or (vuelve and "convoca" in f)):
             lo_que_dice["estado"] = "alta"
         elif not dudosa and (_sin_negar(GRUPO, f, suyos, ajenos) or vuelve) and lo_que_dice.get("estado") != "alta":
             lo_que_dice["estado"] = "grupo"
@@ -161,6 +170,10 @@ def leer_noticia(texto: str, apellidos: list[str], otros: list[list[str]] | None
         if dias:
             lo_que_dice["dias"] = dias
     return lo_que_dice
+
+
+def es_larga(vuelta: str | None, dia: date) -> bool:
+    return bool(vuelta) and date.fromisoformat(vuelta[:10]) > dia + timedelta(days=DIAS_LARGA)
 
 
 def _apellidos(nombre: str) -> list[str]:
@@ -184,13 +197,20 @@ def _fecha(texto: str) -> datetime:
 # ── Transfermarkt, solo para los lesionados ─────────────────────────────────
 
 
-def _refrescar_transfermarkt(bajas: list[dict]) -> list[tuple[str, str]]:
-    """Mira otra vez su lesión en Transfermarkt. Devuelve [(jugador_id, "alta")]
-    para los que ya no da por lesionados; a los demás les pone su fecha al día."""
+def sigue_de_baja(b: dict, altas: set[tuple], hoy: str) -> bool:
+    """¿Se mantiene una baja que Transfermarkt ya no da por activa? Sí, hasta que
+    se confirme el alta (`altas`: {(jugador_id, desde)}) o caduque sin noticias."""
+    if (b["jugador_id"], b.get("desde")) in altas:
+        return False
+    fecha = b.get("fecha_estimada_vuelta") or b.get("desde")
+    return not fecha or date.fromisoformat(fecha[:10]) >= date.fromisoformat(hoy) - timedelta(days=DIAS_SIN_CONFIRMAR)
+
+
+def _refrescar_transfermarkt(bajas: list[dict], altas: set[tuple]) -> None:
+    """Pone al día la fecha y el motivo de cada lesión con Transfermarkt."""
     from sync_transfermarkt import _activa, tm, traducir_lesion  # aquí dentro: se importan entre sí
 
     hoy = date.today().isoformat()
-    altas = []
     for b in bajas:
         tm_id = (b.get("jugadores") or {}).get("tm_id")
         if not tm_id or b.get("fuente") == "oficial":
@@ -201,34 +221,22 @@ def _refrescar_transfermarkt(bajas: list[dict]) -> list[tuple[str, str]]:
             print("Transfermarkt", tm_id, e)
             continue
         esta = next((l for l in lesiones if l.get("fromDate") == b.get("desde")), None)
+        # Si esa acabó pero tiene otra (se curó y ahora está enfermo), pasa a la nueva
         if esta is None or not _activa(esta.get("fromDate"), esta.get("untilDate"), hoy):
-            # Si ya tiene otra baja (acabó una lesión y ahora está enfermo), no es
-            # un alta: pasa a la nueva sin avisar de su vuelta
-            otra = next((l for l in lesiones if _activa(l.get("fromDate"), l.get("untilDate"), hoy)), None)
-            if otra:
-                supabase.table("lesiones").update(
-                    {
-                        "desde": otra.get("fromDate"),
-                        "fecha_estimada_vuelta": otra.get("untilDate"),
-                        "motivo": traducir_lesion(otra.get("injury") or ""),
-                    }
-                ).eq("jugador_id", b["jugador_id"]).eq("tipo", "lesion").eq("fuente", "transfermarkt").execute()
-                continue
-            # Ya no está lesionado: fuera de las bajas
-            supabase.table("lesiones").update({"activa": False}).eq("jugador_id", b["jugador_id"]).eq(
-                "tipo", "lesion"
-            ).eq("fuente", "transfermarkt").execute()
-            altas.append((b["jugador_id"], "alta"))
-            continue
-        al_dia = {
-            "fecha_estimada_vuelta": esta.get("untilDate"),
-            "motivo": traducir_lesion(esta.get("injury") or ""),
-        }
-        if any(b.get(k) != v for k, v in al_dia.items()):
+            esta = next((l for l in lesiones if _activa(l.get("fromDate"), l.get("untilDate"), hoy)), None) or esta
+        al_dia = {}
+        if esta:
+            al_dia = {
+                "desde": esta.get("fromDate"),
+                "fecha_estimada_vuelta": esta.get("untilDate"),
+                "motivo": traducir_lesion(esta.get("injury") or ""),
+            }
+        if not (esta and _activa(esta.get("fromDate"), esta.get("untilDate"), hoy)):
+            al_dia["activa"] = sigue_de_baja({**b, **al_dia}, altas, hoy)
+        if any(b.get(k, True) != v for k, v in al_dia.items()):
             supabase.table("lesiones").update(al_dia).eq("jugador_id", b["jugador_id"]).eq("tipo", "lesion").eq(
                 "fuente", "transfermarkt"
             ).execute()
-    return altas
 
 
 # ── La web oficial: partes médicos y crónicas de los entrenamientos ─────────
@@ -284,6 +292,7 @@ def _noticias_oficiales(desde: datetime) -> list[dict]:
                 "resumen": _texto_oficial(pagina),
                 "url": url,
                 "fecha": fecha.isoformat(),
+                "oficial": True,
             }
         )
     return noticias
@@ -590,6 +599,8 @@ def sync_lesiones() -> dict:
     noticias = sorted(noticias + oficiales, key=lambda n: _fecha(n["fecha"]))
     nombres = {b["jugador_id"]: _apellidos((b.get("jugadores") or {}).get("nombre") or "") for b in bajas}
 
+    vuelta_prevista = {b["jugador_id"]: b.get("fecha_estimada_vuelta") for b in bajas}
+
     cambios = 0
     for n in noticias:
         texto = f"{n['titulo']}. {n.get('resumen') or ''}"
@@ -605,6 +616,8 @@ def sync_lesiones() -> dict:
             if s.get("noticia_fecha") and fecha <= _fecha(s["noticia_fecha"]):
                 continue
             dice = leer_noticia(texto, nombres[jugador_id], [nombres[o] for o in nombrados if o != jugador_id])
+            if not n.get("oficial") and es_larga(vuelta_prevista[jugador_id], fecha.date()):
+                dice.pop("estado", None)
             if not dice:
                 continue
             nuevo = dict(s)
@@ -651,9 +664,7 @@ def sync_lesiones() -> dict:
             if any(_es_el(n, nombre) for n in lista):
                 dar_alta(b["jugador_id"], "Entra en la convocatoria", None)
 
-    # Transfermarkt ya no lo da por lesionado
-    for jugador_id, _ in _refrescar_transfermarkt(bajas):
-        dar_alta(jugador_id, "Transfermarkt le da el alta", None)
+    _refrescar_transfermarkt(bajas, {(j, s.get("desde")) for j, s in seguimiento.items() if s["estado"] == "alta"})
 
     return {
         "lesionados": len(bajas),
@@ -661,18 +672,6 @@ def sync_lesiones() -> dict:
         "convocados": len(conv[0]) if conv else 0,
         "bajas_del_club": len(nuevas_oficiales),
     }
-
-
-def apuntar_altas(antes: set[str], ahora_lesionados: set[str]) -> None:
-    """Los que Transfermarkt ya no da como lesionados: alta (lo llama sync_transfermarkt)."""
-    for jugador_id in antes - ahora_lesionados:
-        supabase.table("seguimiento_lesiones").update(
-            {"estado": "alta", "actualizado": datetime.now(timezone.utc).isoformat()}
-        ).eq("jugador_id", jugador_id).neq("estado", "alta").execute()
-    # Las altas de hace más de un mes ya no hacen falta
-    supabase.table("seguimiento_lesiones").delete().eq("estado", "alta").lt(
-        "actualizado", (datetime.now(timezone.utc) - timedelta(days=30)).isoformat()
-    ).execute()
 
 
 if __name__ == "__main__":

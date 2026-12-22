@@ -18,7 +18,7 @@ from datetime import date
 import httpx
 
 from main import get_temporada_id, supabase
-from sync_lesiones import apuntar_altas
+from sync_lesiones import sigue_de_baja
 
 TM_API = "https://transfermarkt-api.fly.dev"
 TM_SEVILLA_ID = "368"
@@ -221,6 +221,22 @@ def _activa(desde: str | None, hasta: str | None, hoy: str) -> bool:
     return (not desde or desde <= hoy) and (not hasta or hasta >= hoy)
 
 
+def bajas_que_sobran(guardadas: list[dict], nuevas: list[dict], fallidos: set[str], altas: set[tuple], hoy: str) -> list[str]:
+    """Ids de las bajas guardadas que hay que quitar al llegar las nuevas."""
+    lesionados = {b["jugador_id"] for b in nuevas if b["tipo"] == "lesion"}
+    return [
+        b["id"]
+        for b in guardadas
+        if b["jugador_id"] not in fallidos
+        and (
+            not b["activa"]
+            or b["tipo"] != "lesion"
+            or b["jugador_id"] in lesionados
+            or not sigue_de_baja(b, altas, hoy)
+        )
+    ]
+
+
 def sync_transfermarkt() -> dict:
     temporada_id = get_temporada_id()
     hoy = date.today().isoformat()
@@ -230,6 +246,7 @@ def sync_transfermarkt() -> dict:
 
     jugadores_ok, bajas, errores = 0, [], []
     vistos: set[str] = set()
+    fallidos: set[str] = set()
 
     for p in plantilla:
         try:
@@ -241,6 +258,8 @@ def sync_transfermarkt() -> dict:
             ausencias = tm(f"/players/{p['id']}/absences")
         except Exception as error:  # noqa: BLE001
             errores.append(f"{p['name']}: {error}")
+            # Que la API falle no dice nada de él: sigue en la plantilla y con sus bajas
+            fallidos |= {e["id"] for e in existentes if e["tm_id"] == p["id"]}
             continue
 
         posicion = (perfil.get("position") or {}).get("main") or p.get("position")
@@ -365,28 +384,20 @@ def sync_transfermarkt() -> dict:
 
     # Los que ya no están en la plantilla dejan de mostrarse
     for e in existentes:
-        if e["id"] not in vistos:
+        if e["id"] not in vistos | fallidos:
             supabase.table("jugadores").update({"activo": False}).eq("id", e["id"]).execute()
 
-    # Los que estaban lesionados y ya no: alta (para avisar de su vuelta)
-    antes = {
-        b["jugador_id"]
-        for b in supabase.table("lesiones")
-        .select("jugador_id")
-        .eq("activa", True)
-        .eq("tipo", "lesion")
-        .eq("fuente", "transfermarkt")
-        .execute()
-        .data
+    # Las bajas de Transfermarkt se sustituyen por las actuales (las que ha contado
+    # el club se quedan, salvo si Transfermarkt ya tiene la suya). Las que ya no
+    # trae solo se quitan si hay un alta confirmada o han caducado.
+    altas = {
+        (s["jugador_id"], s["desde"])
+        for s in supabase.table("seguimiento_lesiones").select("jugador_id, desde").eq("estado", "alta").execute().data
     }
-    try:
-        apuntar_altas(antes, {b["jugador_id"] for b in bajas if b["tipo"] == "lesion"})
-    except Exception as e:  # noqa: BLE001 - sin la tabla de seguimiento (SQL 022) se sigue igual
-        print("Seguimiento de lesiones:", e)
-
-    # Las bajas de Transfermarkt se sustituyen por las actuales (las que ha
-    # contado el club se quedan, salvo si Transfermarkt ya tiene la suya)
-    supabase.table("lesiones").delete().eq("fuente", "transfermarkt").execute()
+    guardadas = supabase.table("lesiones").select("*").eq("fuente", "transfermarkt").execute().data
+    sobran = bajas_que_sobran(guardadas, bajas, fallidos, altas, hoy)
+    if sobran:
+        supabase.table("lesiones").delete().in_("id", sobran).execute()
     if bajas:
         supabase.table("lesiones").insert(bajas).execute()
     lesionados_tm = list({b["jugador_id"] for b in bajas if b["tipo"] == "lesion"})
