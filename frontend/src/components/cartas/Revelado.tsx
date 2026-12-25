@@ -103,15 +103,17 @@ export default function Revelado({
         />
       )}
 
-      {/* Rayos que giran detrás de la carta */}
+      {/* Rayos que giran detrás de la carta. Se pintan una vez a la mitad de tamaño y se
+          amplían: a tamaño completo el móvil se atasca justo al salir la carta */}
       {(fase === "abriendo" || fase === "carta") && tirada.rareza !== "común" && (
         <motion.div
           aria-hidden
-          className="absolute top-[42%] left-1/2 size-[180vmax] -translate-x-1/2 -translate-y-1/2"
-          initial={{ opacity: 0, scale: 0.3 }}
-          animate={{ opacity: gorda ? 0.55 : 0.3, scale: 1, rotate: 360 }}
+          className="absolute top-[42%] left-1/2 size-[90vmax] -translate-x-1/2 -translate-y-1/2"
+          initial={{ opacity: 0, scale: 0.6 }}
+          animate={{ opacity: gorda ? 0.55 : 0.3, scale: 2, rotate: 360 }}
           transition={{ opacity: { duration: 0.6 }, scale: { duration: 0.8 }, rotate: { duration: 30, repeat: Infinity, ease: "linear" } }}
           style={{
+            willChange: "transform",
             background: `repeating-conic-gradient(from 0deg, ${rareza.color}55 0deg 8deg, transparent 8deg 22deg)`,
             maskImage: "radial-gradient(circle, black 0%, transparent 45%)",
             WebkitMaskImage: "radial-gradient(circle, black 0%, transparent 45%)",
@@ -213,7 +215,7 @@ export default function Revelado({
             transition={{
               scale: { type: "spring", stiffness: 140, damping: 14 },
               y: { type: "spring", stiffness: 140, damping: 14 },
-              rotateY: { delay: gorda ? 0.9 : 0.45, duration: 0.9, ease: [0.3, 1.4, 0.5, 1] },
+              rotateY: { delay: gorda ? 0.6 : 0.25, duration: 0.7, ease: [0.3, 1.4, 0.5, 1] },
             }}
           >
             <div className="absolute inset-0" style={{ backfaceVisibility: "hidden" }}>
@@ -251,7 +253,7 @@ export default function Revelado({
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: gorda ? 1.7 : 1.2 }}
+            transition={{ delay: gorda ? 1.2 : 0.8 }}
           >
             <p className="text-sm font-black tracking-[0.25em]" style={{ color: rareza.color }}>
               {rareza.nombre.toUpperCase()} · {numeroCarta(tirada.numero)}

@@ -2,8 +2,9 @@
 
 import { Environment, Lightformer, Sparkles, useTexture } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Suspense, useEffect, useMemo, useRef } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { Preparar3D } from "@/components/ui/Preparar3D";
 import { Vigia3D } from "@/components/ui/Vigia3D";
 import { RAREZAS, dorsoCarta, imagenCarta, numeroCarta, type CartaAlbum, type Rareza } from "@/lib/cartas";
 
@@ -178,6 +179,7 @@ export default function CartaWebGL({
   onListo?: () => void;
   onPerdida: () => void; // el móvil ha dejado el lienzo sin gráfica
 }) {
+  const [preparada, setPreparada] = useState(false);
   const alto = ancho * 1.5;
   const fov = 30;
   const dist = (ALTO * MARGEN) / 2 / Math.tan(THREE.MathUtils.degToRad(fov / 2));
@@ -190,6 +192,7 @@ export default function CartaWebGL({
     >
       <Canvas
         dpr={[1, 2]}
+        frameloop={preparada ? "always" : "never"}
         // Medir sin contar las animaciones de entrada (que la escalan)
         resize={{ offsetSize: true }}
         flat
@@ -197,7 +200,7 @@ export default function CartaWebGL({
         gl={{ alpha: true, antialias: true }}
         style={{ background: "transparent" }}
       >
-        <Vigia3D onPerdida={onPerdida} />
+        <Vigia3D activo={preparada} onPerdida={onPerdida} />
         <Environment resolution={64} frames={1}>
           <Lightformer form="rect" intensity={3} color="#ffffff" position={[0, 3, 2]} scale={[4, 1, 1]} rotation-x={Math.PI / 3} />
           <Lightformer form="rect" intensity={2} color={rareza.color} position={[-3, 0, 2]} scale={[1, 4, 1]} rotation-y={Math.PI / 3} />
@@ -207,6 +210,7 @@ export default function CartaWebGL({
         <directionalLight position={[1, 2, 3]} intensity={1.2} />
         <Suspense fallback={null}>
           <Carta carta={carta} control={control} flotar={flotar} />
+          <Preparar3D onLista={() => setPreparada(true)} />
           <Listo onListo={onListo} ancho={ancho * MARGEN} />
         </Suspense>
         {brilla && (

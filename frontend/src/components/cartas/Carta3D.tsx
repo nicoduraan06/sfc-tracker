@@ -59,7 +59,7 @@ export default function Carta3D({
   const [montar3D, setMontar3D] = useState(false);
   useEffect(() => {
     if (!real) return;
-    const t = setTimeout(() => setMontar3D(true), 850);
+    const t = setTimeout(() => setMontar3D(true), 1400);
     return () => clearTimeout(t);
   }, [real]);
   const en3D = real && montar3D && listo;
