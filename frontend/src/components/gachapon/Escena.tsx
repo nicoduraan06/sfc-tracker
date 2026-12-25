@@ -4,7 +4,6 @@ import {
   Billboard,
   Environment,
   Lightformer,
-  MeshReflectorMaterial,
   PerformanceMonitor,
   Sparkles,
   SpotLight,
@@ -13,6 +12,7 @@ import {
 import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { Preparar3D } from "@/components/ui/Preparar3D";
 import { Vigia3D } from "@/components/ui/Vigia3D";
 import { RAREZAS, type Rareza } from "@/lib/cartas";
 
@@ -68,7 +68,6 @@ function useMateriales() {
         roughness: 0.28,
         clearcoat: 1,
         clearcoatRoughness: 0.1,
-        sheen: 0.4,
       }),
       oro: new THREE.MeshStandardMaterial({ color: "#e3b04e", metalness: 1, roughness: 0.18, envMapIntensity: 1.6 }),
       negro: new THREE.MeshStandardMaterial({ color: "#060606", roughness: 0.7 }),
@@ -345,7 +344,8 @@ function Bolas({ agitando, escudo }: { agitando: boolean; escudo: HTMLImageEleme
       new THREE.MeshPhysicalMaterial({ ...base, map: texturaBola("#f3eee6", escudo) }),
     ];
   }, [escudo]);
-  const refs = useRef<(THREE.Mesh | null)[]>([]);
+  const mallas = useRef<(THREE.InstancedMesh | null)[]>([]);
+  const aux = useMemo(() => new THREE.Object3D(), []);
   const giros = useMemo(
     () => posiciones.map((_, i) => new THREE.Euler(i * 0.7, i * 1.9 + 0.4, i * 0.3)),
     [posiciones],
@@ -355,33 +355,35 @@ function Bolas({ agitando, escudo }: { agitando: boolean; escudo: HTMLImageEleme
   useFrame(({ clock }, dt) => {
     fuerza.current += ((agitando ? 1 : 0) - fuerza.current) * Math.min(1, dt * 5);
     const t = clock.elapsedTime;
-    refs.current.forEach((m, i) => {
-      if (!m) return;
-      const p = posiciones[i];
-      const f = fuerza.current;
-      m.position.set(
+    const f = fuerza.current;
+    posiciones.forEach((p, i) => {
+      aux.position.set(
         p.x + Math.sin(t * 13 + i * 1.7) * 0.07 * f,
         p.y + Math.abs(Math.sin(t * 11 + i * 2.3)) * 0.16 * f + Math.sin(t * 0.8 + i) * 0.004,
         p.z + Math.cos(t * 12 + i * 1.1) * 0.07 * f,
       );
-      m.rotation.set(giros[i].x + t * 6 * f, giros[i].y + t * 4 * f, giros[i].z);
+      aux.rotation.set(giros[i].x + t * 6 * f, giros[i].y + t * 4 * f, giros[i].z);
+      aux.updateMatrix();
+      mallas.current[i % 2]?.setMatrixAt(i >> 1, aux.matrix);
     });
+    for (const m of mallas.current) if (m) m.instanceMatrix.needsUpdate = true;
   });
 
+  // Una malla por color (dos dibujos en vez de uno por bola): rojas las pares, blancas las impares
   return (
     <group position-y={GLOBO_Y}>
-      {posiciones.map((p, i) => (
-        <mesh
-          key={i}
+      {materiales.map((material, color) => (
+        <instancedMesh
+          key={color}
           ref={(m) => {
-            refs.current[i] = m;
+            mallas.current[color] = m;
           }}
-          position={p}
-          rotation={giros[i]}
-          material={materiales[i % 2]}
+          args={[undefined, undefined, Math.ceil((posiciones.length - color) / 2)]}
+          material={material}
+          frustumCulled={false}
         >
           <sphereGeometry args={[BOLA_R, 24, 16]} />
-        </mesh>
+        </instancedMesh>
       ))}
     </group>
   );
@@ -389,8 +391,8 @@ function Bolas({ agitando, escudo }: { agitando: boolean; escudo: HTMLImageEleme
 
 // Cuántas veces se agita la bola antes de abrirse (más suspense cuanto más rara)
 const SACUDIDAS: Record<Rareza, number> = { común: 1, rara: 1, "muy rara": 2, épica: 2, legendaria: 3, mítica: 3 };
-const DUR_SACUDIDA = 0.85;
-const DUR_APERTURA = 1.1;
+const DUR_SACUDIDA = 0.6;
+const DUR_APERTURA = 0.85;
 
 // La bola premiada: sale por la ventanilla, rueda por el suelo, sube hasta
 // ponerse delante de ti y, al tocarla, se agita y se abre en dos mitades con un
@@ -419,7 +421,7 @@ function BolaPremiada({
   const inicioFase = useRef<{ fase: FaseSala; t: number } | null>(null);
   const suelo = useRef(new THREE.Vector3());
   const avisada = useRef(false);
-  const { camera, gl, scene } = useThree();
+  const { camera, gl } = useThree();
 
   const color = new THREE.Color(rareza ? RAREZAS[rareza].color : "#ffffff");
   // Los tres colores de bola se preparan al entrar (no al tirar): crear el
@@ -440,24 +442,10 @@ function BolaPremiada({
   }, [escudo]);
   const material = materiales[colorBola];
 
-  // Texturas subidas a la gráfica y sombreadores compilados con cada color
+  // Las texturas, a la gráfica al entrar (los sombreadores los prepara Preparar3D)
   useEffect(() => {
-    const id = requestAnimationFrame(() => {
-      const g = grupo.current;
-      const m = entera.current;
-      if (!g || !m) return;
-      const antes = { visible: g.visible, material: m.material };
-      g.visible = true;
-      for (const mat of Object.values(materiales)) {
-        if (mat.map) gl.initTexture(mat.map);
-        m.material = mat;
-        gl.compile(scene, camera);
-      }
-      m.material = antes.material;
-      g.visible = antes.visible;
-    });
-    return () => cancelAnimationFrame(id);
-  }, [materiales, gl, scene, camera]);
+    for (const mat of Object.values(materiales)) if (mat.map) gl.initTexture(mat.map);
+  }, [materiales, gl]);
   const interior = useMemo(
     () => new THREE.MeshStandardMaterial({ color: "#f4efe6", roughness: 0.5, side: THREE.BackSide, transparent: true }),
     [],
@@ -482,6 +470,7 @@ function BolaPremiada({
     const visible = fase === "soltando" || fase === "bola" || fase === "abriendo";
     g.visible = visible;
     if (!visible) {
+      if (luz.current) luz.current.intensity = 0;
       inicioFase.current = null;
       avisada.current = false;
       return;
@@ -524,7 +513,7 @@ function BolaPremiada({
     } else if (fase === "bola") {
       // Sube desde el suelo hasta ponerse delante, girando para enseñar el escudo
       // Arranca y frena suave (antes salía disparada de golpe hacia la cámara)
-      const k = Math.min(1, t / 1.1);
+      const k = Math.min(1, t / 0.75);
       const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
       g.position.lerpVectors(suelo.current, delante, e);
       g.position.y += Math.sin(e * Math.PI) * 0.4 + (k === 1 ? Math.sin(t * 2) * 0.03 : 0);
@@ -589,9 +578,14 @@ function BolaPremiada({
       abajo.current!.rotation.set(0, 0, 0);
       posChispas.fill(0);
     }
+    luz.current?.position.copy(g.position);
   });
 
   return (
+    <>
+    {/* Fuera del grupo: si se ocultara con él, cambiaría el número de luces y la
+        gráfica tendría que rehacer todos los materiales justo al salir la bola */}
+    <pointLight ref={luz} intensity={0} distance={4} />
     <group ref={grupo} visible={false}>
       <mesh
         ref={entera}
@@ -623,7 +617,6 @@ function BolaPremiada({
           <sphereGeometry args={[R * 0.97, 40, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2]} />
         </mesh>
       </group>
-      <pointLight ref={luz} intensity={0} distance={4} />
       <points ref={chispas} frustumCulled={false}>
         <bufferGeometry>
           <bufferAttribute attach="attributes-position" args={[posChispas, 3]} />
@@ -631,6 +624,7 @@ function BolaPremiada({
         <pointsMaterial size={0.035} transparent opacity={0} blending={THREE.AdditiveBlending} depthWrite={false} />
       </points>
     </group>
+    </>
   );
 }
 
@@ -681,7 +675,7 @@ function Moneda({ activa, onDentro }: { activa: boolean; onDentro: () => void })
         desde: camera.position.clone().add(dir.multiplyScalar(1.2)).add(new THREE.Vector3(0.1, -0.35, 0)),
       };
     }
-    const t = clock.elapsedTime - inicio.current.t;
+    const t = (clock.elapsedTime - inicio.current.t) * 1.5; // a 1,5× de lo que marcan los tiempos de abajo
     g.visible = t < 1.75;
     const delante = ranura.clone().add(new THREE.Vector3(0, 0, 0.35));
     if (t < 1.05) {
@@ -856,7 +850,7 @@ function Maquina({
         </mesh>
         <mesh position-y={0.15}>
           <cylinderGeometry args={[0.64, 0.6, 0.3, 96, 1, true, -Math.PI, Math.PI * 2]} />
-          <meshPhysicalMaterial map={rotulo} roughness={0.25} clearcoat={1} metalness={0.1} side={THREE.DoubleSide} />
+          <meshPhysicalMaterial map={rotulo} roughness={0.25} clearcoat={1} metalness={0.1} />
         </mesh>
         <mesh position-y={0.3} rotation-x={Math.PI / 2} material={m.oro}>
           <torusGeometry args={[0.645, 0.024, 12, 96]} />
@@ -881,6 +875,7 @@ function Maquina({
               roughness={0.28}
               envMapIntensity={1.8}
               side={THREE.DoubleSide}
+              forceSinglePass
             />
           </mesh>
         </group>
@@ -900,7 +895,7 @@ function Maquina({
 }
 
 // Humo que se arrastra por el suelo alrededor de la máquina
-function Humo() {
+function Humo({ nubes: cuantas }: { nubes: number }) {
   const textura = useMemo(() => texturaHumo(), []);
   const nubes = useMemo(
     () =>
@@ -923,7 +918,7 @@ function Humo() {
   });
   return (
     <>
-      {nubes.map((n, i) => (
+      {nubes.slice(0, cuantas).map((n, i) => (
         <group
           key={i}
           ref={(g) => {
@@ -980,8 +975,8 @@ function Camara({ fase, orbita }: { fase: FaseSala; orbita: React.RefObject<Orbi
     const objetivo = Math.max(d.ancho / 2 / tanH, d.alto / 2 / tanV);
     // Se suavizan por separado la distancia, la dirección y el punto al que mira,
     // y la posición se calcula sobre la órbita (nunca atraviesa la máquina)
-    const k = Math.min(1, dt * 1.8);
-    dist.current = dist.current === 0 ? objetivo * 1.25 : dist.current + (objetivo - dist.current) * k;
+    const k = Math.min(1, dt * 3);
+    dist.current = dist.current === 0 ? objetivo : dist.current + (objetivo - dist.current) * k;
     desde.current.lerp(d.desde.clone().normalize(), k).normalize();
     mira.current.lerp(d.mira, k);
     const dir = desde.current
@@ -994,26 +989,17 @@ function Camara({ fase, orbita }: { fase: FaseSala; orbita: React.RefObject<Orbi
   return null;
 }
 
-// Compila de antemano todos los materiales (también los de la moneda y la bola,
-// que al principio están ocultos) para que no haya tirones cuando aparecen
-function Precompilar() {
-  const { gl, scene, camera } = useThree();
-  useEffect(() => {
-    const id = requestAnimationFrame(() => {
-      const ocultos: THREE.Object3D[] = [];
-      scene.traverse((o) => {
-        if (!o.visible) {
-          ocultos.push(o);
-          o.visible = true;
-        }
-      });
-      gl.compile(scene, camera);
-      for (const o of ocultos) o.visible = false;
-    });
-    return () => cancelAnimationFrame(id);
-  }, [gl, scene, camera]);
-  return null;
-}
+// Reflejos para el cristal y el oro (generados aquí, sin descargar nada). Fuera
+// del componente: si cambiaran en cada pintada, se recalcularían en cada fase
+const REFLEJOS = (
+  <>
+    <Lightformer form="rect" intensity={10} color="#fff1d6" position={[0, 6, 1]} rotation-x={Math.PI / 2} scale={[3, 3, 1]} />
+    <Lightformer form="rect" intensity={4} color="#ffd9a0" position={[-4, 2, 2]} rotation-y={Math.PI / 2} scale={[1.2, 5, 1]} />
+    <Lightformer form="rect" intensity={4} color="#ffd9a0" position={[4, 2, 2]} rotation-y={-Math.PI / 2} scale={[1.2, 5, 1]} />
+    <Lightformer form="rect" intensity={2} color="#ff4646" position={[0, 1.5, -4]} scale={[4, 3, 1]} />
+    <Lightformer form="ring" intensity={4} color="#ffffff" position={[0, 2.5, 6]} scale={1.2} />
+  </>
+);
 
 // Sombra suave fija bajo la máquina (mucho más ligera que una sombra en tiempo real)
 function SombraSuelo() {
@@ -1055,12 +1041,13 @@ export default function Escena({
 } & Avisos) {
   const orbita = useRef<Orbita>({ az: 0, el: 0, velAz: 0, arrastrando: false });
   const dedo = useRef<{ x: number; y: number; t: number } | null>(null);
-  // Calidad automática: si el móvil no llega a ir fluido, se baja (sin suelo espejo,
-  // menos resolución y menos partículas)
+  const [preparada, setPreparada] = useState(false);
+  // Calidad automática: si el móvil no llega a ir fluido, se baja (menos
+  // resolución, menos humo y menos partículas)
   const [baja, setBaja] = useState(ligera);
   const [dpr, setDpr] = useState(ligera ? 1 : 1.5);
   const enSala = fase === "sala";
-  // Bajar la calidad cambia el suelo, las partículas y la resolución: eso da un
+  // Bajar la calidad cambia las partículas y la resolución: eso da un
   // tirón. En mitad de una tirada (justo cuando la bola se acerca, que es lo más
   // pesado) no se hace: se espera a volver a la sala.
   const [bajaPendiente, setBajaPendiente] = useState(false);
@@ -1085,7 +1072,7 @@ export default function Escena({
   const [parada, setParada] = useState(false);
   const revelado = fase === "revelado";
   useEffect(() => {
-    const t = setTimeout(() => setParada(revelado), revelado ? 900 : 0);
+    const t = setTimeout(() => setParada(revelado), revelado ? 450 : 0);
     return () => clearTimeout(t);
   }, [revelado]);
 
@@ -1122,27 +1109,18 @@ export default function Escena({
     >
     <Canvas
       dpr={dpr}
-      frameloop={parada ? "never" : "always"}
+      frameloop={parada || !preparada ? "never" : "always"}
       camera={{ fov: 30, position: [0, 2.4, 20], near: 0.1, far: 60 }}
       gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.25, powerPreference: "high-performance" }}
-      onCreated={() => onListo?.()}
     >
-      <Vigia3D activo={!parada} onPerdida={onPerdida} />
-      <PerformanceMonitor
-        onDecline={pedirBaja}
-        flipflops={2}
-        onFallback={pedirBaja}
-      />
+      <Vigia3D activo={preparada && !parada} onPerdida={onPerdida} />
+      {/* Solo cuenta lo que se mueve la sala, no el rato de prepararla */}
+      {preparada && <PerformanceMonitor onDecline={pedirBaja} flipflops={2} onFallback={pedirBaja} />}
       <color attach="background" args={["#020203"]} />
       <fog attach="fog" args={["#020203", 10, 30]} />
 
-      {/* Reflejos para el cristal y el oro (generados aquí, sin descargar nada) */}
       <Environment resolution={128} frames={1}>
-        <Lightformer form="rect" intensity={10} color="#fff1d6" position={[0, 6, 1]} rotation-x={Math.PI / 2} scale={[3, 3, 1]} />
-        <Lightformer form="rect" intensity={4} color="#ffd9a0" position={[-4, 2, 2]} rotation-y={Math.PI / 2} scale={[1.2, 5, 1]} />
-        <Lightformer form="rect" intensity={4} color="#ffd9a0" position={[4, 2, 2]} rotation-y={-Math.PI / 2} scale={[1.2, 5, 1]} />
-        <Lightformer form="rect" intensity={2} color="#ff4646" position={[0, 1.5, -4]} scale={[4, 3, 1]} />
-        <Lightformer form="ring" intensity={4} color="#ffffff" position={[0, 2.5, 6]} scale={1.2} />
+        {REFLEJOS}
       </Environment>
 
       <ambientLight intensity={0.05} />
@@ -1162,36 +1140,24 @@ export default function Escena({
       <pointLight position={[0, 2.2, 5]} intensity={18} distance={14} color="#ffe2c2" />
       <pointLight position={[0, 3, -3]} intensity={20} distance={9} color="#ff2a2a" />
 
-      <Sparkles count={baja ? 40 : 90} scale={[2.4, 8, 2.4]} position={[0, 4.6, 0]} size={2.2} speed={0.22} opacity={0.75} color="#ffe9c4" />
-
       <Suspense fallback={null}>
+        <Sparkles count={baja ? 40 : 90} scale={[2.4, 8, 2.4]} position={[0, 4.6, 0]} size={2.2} speed={0.22} opacity={0.75} color="#ffe9c4" />
         <Maquina fase={fase} rareza={rareza} colorBola={colorBola} {...avisos} />
-        <Precompilar />
+        <SombraSuelo />
+        <Humo nubes={baja ? 9 : 18} />
+        {/* Suelo mojado: brilla con las luces (sin espejo, que dibujaba todo dos veces) */}
+        <mesh rotation-x={-Math.PI / 2}>
+          <planeGeometry args={[60, 60]} />
+          <meshStandardMaterial color="#040304" metalness={0.6} roughness={0.5} envMapIntensity={0.4} />
+        </mesh>
+        <Preparar3D
+          onLista={() => {
+            setPreparada(true);
+            // Se enseña cuando ya está pintada de verdad
+            requestAnimationFrame(() => requestAnimationFrame(() => onListo?.()));
+          }}
+        />
       </Suspense>
-      <SombraSuelo />
-      <Humo />
-
-      {/* Suelo mojado que refleja la máquina (en calidad baja, suelo brillante sin espejo) */}
-      <mesh rotation-x={-Math.PI / 2}>
-        <planeGeometry args={[60, 60]} />
-        {baja ? (
-          <meshStandardMaterial color="#0c0a0b" metalness={0.7} roughness={0.35} />
-        ) : (
-          <MeshReflectorMaterial
-            blur={[240, 60]}
-            resolution={256}
-            mixBlur={0.9}
-            mixStrength={9}
-            roughness={0.55}
-            depthScale={1.1}
-            minDepthThreshold={0.35}
-            maxDepthThreshold={1.4}
-            color="#0a0a0c"
-            metalness={0.6}
-            mirror={0.75}
-          />
-        )}
-      </mesh>
 
       <Camara fase={fase} orbita={orbita} />
     </Canvas>
