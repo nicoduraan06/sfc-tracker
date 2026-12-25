@@ -1,17 +1,12 @@
 "use client";
 
-import { motion } from "motion/react";
+import { usePathname } from "next/navigation";
 
 // Next vuelve a montar este componente en cada cambio de página: así cada
-// página entra con una transición suave.
+// página entra con una transición suave. Va en CSS para que se vea en cuanto
+// llega, sin esperar a que arranque el JavaScript. La sala del gachapón, a
+// pantalla completa, entra directamente (el desplazamiento la descolocaría).
 export default function Template({ children }: { children: React.ReactNode }) {
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-    >
-      {children}
-    </motion.div>
-  );
+  const enSala = usePathname().startsWith("/gachapon");
+  return <div className={enSala ? undefined : "entrar-pagina"}>{children}</div>;
 }
