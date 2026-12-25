@@ -3,8 +3,10 @@
 from datetime import date
 from unittest.mock import MagicMock, patch
 
+import httpx
+
 import sync_lesiones as sl
-from sync_transfermarkt import bajas_que_sobran
+from sync_transfermarkt import bajas_que_sobran, caida_pasajera
 
 HOY = "2026-12-22"
 PEQUE = {"id": "1", "jugador_id": "peque", "tipo": "lesion", "desde": "2026-12-15", "fecha_estimada_vuelta": "2027-06-30", "activa": True}
@@ -64,5 +66,16 @@ assert refresca(PEQUE, [tm("2026-12-15", "2026-12-20")])["activa"] is True
 assert refresca(PEQUE, [tm("2026-12-15", "2026-11-20")])["activa"] is False
 assert refresca(PEQUE, [], {("peque", "2026-12-15")})["activa"] is False
 assert refresca(PEQUE, [tm("2026-12-15", "2026-12-18"), tm("2026-12-19", "2026-12-30")])["desde"] == "2026-12-19"
+
+# La API caída: solo es un fallo de verdad si dura más de una semana (o si es un 4xx)
+def http(codigo):
+    return httpx.HTTPStatusError("x", request=None, response=httpx.Response(codigo))
+
+
+assert caida_pasajera(http(504), [None, "2026-12-15T00:00:00"], HOY)
+assert caida_pasajera(httpx.ReadTimeout("x"), ["2026-12-21"], HOY)
+assert not caida_pasajera(http(504), ["2026-12-14"], HOY)
+assert not caida_pasajera(http(404), ["2026-12-21"], HOY)
+assert not caida_pasajera(http(504), [None], HOY)
 
 print("OK")

@@ -13,7 +13,7 @@ competición y bajas actuales (lesiones y sanciones).
 import re
 import time
 import unicodedata
-from datetime import date
+from datetime import date, timedelta
 
 import httpx
 
@@ -97,6 +97,9 @@ SANCIONES = {
     "red card suspension": "Sancionado por roja",
     "suspension": "Sancionado",
 }
+
+# Días seguidos sin datos a partir de los que una caída de la API sí es un fallo
+DIAS_CAIDA = 7
 
 cliente = httpx.Client(headers={"User-Agent": "PISALO/1.0 (uso personal)"}, timeout=60)
 
@@ -237,12 +240,26 @@ def bajas_que_sobran(guardadas: list[dict], nuevas: list[dict], fallidos: set[st
     ]
 
 
+def caida_pasajera(error: Exception, actualizados: list[str | None], hoy: str) -> bool:
+    """La API está caída y los datos aún son recientes: no hace falta que la tarea
+    falle (GitHub manda un correo por cada fallo). Un 4xx no es una caída."""
+    if isinstance(error, httpx.HTTPStatusError) and error.response.status_code < 500:
+        return False
+    ultima = max((a[:10] for a in actualizados if a), default="")
+    return ultima >= (date.fromisoformat(hoy) - timedelta(days=DIAS_CAIDA)).isoformat()
+
+
 def sync_transfermarkt() -> dict:
     temporada_id = get_temporada_id()
     hoy = date.today().isoformat()
 
-    plantilla = tm(f"/clubs/{TM_SEVILLA_ID}/players")["players"]
-    existentes = supabase.table("jugadores").select("id, nombre, tm_id").execute().data
+    existentes = supabase.table("jugadores").select("id, nombre, tm_id, actualizado").execute().data
+    try:
+        plantilla = tm(f"/clubs/{TM_SEVILLA_ID}/players")["players"]
+    except (httpx.HTTPError, RuntimeError) as error:
+        if not caida_pasajera(error, [e["actualizado"] for e in existentes], hoy):
+            raise
+        return {"aviso": f"Transfermarkt no responde, se deja todo como estaba: {error}"}
 
     jugadores_ok, bajas, errores = 0, [], []
     vistos: set[str] = set()
