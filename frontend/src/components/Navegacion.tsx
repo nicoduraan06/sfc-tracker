@@ -251,7 +251,10 @@ function BarraInferior() {
 function precargarGachapon() {
   const red = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
   if (red?.saveData || /2g/.test(red?.effectiveType ?? "")) return;
-  const cargar = () => void import("@/components/gachapon/Escena").catch(() => {});
+  const cargar = () => {
+    new window.Image().src = "/gachapon-sala.webp";
+    void import("@/components/gachapon/Escena").catch(() => {});
+  };
   if ("requestIdleCallback" in window) window.requestIdleCallback(cargar, { timeout: 6000 });
   else setTimeout(cargar, 3000);
 }

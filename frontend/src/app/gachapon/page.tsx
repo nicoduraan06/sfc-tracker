@@ -16,7 +16,9 @@ import {
   PROBABILIDADES,
   RAREZAS,
   avisarLigaDeCarta,
+  dorsoCarta,
   getEstadoGachapon,
+  imagenCarta,
   tirar,
   type EstadoGachapon,
   type ModoTirada,
@@ -29,11 +31,15 @@ type Modo = ModoTirada;
 type Fase = FaseSala;
 
 // La escena 3D solo se carga en el navegador (Three.js no funciona en el servidor)
-const Escena = dynamic(() => import("@/components/gachapon/Escena"), { ssr: false });
+const cargarEscena = () => import("@/components/gachapon/Escena");
+const Escena = dynamic(cargarEscena, { ssr: false });
+// Si se entra directamente, se pide ya, sin esperar a que arranque la página
+if (typeof window !== "undefined") void cargarEscena().catch(() => {});
 
 // Veces que se vuelve a montar la sala 3D antes de seguir sin ella
 const REINTENTOS = 2;
-const TOPE_MONEDA = 5000; // la moneda tarda 1,8 s en entrar
+const TOPE_MONEDA = 5000; // la moneda tarda 1,2 s en entrar
+const TOPE_CARGA = 12_000; // si se tira antes de que la sala 3D esté lista
 const TOPE_TIRADA = 20_000;
 
 // Si a este móvil ya se le ha caído el 3D alguna vez, la sala empieza en ligera
@@ -117,9 +123,9 @@ export default function SalaGachapon() {
   // Por si la moneda no llega a entrar (el 3D no pinta o no ha cargado)
   useEffect(() => {
     if (fase !== "moneda" || sin3D) return;
-    const t = setTimeout(() => setSin3D(true), TOPE_MONEDA);
+    const t = setTimeout(() => setSin3D(true), listo ? TOPE_MONEDA : TOPE_CARGA);
     return () => clearTimeout(t);
-  }, [fase, sin3D]);
+  }, [fase, sin3D, listo]);
 
   // Sin 3D no hay moneda ni manivela que esperar: se tira directamente
   useEffect(() => {
@@ -132,6 +138,7 @@ export default function SalaGachapon() {
     if (!modo) return;
     setError(null);
     navigator.vibrate?.(15);
+    void import("@/components/cartas/CartaWebGL").catch(() => {}); // para cuando salga la carta
     setFase("moneda"); // primero entra el Bilardín; luego ya se puede girar
   }
 
@@ -141,7 +148,7 @@ export default function SalaGachapon() {
     setFase("girando");
     // La mejorada saca la bola dorada; las demás, roja o blanca al azar
     setColorBola(modo === "mejorada" ? "dorada" : Math.random() < 0.5 ? "roja" : "blanca");
-    const espera = new Promise((r) => setTimeout(r, 1200));
+    const espera = new Promise((r) => setTimeout(r, 800));
     try {
       const tope = new Promise<never>((_, no) =>
         setTimeout(() => no(new Error("La conexión va lenta. Si la carta ha salido, está en tu álbum.")), TOPE_TIRADA),
@@ -149,10 +156,13 @@ export default function SalaGachapon() {
       const [t] = await Promise.all([Promise.race([tirar(modo), tope]), espera]);
       avisarCambioSaldo();
       avisarLigaDeCarta(t.rareza);
+      // La carta se va descargando mientras sale la bola
+      new Image().src = imagenCarta(t.id);
+      new Image().src = dorsoCarta(t);
       setTirada(t);
       setFase("soltando");
       navigator.vibrate?.([20, 60, 30]);
-      await new Promise((r) => setTimeout(r, 1300));
+      await new Promise((r) => setTimeout(r, 1150));
       setFase("bola");
       revisarLogros();
     } catch (e) {
@@ -184,19 +194,31 @@ export default function SalaGachapon() {
   return (
     <div className="fixed inset-0 z-[60] overflow-hidden bg-[#040405] text-white select-none">
       {/* ── La sala en 3D: la máquina bajo el rayo de luz ── */}
-      <div className="absolute inset-0">
+      <div className="absolute inset-0 [container-type:size]">
+        {/* Una foto de la sala, encuadrada igual que la cámara: se ve al instante
+            mientras el 3D se prepara detrás */}
+        {!sin3D && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src="/gachapon-sala.webp"
+            alt=""
+            fetchPriority="high"
+            className="absolute top-1/2 left-1/2 max-w-none -translate-x-1/2 -translate-y-1/2"
+            style={{ width: "min(160cqw, 81.78cqh)", aspectRatio: "768 / 1127", maskImage: "linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent)" }}
+          />
+        )}
         <motion.div
-          className="size-full"
+          className="relative size-full"
           initial={{ opacity: 0 }}
           animate={{ opacity: listo ? 1 : 0 }}
-          transition={{ duration: 1.2 }}
+          transition={{ duration: 0.4 }}
         >
           {!sin3D && (
             <Barrera3D key={intento} onFallo={perdida}>
               <Escena
                 ligera={intento > 0 || esLigera()}
                 onPerdida={perdida}
-                fase={fase}
+                fase={listo ? fase : "sala"}
                 rareza={tirada?.rareza ?? null}
                 colorBola={colorBola}
                 onListo={() => setListo(true)}
@@ -227,15 +249,6 @@ export default function SalaGachapon() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/escudo-gachapon.webp" alt="" className="w-[42%] drop-shadow-md" />
             </motion.div>
-          </div>
-        )}
-        {!listo && !sin3D && (
-          <div className="absolute inset-0 flex items-center justify-center">
-            <motion.span
-              className="size-3 rounded-full bg-amber-200"
-              animate={{ opacity: [0.2, 1, 0.2], scale: [0.8, 1.2, 0.8] }}
-              transition={{ duration: 1.2, repeat: Infinity }}
-            />
           </div>
         )}
       </div>
