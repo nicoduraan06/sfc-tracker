@@ -3,7 +3,8 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Directo } from "@/lib/directo";
-import { elegirCandidatos, toca } from "@/lib/mvp";
+import type { Aviso } from "@/lib/avisosDirecto";
+import { avisoMvp, elegirCandidatos, toca, type EstadoMvp } from "@/lib/mvp";
 
 export type Ficha = { id: string; nombre: string; dorsal: number | string | null };
 
@@ -56,4 +57,43 @@ export async function guardarCandidatos(sb: SupabaseClient, partidoId: string, d
   );
   if (fallo) throw fallo;
   return true;
+}
+
+const HORA = 3600_000;
+const horaMadrid = () => Number(new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", hour: "numeric", hourCycle: "h23" }).format());
+
+// Cierra la votación si ya han votado casi todos y, con ella cerrada, avisa del
+// ganador. De madrugada no: espera a las 9
+export async function anunciarMvp(sb: SupabaseClient, enviar: (a: Aviso, ids: string[], url: string) => Promise<boolean>, web: string) {
+  const ahora = Date.now();
+  const { data: partidos } = await sb
+    .from("partidos")
+    .select("id")
+    .eq("estado", "finalizado")
+    .gte("fecha", new Date(ahora - 24 * HORA).toISOString())
+    .lte("fecha", new Date(ahora - 1.5 * HORA).toISOString());
+  for (const { id } of partidos ?? []) {
+    const clave = `mvp_gana:${id}`;
+    const { data: ya } = await sb.from("notificaciones_enviadas").select("clave").eq("clave", clave);
+    if (ya?.length) continue;
+    await sb.rpc("cerrar_mvp", { p_partido: id });
+    const { data } = await sb.rpc("estado_mvp", { p_usuario: null, p_partido: id });
+    const mvp = data as EstadoMvp | null;
+    if (!mvp || mvp.abierta || horaMadrid() < 9) continue;
+    // El de FotMob llega con la sincronización: se le espera un rato
+    if (!mvp.oficial && ahora - Date.parse(mvp.cierra) < HORA / 2) continue;
+    const aviso = avisoMvp(mvp);
+    if (!aviso) continue;
+    const { data: nuevo } = await sb
+      .from("notificaciones_enviadas")
+      .upsert({ clave }, { onConflict: "clave", ignoreDuplicates: true })
+      .select();
+    if (!nuevo?.length) continue;
+    const { data: usuarios } = await sb.from("usuarios").select("id").eq("avisos_directo", true);
+    const ids = (usuarios ?? []).map((u) => u.id as string);
+    const ok = ids.length > 0 && (await enviar({ clave, ...aviso }, ids, `${web}/partido/${id}#mvp`).catch(() => false));
+    if (!ok) await sb.from("notificaciones_enviadas").delete().eq("clave", clave);
+    return { mvp: ok ? aviso.titulo : "sin enviar" };
+  }
+  return { mvp: null };
 }

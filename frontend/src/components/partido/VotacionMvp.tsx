@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import FotoJugador from "@/components/plantilla/FotoJugador";
 import { Boton, BotonEnlace } from "@/components/ui/Boton";
-import { getMvp, horaDeMvp, votarMvp, type EstadoMvp } from "@/lib/mvp";
+import { ganadores, getMvp, horaDeMvp, textoOficial, votarMvp, type EstadoMvp } from "@/lib/mvp";
 import { useUsuario } from "@/lib/useUsuario";
 
 const REFRESCO = 10_000;
@@ -46,11 +46,6 @@ function cierre(fecha: string) {
   const min = Math.max(1, Math.round((new Date(fecha).getTime() - Date.now()) / 60_000));
   return min >= 60 ? `Cierra en ${Math.floor(min / 60)} h` : `Cierra en ${min} min`;
 }
-
-const ganadores = (mvp: EstadoMvp) => {
-  const max = Math.max(0, ...mvp.candidatos.map((c) => c.votos ?? 0));
-  return max === 0 ? [] : mvp.candidatos.filter((c) => c.votos === max);
-};
 
 export default function VotacionMvp({ partidoId, activa }: { partidoId: string; activa: boolean }) {
   const usuario = useUsuario();
@@ -106,7 +101,7 @@ export default function VotacionMvp({ partidoId, activa }: { partidoId: string; 
     >
       <header className="flex items-start justify-between gap-3">
         <div>
-          <p className="etiqueta">MVP del partido</p>
+          <p className="etiqueta">MVP de la afición</p>
           <h2 className="mt-1 text-lg leading-snug font-black tracking-tight">
             {votando
               ? "¿Quién ha sido el mejor?"
@@ -181,6 +176,13 @@ export default function VotacionMvp({ partidoId, activa }: { partidoId: string; 
           );
         })}
       </ul>
+
+      {!votando && mvp.oficial && (
+        <p className="mt-3 flex items-baseline justify-between gap-3 rounded-2xl bg-superficie-2 px-4 py-3 text-sm">
+          <span className="shrink-0 text-texto-3">Mejor del partido en FotMob</span>
+          <span className="text-right font-bold">{textoOficial(mvp.oficial)}</span>
+        </p>
+      )}
 
       <AnimatePresence>
         {error && (
@@ -261,7 +263,7 @@ export function AccesoMvp({ partidos }: { partidos: { id: string; fecha: string 
           <span className="block font-bold">{!mvp.abierta ? `🏅 ${nombres}` : mvp.miVoto ? "Así va el MVP" : "Vota al MVP del partido"}</span>
           <span className="block truncate text-sm text-texto-3">
             {!mvp.abierta
-              ? `MVP del último partido · ${votos(mvp.total)}`
+              ? `MVP de la afición · ${votos(mvp.total)}`
               : primeros.length
                 ? `Va ganando ${nombres}`
                 : `${cierre(mvp.cierra)}${mvp.total ? ` · ${votos(mvp.total)}` : ""}`}

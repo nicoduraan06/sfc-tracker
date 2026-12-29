@@ -76,11 +76,15 @@ export function elegirCandidatos(d: Directo, yaEstan: string[] = []): Candidato[
 
 // --- Lo que usa la web ---
 
+export type Oficial = { nombre: string; equipo: string | null; nota: string | null; del_sevilla: boolean };
+
 export type EstadoMvp = {
   abierta: boolean;
   cierra: string;
   miVoto: string | null;
   total: number;
+  // El mejor del partido (de los dos equipos) según FotMob; null hasta que votas
+  oficial: Oficial | null;
   candidatos: {
     id: string;
     nombre: string;
@@ -91,6 +95,31 @@ export type EstadoMvp = {
     votos: number | null;
   }[];
 };
+
+// El más votado (o los que empatan)
+export const ganadores = (mvp: EstadoMvp) => {
+  const max = Math.max(0, ...mvp.candidatos.map((c) => c.votos ?? 0));
+  return max === 0 ? [] : mvp.candidatos.filter((c) => c.votos === max);
+};
+
+const conComa = (nota: string | null) => nota?.replace(".", ",") ?? null;
+
+// «Jon Guridi · 8,5»; de un rival, también su equipo
+export const textoOficial = (o: Oficial) =>
+  `${o.nombre}${o.del_sevilla || !o.equipo ? "" : ` (${o.equipo})`}${o.nota ? ` · ${conComa(o.nota)}` : ""}`;
+
+// El aviso al cerrarse la votación: los dos MVP juntos, para no mandar dos
+export function avisoMvp(mvp: EstadoMvp): { titulo: string; texto: string } | null {
+  const primeros = ganadores(mvp);
+  if (primeros.length === 0) return null;
+  const nombres = primeros.map((c) => c.nombre).join(" y ");
+  const n = primeros[0].votos ?? 0;
+  const votos = primeros.length > 1 ? `Empate a ${n} ${n === 1 ? "voto" : "votos"}.` : `Con ${n} de ${mvp.total} ${mvp.total === 1 ? "voto" : "votos"}.`;
+  return {
+    titulo: `🏅 MVP de la afición: ${nombres}`,
+    texto: votos + (mvp.oficial ? ` Mejor del partido en FotMob: ${textoOficial(mvp.oficial)}.` : ""),
+  };
+}
 
 // Desde cuándo puede haber votación (minuto 80, unos 95 reales). Cierra la base
 // de datos, 5 h después de empezar; en Inicio el ganador se ve hasta las 24 h

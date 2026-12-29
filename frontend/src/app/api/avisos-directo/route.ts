@@ -28,7 +28,7 @@ import { getConvocatoria, getOnceOficial } from "@/lib/listaConvocatoria";
 import { buscarPartidoEspn, getDirecto, type Directo } from "@/lib/directo";
 import { nombreCorto } from "@/lib/equipos";
 import { seguirMercado } from "@/lib/fichajesServidor";
-import { guardarCandidatos } from "@/lib/mvpServidor";
+import { anunciarMvp, guardarCandidatos } from "@/lib/mvpServidor";
 import {
   COMPETICION_CORTA,
   posiblesRivales,
@@ -421,6 +421,8 @@ export async function GET(req: Request) {
     console.log("avisos-directo convocatoria", JSON.stringify(r));
     const porra = await avisarPorraPendiente(sb).catch((e) => ({ error: String(e) }));
     console.log("avisos-directo porra", JSON.stringify(porra));
+    const mvp = await anunciarMvp(sb, enviar, WEB).catch((e) => ({ error: String(e) }));
+    console.log("avisos-directo mvp", JSON.stringify(mvp));
     const sorteo = await avisarSorteo(sb).catch((e) => ({ error: String(e) }));
     console.log("avisos-directo sorteo", JSON.stringify(sorteo));
   });
