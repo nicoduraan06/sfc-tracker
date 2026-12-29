@@ -557,6 +557,10 @@ def _bajas_activas() -> list[dict]:
 
 def sync_lesiones() -> dict:
     ahora = datetime.now(timezone.utc)
+    # Una sanción sí acaba en su fecha, aunque Transfermarkt esté caído y no la quite
+    supabase.table("lesiones").delete().eq("tipo", "sancion").lt(
+        "fecha_estimada_vuelta", ahora.astimezone(MADRID).date().isoformat()
+    ).execute()
     seguimiento = {
         s["jugador_id"]: s for s in supabase.table("seguimiento_lesiones").select("*").execute().data
     }

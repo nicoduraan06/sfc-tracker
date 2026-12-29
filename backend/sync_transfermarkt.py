@@ -249,9 +249,54 @@ def caida_pasajera(error: Exception, actualizados: list[str | None], hoy: str) -
     return ultima >= (date.fromisoformat(hoy) - timedelta(days=DIAS_CAIDA)).isoformat()
 
 
+# Días que manda lo que ha anunciado el club (tabla fichajes) sobre lo que diga
+# Transfermarkt, que tarda en apuntar los traspasos
+DIAS_FICHAJE = 21
+ESPN_PLANTILLA = "https://site.api.espn.com/apis/site/v2/sports/soccer/esp.1/teams/243/roster"
+
+
+def movimientos_recientes(filas: list[dict]) -> tuple[set[str], set[str]]:
+    """(llegados, idos) según lo último que ha anunciado el club de cada jugador."""
+    ultimo = {f["jugador_id"]: f["tipo"] for f in sorted(filas, key=lambda f: f["fecha"]) if f["tipo"] != "renovacion"}
+    llegados = {j for j, t in ultimo.items() if t in ("fichaje", "cesion")}
+    return llegados, set(ultimo) - llegados
+
+
+def completar_fichados() -> int:
+    """Dorsal y fecha de nacimiento, de ESPN, de los recién llegados que aún no
+    están en Transfermarkt."""
+    nuevos = (
+        supabase.table("jugadores").select("id, nombre, dorsal").eq("activo", True).is_("tm_id", "null").is_("dorsal", "null").execute().data
+    )
+    if not nuevos:
+        return 0
+    lista = httpx.get(ESPN_PLANTILLA, timeout=20).json().get("athletes", [])
+    puestos = 0
+    for j in nuevos:
+        suyos = [a for a in lista if _coincide(a["displayName"], j["nombre"])]
+        if len(suyos) == 1 and suyos[0].get("jersey"):
+            datos = {"dorsal": int(suyos[0]["jersey"]), "fecha_nacimiento": (suyos[0].get("dateOfBirth") or "")[:10] or None}
+            supabase.table("jugadores").update(datos).eq("id", j["id"]).execute()
+            puestos += 1
+    return puestos
+
+
 def sync_transfermarkt() -> dict:
     temporada_id = get_temporada_id()
     hoy = date.today().isoformat()
+    try:
+        completar_fichados()
+    except Exception as error:  # noqa: BLE001 - es un extra: sin ESPN se sigue
+        print("Fichados sin completar:", error)
+    llegados, idos = movimientos_recientes(
+        supabase.table("fichajes")
+        .select("jugador_id, tipo, fecha")
+        .not_.is_("jugador_id", "null")
+        .eq("mas_adelante", False)
+        .gte("fecha", (date.today() - timedelta(days=DIAS_FICHAJE)).isoformat())
+        .execute()
+        .data
+    )
 
     existentes = supabase.table("jugadores").select("id, nombre, tm_id, actualizado").execute().data
     try:
@@ -333,6 +378,8 @@ def sync_transfermarkt() -> dict:
         )
         if previo:
             previo["tm_id"] = p["id"]  # que no lo vuelva a emparejar otro jugador
+        if previo and previo["id"] in idos:
+            fila["activo"] = False  # el club ya ha anunciado que se va
         if previo:
             supabase.table("jugadores").update(fila).eq("id", previo["id"]).execute()
             jugador_id = previo["id"]
@@ -401,7 +448,7 @@ def sync_transfermarkt() -> dict:
 
     # Los que ya no están en la plantilla dejan de mostrarse
     for e in existentes:
-        if e["id"] not in vistos | fallidos:
+        if e["id"] not in vistos | fallidos | llegados:
             supabase.table("jugadores").update({"activo": False}).eq("id", e["id"]).execute()
 
     # Las bajas de Transfermarkt se sustituyen por las actuales (las que ha contado

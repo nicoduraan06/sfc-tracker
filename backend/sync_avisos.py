@@ -1,11 +1,11 @@
 """Envía las notificaciones push (OneSignal) que no tienen que ser al segundo:
 
   porra abierta, última llamada, puntos tras el partido, convocatoria,
-  fichajes oficiales, lesiones nuevas, vueltas de lesionados, alguien entra en tu
+  lesiones nuevas, vueltas de lesionados, alguien entra en tu
   liga y fin de ronda.
 
-Los del partido en directo (alineación, inicio, goles, expulsión y final) los
-manda frontend/src/app/api/avisos-directo cada minuto.
+Los del partido en directo (alineación, inicio, goles, expulsión y final) y los
+del mercado (apertura, cierre, fichajes y cesiones oficiales) los manda frontend/src/app/api/avisos-directo cada minuto.
 Cada usuario elige qué grupos recibe (directo, porra, club) en la app.
 Se ejecuta dentro de sync_all.py, cada 15 minutos.
 Cada aviso se registra en la tabla `notificaciones_enviadas` para no repetirlo.
@@ -22,7 +22,6 @@ from zoneinfo import ZoneInfo
 
 import httpx
 
-from clasificador import es_fiable
 from main import get_temporada_id, supabase
 
 ONESIGNAL_APP_ID = "f09f9903-075f-486d-aac1-773b12f9e475"  # público
@@ -166,23 +165,6 @@ def _aviso_puntos(p, porras, porra_ok) -> int:
         )
         grupos.append((titulo, texto, f"{WEB}/ligas", ids))
     return _avisar(f"resultado:{p['id']}", grupos)
-
-
-def _avisos_fichajes(ahora, club_ok) -> int:
-    """Fichajes oficiales (solo los confirmados, nunca rumores)."""
-    noticias = (
-        supabase.table("noticias")
-        .select("id, titulo, url, fuente")
-        .eq("tipo", "fichaje")
-        .gte("fecha", (ahora - timedelta(hours=12)).strftime(FORMATO))
-        .execute()
-        .data
-    )
-    return sum(
-        _avisar(f"fichaje:{n['id']}", [("✍️ Oficial", n["titulo"], n["url"], club_ok)])
-        for n in noticias
-        if es_fiable(n.get("fuente"))  # nunca un "oficial" de un blog
-    )
 
 
 def _avisos_lesiones(ahora, club_ok) -> int:
@@ -474,7 +456,6 @@ def sync_avisos() -> dict:
         ):
             enviados += _aviso_puntos(p, porras, set(porra_ok))
 
-    enviados += _avisos_fichajes(ahora, club_ok)
     enviados += _avisos_lesiones(ahora, club_ok)
     try:
         enviados += _avisos_vueltas(ahora, club_ok)

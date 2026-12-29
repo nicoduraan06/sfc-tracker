@@ -14,6 +14,7 @@ que se ve y la que se guarda salgan del mismo sitio.
 
 import math
 import unicodedata
+from datetime import datetime, timedelta, timezone
 
 import httpx
 
@@ -316,8 +317,6 @@ APUESTAS_DESDE = "2026-12-14"
 
 def _evento(partido: dict) -> dict | None:
     """El partido en el calendario de ESPN (para saber el id del rival)."""
-    from datetime import datetime, timedelta
-
     inicio = datetime.fromisoformat(partido["fecha"].replace("Z", "+00:00"))
     base = "https://site.api.espn.com/apis/site/v2/sports/soccer/all/teams/243/schedule"
     for url in (f"{base}?fixture=true", base):
@@ -367,6 +366,17 @@ def modelo_partido(
     }
 
 
+def plantilla_cambiada(modelo: dict, movimientos: list[dict]) -> bool:
+    """Un fichaje que falta en las apuestas de jugador, o alguien que ya se ha ido
+    y sigue en ellas (los porteros y las bajas no salen)."""
+    apostables = modelo.get("jugadores") or {}
+    for j in (m["jugadores"] for m in movimientos):
+        disponible = j["activo"] and j["posicion"] != "Goalkeeper" and not any(b["activa"] for b in j["lesiones"])
+        if disponible != (j["id"] in apostables) and (disponible or not j["activo"]):
+            return True
+    return False
+
+
 def sync_cuotas(rehacer: bool = False) -> dict:
     """Guarda el modelo del partido de la porra abierta, una sola vez (con
     rehacer, lo vuelve a calcular aunque ya lo tuviera)."""
@@ -383,6 +393,14 @@ def sync_cuotas(rehacer: bool = False) -> dict:
         .execute()
         .data
     )
+    if p["modelo"] and not rehacer:
+        rehacer = plantilla_cambiada(
+            p["modelo"],
+            supabase.table("fichajes").select("jugadores(id, activo, posicion, lesiones(activa))")
+            .not_.is_("jugador_id", "null").neq("tipo", "renovacion").eq("mas_adelante", False)
+            .gte("creado_en", (datetime.now(timezone.utc) - timedelta(days=30)).isoformat())
+            .execute().data,
+        )
     if p["fecha"] < APUESTAS_DESDE:
         return {"modelo": "porra de antes"}
     if p["modelo"] and not rehacer:

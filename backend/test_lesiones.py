@@ -6,7 +6,8 @@ from unittest.mock import MagicMock, patch
 import httpx
 
 import sync_lesiones as sl
-from sync_transfermarkt import bajas_que_sobran, caida_pasajera
+from cuotas import plantilla_cambiada
+from sync_transfermarkt import bajas_que_sobran, caida_pasajera, movimientos_recientes
 
 HOY = "2026-12-22"
 PEQUE = {"id": "1", "jugador_id": "peque", "tipo": "lesion", "desde": "2026-12-15", "fecha_estimada_vuelta": "2027-06-30", "activa": True}
@@ -79,3 +80,19 @@ assert not caida_pasajera(http(404), ["2026-12-21"], HOY)
 assert not caida_pasajera(http(504), [None], HOY)
 
 print("OK")
+
+# Fichajes: manda lo último que anunció el club (se fue cedido y ha vuelto)
+mov = [
+    {"jugador_id": "a", "tipo": "cesion", "fecha": "2027-01-20"},
+    {"jugador_id": "a", "tipo": "salida_cedido", "fecha": "2027-01-03"},
+    {"jugador_id": "b", "tipo": "salida", "fecha": "2027-01-10"},
+    {"jugador_id": "c", "tipo": "renovacion", "fecha": "2027-01-10"},
+]
+assert movimientos_recientes(mov) == ({"a"}, {"b"})
+# ... y las apuestas se rehacen solo si falta el que llega o sobra el que se va
+ficha = lambda i, activo=True, pos="Offence", baja=False: [{"jugadores": {"id": i, "activo": activo, "posicion": pos, "lesiones": [{"activa": True}] if baja else []}}]  # noqa: E731
+modelo = {"jugadores": {"x": {}}}
+assert plantilla_cambiada(modelo, ficha("nuevo")) and plantilla_cambiada(modelo, ficha("x", activo=False))
+assert not plantilla_cambiada(modelo, ficha("x")) and not plantilla_cambiada(modelo, ficha("y", activo=False))
+assert not plantilla_cambiada(modelo, ficha("p", pos="Goalkeeper")) and not plantilla_cambiada(modelo, ficha("l", baja=True))
+assert not plantilla_cambiada(modelo, ficha("x", baja=True))
