@@ -37,12 +37,15 @@ export default async function PartidoPage({ params }: { params: Promise<{ id: st
   // Convocatoria: la noticia oficial del club (la lista se ve en su propia página)
   const convocatoria = (await getConvocatoria(partido))?.noticia ?? null;
 
+  // La porra es siempre del siguiente partido oficial
+  const { data: abierta } = await supabase.rpc("partido_porra_abierta");
+
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pt-6">
-      <Link href="/" className="px-1 text-sm font-medium text-acento">
+      <Link href="/" className="toque self-start px-1 text-sm font-medium text-acento">
         ← Inicio
       </Link>
-      <VistaPartido partido={partido as PartidoFicha} fotos={fotos} convocatoria={convocatoria} />
+      <VistaPartido partido={partido as PartidoFicha} fotos={fotos} convocatoria={convocatoria} conPorra={abierta === id} />
     </main>
   );
 }

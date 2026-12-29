@@ -66,7 +66,7 @@ export default async function ConvocatoriaPage({ params }: { params: Promise<{ i
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pt-6 pb-32">
-      <Link href={`/partido/${partido.id}`} className="px-1 text-sm font-medium text-acento">
+      <Link href={`/partido/${partido.id}`} className="toque self-start px-1 text-sm font-medium text-acento">
         ← Partido
       </Link>
       <header className="px-1">

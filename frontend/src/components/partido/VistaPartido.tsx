@@ -11,6 +11,7 @@ import { enOrden, textoPasa, type DatosEliminatoria } from "@/lib/eliminatoria";
 import Tanda from "@/components/partido/Tanda";
 import { nombreCorto } from "@/lib/equipos";
 import { useDirecto } from "@/lib/useDirecto";
+import { diaYHora } from "@/lib/fechas";
 import RelojDirecto from "@/components/partido/RelojDirecto";
 import VotacionMvp from "@/components/partido/VotacionMvp";
 import { toca } from "@/lib/mvp";
@@ -29,15 +30,6 @@ export type PartidoFicha = {
 } & Omit<DatosEliminatoria, "es_local">;
 
 export type NoticiaConvocatoria = { titulo: string; url: string; fuente: string | null; fecha: string };
-
-const formatoDia = new Intl.DateTimeFormat("es-ES", {
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "Europe/Madrid",
-});
 
 const ICONO: Record<EventoDirecto["tipo"], string> = {
   gol: "⚽",
@@ -71,10 +63,13 @@ export default function VistaPartido({
   partido,
   fotos,
   convocatoria,
+  conPorra,
 }: {
   partido: PartidoFicha;
   fotos: Record<string, string>;
   convocatoria: NoticiaConvocatoria | null;
+  /** es el partido de la porra abierta */
+  conPorra: boolean;
 }) {
   const directo = useDirecto(partido.fecha);
   const [pestana, setPestana] = useState<"directo" | "alineaciones">("directo");
@@ -209,7 +204,7 @@ export default function VistaPartido({
         )}
 
         <p className="relative mt-4 text-center text-sm text-white/80 first-letter:uppercase">
-          {formatoDia.format(new Date(partido.fecha))}
+          {diaYHora(partido.fecha)}
         </p>
       </section>
 
@@ -225,6 +220,20 @@ export default function VistaPartido({
             <span className="block text-xs font-bold uppercase tracking-wide text-acento">Convocatoria</span>
             <span className="line-clamp-2 font-semibold">{convocatoria.titulo}</span>
             <span className="block text-xs text-texto-4">{convocatoria.fuente}</span>
+          </span>
+          <span aria-hidden className="text-xl text-texto-4">›</span>
+        </Link>
+      )}
+
+      {conPorra && estado === "previa" && (
+        <Link
+          href="/porra"
+          className="tarjeta flex items-center gap-3 p-4 transition-transform active:scale-[0.98]"
+        >
+          <span className="text-3xl">🎟️</span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-bold">Haz tu porra</span>
+            <span className="block text-sm text-texto-3">Tienes 10 puntos para apostar antes de que empiece.</span>
           </span>
           <span aria-hidden className="text-xl text-texto-4">›</span>
         </Link>
