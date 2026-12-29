@@ -31,11 +31,22 @@ const OCR = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Que `next dev` no escriba su AGENTS.md en el repo
+  agentRules: false,
   // El OCR del once (onceImagen.ts) carga su motor y su trabajador desde
   // node_modules: sin empaquetar, y con sus archivos incluidos en la función
   serverExternalPackages: ["tesseract.js", "tesseract.js-core"],
   outputFileTracingIncludes: {
     "/api/avisos-directo": OCR,
+  },
+  // Fotos de los medios que solo las dan a tamaño grande (lib/fotoNoticia.ts)
+  images: {
+    minimumCacheTTL: 2678400, // un mes: la foto de una noticia no cambia
+    remotePatterns: [
+      { protocol: "https", hostname: "objetos.estaticos-marca.com", pathname: "/assets/**" },
+      { protocol: "https", hostname: "d3ikwi7vygxzy7.cloudfront.net", pathname: "/articulos/**" },
+      { protocol: "https", hostname: "www.vamosmisevillafc.com", pathname: "/wp-content/uploads/**" },
+    ],
   },
   async headers() {
     return [{ source: "/:path*", headers: seguridad }];
