@@ -151,3 +151,5 @@ cd ../backend && python test_precio.py   # y el resto de test_*.py
 ---
 
 Hecha por [Nicolás Durán Rodríguez](https://github.com/nicoduraan06). Proyecto de aficionado, sin ánimo de lucro y sin relación con el Sevilla FC. Los escudos, nombres y marcas pertenecen a sus dueños.
+
+© 2026 Nicolás Durán Rodríguez. Todos los derechos reservados. Código publicado solo como portfolio: se puede consultar, pero no reutilizar sin permiso.
