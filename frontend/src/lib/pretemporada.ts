@@ -19,7 +19,7 @@ export type EstadoPretemporada = {
 export const MISIONES: Record<Mision, { titulo: string; texto: string; href: string; emoji: string }> = {
   avisos: { titulo: "Activa los avisos", texto: "Goles, alineación y porra al momento", href: "/perfil", emoji: "🔔" },
   liga: { titulo: "Entra en una liga", texto: "Crea la tuya o únete con un código", href: "/ligas", emoji: "🏆" },
-  porra: { titulo: "Haz tu primera porra", texto: "Pronostica el resultado del próximo partido", href: "/porra", emoji: "⚽" },
+  porra: { titulo: "Haz tu primera porra", texto: "Apuesta tus 10 puntos del próximo partido", href: "/porra", emoji: "⚽" },
   tirada: { titulo: "Tira en el gachapón", texto: "Consigue tu primera carta", href: "/gachapon", emoji: "🎰" },
 };
 

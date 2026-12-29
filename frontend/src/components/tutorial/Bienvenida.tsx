@@ -211,7 +211,7 @@ export default function Bienvenida() {
                   </g>
                 </svg>
                 <p className="tiza mt-2 text-2xl leading-tight">
-                  En un minuto te enseño qué es PÍSALO: la porra, las ligas con tus amigos, el gachapón y los
+                  En un par de minutos te enseño qué es PÍSALO: la porra, las ligas con tus amigos, el gachapón y los
                   Bilardines.
                 </p>
                 <p className="tiza mt-2 text-2xl leading-tight text-[#ffd76a]">

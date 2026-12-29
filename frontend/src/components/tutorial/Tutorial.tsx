@@ -146,7 +146,7 @@ const PASOS: Paso[] = [
     marca: "pretemporada",
     titulo: "¡Al campo!",
     texto:
-      "Tus misiones de Pretemporada te esperan en esta esquina, en todas las páginas: complétalas y gana más Bilardines. Y ahora… ¡a estrenar tus Bilardines en el gachapón!",
+      "Tus misiones de Pretemporada te esperan en esta esquina, en todas las páginas: complétalas y gana más Bilardines. Lo primero, tu porra del próximo partido. Y luego, ¡a estrenar tus Bilardines en el gachapón!",
   },
 ];
 
@@ -226,7 +226,8 @@ export default function Tutorial() {
     if (!paso || ruta !== paso.ruta) return;
     let vivo = true;
     let marco = 0;
-    let colocado = false;
+    let colocado: HTMLElement | null = null;
+    let mirado = 0;
     const inicio = performance.now();
     const t0 = setTimeout(() => {
       if (vivo) {
@@ -246,17 +247,21 @@ export default function Tutorial() {
       if (alto) setAltoPizarra((a) => (Math.abs(a - alto) < 1 ? a : alto));
       const el = paso.marca ? buscar(paso.marca) : null;
       if (el) {
-        if (!colocado) {
-          colocado = true;
+        // Se vuelve a colocar si aparece otra cosa que explicar mejor o si, al
+        // terminar de cargar la página, se ha quedado fuera de la pantalla
+        const ra = el.getBoundingClientRect();
+        const fuera = ra.bottom < 60 || ra.top > window.innerHeight - 40;
+        if (colocado !== el || (fuera && performance.now() - mirado > 900)) {
+          colocado = el;
+          mirado = performance.now();
           // Lo explicado arriba (bajo la cabecera) y la pizarra debajo; si no
           // cabe todo, que al menos se vea entero
-          const r0 = el.getBoundingClientRect();
           const fijo =
             getComputedStyle(el).position === "fixed" ||
             el.closest("nav, header") !== null;
           if (!fijo)
             window.scrollTo({
-              top: window.scrollY + r0.top - 76,
+              top: window.scrollY + ra.top - 76,
               behavior: "smooth",
             });
         }
@@ -339,11 +344,13 @@ export default function Tutorial() {
   const pizarraArriba = caja ? libreArriba > libreAbajo : false;
   const anchoPizarra = Math.min(ventana.w - 24, 380);
   const xPizarra = (ventana.w - anchoPizarra) / 2;
+  // Siempre entera en la pantalla: si no, no se podría seguir ni saltar
+  const dentro = (y: number) => Math.max(8, Math.min(y, ventana.h - altoPizarra - 16));
   const topPizarra = !caja
     ? Math.max(60, (ventana.h - altoPizarra) / 2)
     : pizarraArriba
-      ? Math.max(56, caja.y - 22 - altoPizarra)
-      : Math.min(caja.y + caja.h + 22, ventana.h - altoPizarra - 16);
+      ? dentro(Math.max(56, caja.y - 22 - altoPizarra))
+      : dentro(caja.y + caja.h + 22);
 
   // Flecha de tiza desde la pizarra hasta lo iluminado
   const origen = caja
@@ -553,10 +560,10 @@ export default function Tutorial() {
                 {ultimo ? (
                   <button
                     type="button"
-                    onClick={() => terminar(true, "/gachapon")}
+                    onClick={() => terminar(true, "/porra")}
                     className="tiza rounded-full border-2 border-[#f3f1e8] bg-[#f3f1e8]/10 px-5 py-2 text-2xl font-bold active:scale-95"
                   >
-                    ¡A tirar! 🎰
+                    Hacer mi porra ⚽
                   </button>
                 ) : (
                   <button
@@ -569,13 +576,18 @@ export default function Tutorial() {
                 )}
               </div>
               {ultimo && (
-                <button
-                  type="button"
-                  onClick={() => terminar(true)}
-                  className="tiza mt-1 w-full text-center text-lg opacity-60"
-                >
-                  Quedarme aquí
-                </button>
+                <div className="mt-2 flex justify-between">
+                  <button type="button" onClick={() => terminar(true)} className="tiza px-2 py-1 text-lg opacity-75">
+                    Quedarme aquí
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => terminar(true, "/gachapon")}
+                    className="tiza px-2 py-1 text-xl font-bold text-[#ffd76a]"
+                  >
+                    ¡A tirar! 🎰
+                  </button>
+                </div>
               )}
             </motion.div>
           )}
