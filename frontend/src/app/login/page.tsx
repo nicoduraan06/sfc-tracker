@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import Captcha, { CLAVE_CAPTCHA, type CaptchaRef } from "@/components/Captcha";
+import Campo from "@/components/ui/Campo";
 import { supabase } from "@/lib/supabase";
 import { useUsuario } from "@/lib/useUsuario";
 
@@ -30,40 +32,6 @@ function traducirError(mensaje: string, modo: Modo) {
 function destino() {
   const siguiente = new URLSearchParams(window.location.search).get("siguiente");
   return siguiente?.startsWith("/") && !siguiente.startsWith("//") ? siguiente : "/";
-}
-
-function Campo({
-  etiqueta,
-  valor,
-  onCambio,
-  tipo = "text",
-  autoComplete,
-  minLength,
-  maxLength,
-}: {
-  etiqueta: string;
-  valor: string;
-  onCambio: (v: string) => void;
-  tipo?: string;
-  autoComplete?: string;
-  minLength?: number;
-  maxLength?: number;
-}) {
-  return (
-    <label className="flex flex-col gap-1 text-sm text-texto-2">
-      {etiqueta}
-      <input
-        type={tipo}
-        value={valor}
-        onChange={(e) => onCambio(e.target.value)}
-        required
-        minLength={minLength}
-        maxLength={maxLength}
-        autoComplete={autoComplete}
-        className="rounded-2xl border border-borde bg-superficie-2 px-4 py-3 text-base text-texto outline-none focus:border-sevilla"
-      />
-    </label>
-  );
 }
 
 const MODOS: { modo: Modo; titulo: string; texto: string }[] = [
@@ -190,6 +158,11 @@ function Formulario() {
             autoComplete={modo === "entrar" ? "current-password" : "new-password"}
             minLength={6}
           />
+          {modo === "entrar" && (
+            <Link href="/login/contrasena" className="-mt-1 self-start py-1 text-sm font-semibold text-acento">
+              ¿Has olvidado tu contraseña?
+            </Link>
+          )}
 
           <Captcha ref={captchaRef} onToken={setCaptcha} />
 

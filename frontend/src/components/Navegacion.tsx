@@ -90,7 +90,7 @@ function Sesion() {
   if (usuario === undefined) return <span className="size-9" />;
 
   if (usuario === null) {
-    if (pathname === "/login") return null;
+    if (pathname.startsWith("/login")) return null;
     return (
       <Link
         href="/login"
