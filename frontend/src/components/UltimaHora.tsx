@@ -30,7 +30,7 @@ export default function UltimaHora({ noticias }: { noticias: Noticia[] }) {
                 <span aria-hidden className="absolute right-3 top-3 text-3xl drop-shadow">
                   {estilo.icono}
                 </span>
-                {n.imagen && <FotoNoticia src={n.imagen} className="absolute inset-0 size-full object-cover" />}
+                {n.imagen && <FotoNoticia src={n.imagen} grande className="absolute inset-0 size-full object-cover" />}
                 <span className="absolute bottom-2 left-3 rounded-full bg-black/45 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white backdrop-blur">
                   {estilo.texto}
                 </span>

@@ -1,10 +1,11 @@
+import { memo } from "react";
 import type { Noticia } from "@/lib/datos";
 import FotoNoticia from "@/components/noticias/FotoNoticia";
 import { estiloTipo, haceCuanto } from "@/lib/noticias";
 
 // Portada de la noticia: la foto del medio encima de un degradado con el icono
 // de su categoría (que se ve si no hay foto o si no carga)
-function Portada({ n, className }: { n: Noticia; className: string }) {
+function Portada({ n, className, primera }: { n: Noticia; className: string; primera?: boolean }) {
   const estilo = estiloTipo(n.tipo);
   return (
     <div
@@ -12,7 +13,7 @@ function Portada({ n, className }: { n: Noticia; className: string }) {
       className={`relative flex items-center justify-center overflow-hidden bg-gradient-to-br ${estilo.fondo} ${className}`}
     >
       <span className="text-3xl drop-shadow">{estilo.icono}</span>
-      {n.imagen && <FotoNoticia src={n.imagen} className="absolute inset-0 size-full object-cover" />}
+      {n.imagen && <FotoNoticia src={n.imagen} grande={primera} primera={primera} className="absolute inset-0 size-full object-cover" />}
     </div>
   );
 }
@@ -40,7 +41,7 @@ export function NoticiaDestacada({ n, ahora }: { n: Noticia; ahora: number | nul
       className="tarjeta group block overflow-hidden transition-transform active:scale-[0.98]"
     >
       <div className="relative">
-        <Portada n={n} className="aspect-[16/9] w-full" />
+        <Portada n={n} primera className="aspect-[16/9] w-full" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 p-4 text-white">
           <span className="rounded-full bg-sevilla px-2.5 py-1 text-[10px] font-black uppercase tracking-wider">
@@ -62,8 +63,9 @@ export function NoticiaDestacada({ n, ahora }: { n: Noticia; ahora: number | nul
   );
 }
 
-// Fila normal de la lista: texto a la izquierda y portada pequeña a la derecha
-export function NoticiaFila({ n, ahora }: { n: Noticia; ahora: number | null }) {
+// Fila normal de la lista: texto a la izquierda y portada pequeña a la derecha.
+// Con memo, al cargar más solo se pintan las nuevas
+export const NoticiaFila = memo(function NoticiaFila({ n, ahora }: { n: Noticia; ahora: number | null }) {
   return (
     <a
       {...enlace(n)}
@@ -83,4 +85,4 @@ export function NoticiaFila({ n, ahora }: { n: Noticia; ahora: number | null }) 
       <Portada n={n} className="size-20 shrink-0 rounded-2xl" />
     </a>
   );
-}
+});
