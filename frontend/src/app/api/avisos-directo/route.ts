@@ -1,6 +1,7 @@
 // Avisos push lo más en directo posible: convocatoria (en cuanto la publica el
 // club en sevillafc.es), porra sin hacer 1 h antes, alineación, inicio, goles, VAR, expulsiones de los dos equipos y
-// final. cron-job.org llama a esta dirección cada minuto; la función responde
+// final. También el mercado de fichajes (fichajesServidor.ts).
+// cron-job.org llama a esta dirección cada minuto; la función responde
 // al momento y, después, revisa el partido 3 veces (cada 20 s). Si no hay
 // partido cerca, solo mira si ha salido la convocatoria.
 //
@@ -26,6 +27,7 @@ import { seguirBoletos } from "@/lib/boletosDirecto";
 import { getConvocatoria, getOnceOficial } from "@/lib/listaConvocatoria";
 import { buscarPartidoEspn, getDirecto, type Directo } from "@/lib/directo";
 import { nombreCorto } from "@/lib/equipos";
+import { seguirMercado } from "@/lib/fichajesServidor";
 import { guardarCandidatos } from "@/lib/mvpServidor";
 import {
   COMPETICION_CORTA,
@@ -162,6 +164,7 @@ async function guardarFinal(sb: SupabaseClient, partido: Partido, d: Directo) {
   partido.estado = "finalizado";
   revalidatePath("/");
   revalidatePath("/porra");
+  revalidatePath("/calendario");
 }
 
 async function destinatariosDirecto(sb: SupabaseClient) {
@@ -395,6 +398,23 @@ export async function GET(req: Request) {
     return Response.json({ simulacion: true, avisos: d ? avisosDe(simular, d) : [] });
   }
 
+  const minuto = new Date(ahora).getMinutes();
+  after(async () => {
+    const r = await seguirMercado(sb, enviar, WEB, minuto).catch((e) => ({ error: String(e) }));
+    if (r) console.log("avisos-directo mercado", JSON.stringify(r));
+  });
+
+  // Sin partido cerca basta con mirar cada 5 minutos: así se gasta mucha menos
+  // CPU de Vercel (el plan gratuito da 4 h al mes y esto corre cada minuto)
+  const { data: proximos, error } = await sb
+    .from("partidos")
+    .select("id, fecha, es_local, estado, rival")
+    .gte("fecha", new Date(ahora - 4 * 3600_000).toISOString())
+    .lte("fecha", new Date(ahora + VENTANA_CONVOCATORIA).toISOString())
+    .order("fecha")
+    .limit(2);
+  if (!error && !proximos?.length && minuto % 5 !== 0) return Response.json({ partido: null });
+
   // La convocatoria se busca siempre, haya o no partido en juego
   after(async () => {
     const r = await avisarConvocatoria(sb).catch((e) => ({ error: String(e) }));
@@ -407,14 +427,9 @@ export async function GET(req: Request) {
 
   // Partido "activo": desde 2 h antes de empezar (para avisar de la alineación en
   // cuanto se publica) hasta 4 h después (con prórroga y penaltis se alarga)
-  const { data: partidos } = await sb
-    .from("partidos")
-    .select("id, fecha, es_local, estado, rival")
-    .gte("fecha", new Date(ahora - 4 * 3600_000).toISOString())
-    .lte("fecha", new Date(ahora + 2 * 3600_000).toISOString())
-    .order("fecha")
-    .limit(1);
-  const partido = partidos?.[0] as (Partido & { rival: string }) | undefined;
+  const partido = proximos?.find((p) => Date.parse(p.fecha) <= ahora + 2 * 3600_000) as
+    | (Partido & { rival: string })
+    | undefined;
   if (!partido) return Response.json({ partido: null });
 
   // El once, de la web del club (no depende de ESPN)
