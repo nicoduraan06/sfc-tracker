@@ -76,9 +76,9 @@ export default function ResumenPage() {
       <main className="mx-auto max-w-md px-4 pt-10">
         <div className="tarjeta flex flex-col items-center gap-4 p-8 text-center">
           <span className="text-5xl">🎁</span>
-          <p className="font-medium">
+          <h1 className="font-medium">
             Entra con tu cuenta para ver tu resumen de temporada.
-          </p>
+          </h1>
           <BotonEnlace href="/login?siguiente=/resumen">
             Entrar o crear cuenta
           </BotonEnlace>
@@ -92,10 +92,10 @@ export default function ResumenPage() {
       <main className="mx-auto max-w-md px-4 pt-10">
         <div className="tarjeta flex flex-col items-center gap-3 p-8 text-center">
           <span className="text-5xl">⏳</span>
-          <p className="font-medium">
+          <h1 className="font-medium">
             Tu resumen de temporada saldrá cuando se juegue la última jornada de
             LaLiga.
-          </p>
+          </h1>
           <Link href="/" className="toque text-sm font-bold text-acento">
             Volver al inicio
           </Link>

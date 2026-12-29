@@ -63,7 +63,7 @@ export default async function JugadorPage({ params }: { params: Promise<{ id: st
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 pt-6">
-      <Link href="/plantilla" className="px-1 text-sm font-medium text-acento">
+      <Link href="/plantilla" className="toque self-start px-1 text-sm font-medium text-acento">
         ← Plantilla
       </Link>
 

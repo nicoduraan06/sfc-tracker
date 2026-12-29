@@ -261,7 +261,8 @@ export default function Tutorial() {
             el.closest("nav, header") !== null;
           if (!fijo)
             window.scrollTo({
-              top: window.scrollY + ra.top - 76,
+              // En la porra, por debajo de las pestañas, que se quedan fijas arriba
+              top: window.scrollY + ra.top - (el.dataset.tutorial === "porra-mercados" ? 150 : 76),
               behavior: "smooth",
             });
         }

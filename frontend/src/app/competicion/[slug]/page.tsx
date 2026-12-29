@@ -20,7 +20,7 @@ export default async function CompeticionPage({ params }: { params: Promise<{ sl
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pt-6">
-      <Link href="/" className="px-1 text-sm font-medium text-acento">
+      <Link href="/" className="toque self-start px-1 text-sm font-medium text-acento">
         ← Inicio
       </Link>
       <CuadroCompeticion cuadro={cuadro} fichas={fichas} />

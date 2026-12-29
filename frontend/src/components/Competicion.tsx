@@ -63,7 +63,7 @@ function Placa({ competicion }: { competicion: string }) {
     );
   }
   return (
-    <span className="flex items-center gap-2 rounded-2xl bg-white py-1.5 pr-3 pl-2 shadow-lg shadow-black/15">
+    <span className="flex w-fit items-center gap-2 rounded-2xl bg-white py-1.5 pr-3 pl-2 shadow-lg shadow-black/15">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={`/competiciones/${marca.logo}.webp`} alt="" className="size-8 object-contain" />
       <span className={`leading-none whitespace-nowrap ${marca.letra}`}>{marca.rotulo}</span>
