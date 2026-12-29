@@ -12,6 +12,15 @@ const iniciales = (nombre: string) =>
     .join("")
     .toUpperCase();
 
+// ESPN los da a 500 px (100-200 KB cada uno): se piden al tamaño al que se ven,
+// en solo dos medidas para que el navegador los reutilice entre páginas
+const ESPN = "https://a.espncdn.com/i/";
+const aMedida = (url: string, tamano: number) => {
+  if (!url.startsWith(ESPN)) return url;
+  const px = tamano <= 34 ? 100 : 160;
+  return `https://a.espncdn.com/combiner/i?img=/i/${url.slice(ESPN.length)}&w=${px}&h=${px}`;
+};
+
 // Escudo de un equipo. Si no lo tenemos (rival de otra competición), círculo
 // con sus iniciales.
 export default function Escudo({
@@ -45,7 +54,7 @@ export default function Escudo({
     // por el optimizador de imágenes de Next.
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={url}
+      src={aMedida(url, tamano)}
       alt=""
       width={tamano}
       height={tamano}

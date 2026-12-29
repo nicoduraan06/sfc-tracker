@@ -120,7 +120,7 @@ export const paisEs = (p: string) => PAIS_ES[p] ?? p;
 // Imagen de la bandera (los emojis de bandera no se ven en Windows)
 export function banderaUrl(pais: string) {
   const iso = pais === "England" ? "gb-eng" : pais === "Scotland" ? "gb-sct" : pais === "Wales" ? "gb-wls" : ISO[pais]?.toLowerCase();
-  return iso ? `https://flagcdn.com/${iso}.svg` : null;
+  return iso ? `https://flagcdn.com/w80/${iso}.png` : null;
 }
 
 // "Valladolid, Spain" -> "Valladolid, España"
