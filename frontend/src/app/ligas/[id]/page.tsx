@@ -230,6 +230,17 @@ export default function LigaPage() {
     );
   }
 
+  // Cargando: el hueco de lo que viene, para que nada dé saltos al llegar
+  if (!liga) {
+    return (
+      <main aria-busy className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 pt-6">
+        <h1 className="sr-only">Cargando la liga…</h1>
+        <div className="h-52 animate-pulse rounded-[1.75rem] bg-superficie-2" />
+        <div className="h-96 animate-pulse rounded-[1.75rem] bg-superficie-2" />
+      </main>
+    );
+  }
+
   const top = ranking.slice(0, 3);
   const yo = ranking.find((m) => m.id === usuario?.id);
   const resto = ranking.slice(3);
@@ -245,7 +256,7 @@ export default function LigaPage() {
         <span aria-hidden className="pointer-events-none absolute -right-10 -top-16 size-52 rounded-full bg-white/10" />
         <div className="relative flex items-end justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="truncate text-3xl font-black tracking-tight">{liga?.nombre ?? " "}</h1>
+            <h1 className="truncate text-3xl font-black tracking-tight">{liga.nombre}</h1>
             <p className="mt-0.5 text-sm text-white/75">
               {ranking.length} {ranking.length === 1 ? "miembro" : "miembros"}
             </p>
