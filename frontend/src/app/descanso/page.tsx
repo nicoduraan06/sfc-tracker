@@ -365,6 +365,10 @@ export default function DescansoPage() {
     const juego = JUEGOS[fase.juegos[fase.indice]];
     return (
       <main className="fixed inset-0 z-[70] flex flex-col bg-fondo px-3 pt-[max(env(safe-area-inset-top),12px)] pb-[max(env(safe-area-inset-bottom),12px)]">
+        {/* Con el móvil tumbado los campos no caben bien (en tablet sí) */}
+        <p className="absolute inset-0 z-10 hidden items-center justify-center bg-fondo text-xl font-black [@media(orientation:landscape)_and_(max-height:500px)]:flex">
+          📱 Pon el móvil en vertical para jugar
+        </p>
         <div className="flex items-center justify-between px-2">
           <p className="etiqueta">
             Juego {fase.indice + 1} de {fase.juegos.length}
