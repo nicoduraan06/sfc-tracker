@@ -130,6 +130,9 @@ export default function VistaPartido({
 
   return (
     <div className="flex flex-col gap-5">
+      <h1 className="sr-only">
+        {nombreCorto(local.nombre)} - {nombreCorto(visitante.nombre)}
+      </h1>
       {/* Marcador */}
       <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#ef1b2a] via-sevilla to-sevilla-oscuro p-6 text-white shadow-2xl shadow-sevilla/30">
         <div

@@ -192,7 +192,7 @@ export default function SalaGachapon() {
   const mejoradas = estado?.mejoradas ?? 0;
 
   return (
-    <div className="fixed inset-0 z-[60] overflow-hidden bg-[#040405] text-white select-none">
+    <main className="fixed inset-0 z-[60] overflow-hidden bg-[#040405] text-white select-none">
       {/* ── La sala en 3D: la máquina bajo el rayo de luz ── */}
       <div className="absolute inset-0 [container-type:size]">
         {/* Una foto de la sala, encuadrada igual que la cámara: se ve al instante
@@ -553,7 +553,7 @@ export default function SalaGachapon() {
           />
         )}
       </AnimatePresence>
-    </div>
+    </main>
   );
 }
 
