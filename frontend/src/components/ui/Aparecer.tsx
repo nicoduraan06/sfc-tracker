@@ -15,7 +15,7 @@ export default function Aparecer({
 }) {
   return (
     <motion.div
-      className={className}
+      className={`aparecer ${className ?? ""}`}
       initial={{ opacity: 0, y: 24, filter: "blur(6px)" }}
       whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
       viewport={{ once: true, margin: "0px 0px -40px 0px" }}

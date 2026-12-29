@@ -101,15 +101,20 @@ textarea,
   -webkit-touch-callout: default;
 }
 
-body {
-  /* Brillo rojo muy suave arriba, como un foco de estadio */
+body::before {
+  /* Brillo rojo muy suave arriba, como un foco de estadio. En su propia capa
+     fija: con background-attachment se repintaba entero al deslizar */
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background-image: radial-gradient(
     120% 60% at 50% -10%,
     rgb(215 15 29 / 0.12),
     transparent 60%
   );
   background-repeat: no-repeat;
-  background-attachment: fixed;
 }
 
 /* Tarjeta base de toda la app */
@@ -125,6 +130,8 @@ body {
 /* Cristal esmerilado para barras flotantes */
 @utility cristal {
   background-color: color-mix(in srgb, var(--superficie) 72%, transparent);
+  /* Sin escribir la de Safari a mano: el empaquetador la añade, y si ya está se
+     come esta y en Chrome no hay desenfoque */
   backdrop-filter: saturate(180%) blur(20px);
   border: 1px solid var(--borde);
 }
@@ -322,4 +329,21 @@ body[data-tirando] [data-tutorial="pretemporada"] {
 .animar-resumen > *:nth-child(n + 6) { animation-delay: 0.6s; }
 @media (prefers-reduced-motion: reduce) {
   .animar-resumen > * { animation: none; }
+}
+
+/* Móviles justos de memoria (lib/ligero.ts): sin cristales ni desenfoques, que
+   obligan a repintar lo de detrás en cada cuadro. Los fondos se hacen opacos */
+html[data-ligero] *,
+html[data-ligero] *::before,
+html[data-ligero] *::after {
+  backdrop-filter: none !important;
+}
+html[data-ligero] .cristal {
+  background-color: color-mix(in srgb, var(--superficie) 97%, transparent);
+}
+html[data-ligero] .bg-fondo\/85 {
+  background-color: var(--fondo);
+}
+html[data-ligero] .aparecer {
+  filter: none !important;
 }

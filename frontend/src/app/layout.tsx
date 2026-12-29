@@ -10,14 +10,17 @@ import Navegacion from "@/components/Navegacion";
 import OneSignalInit from "@/components/OneSignalInit";
 import Proveedores from "@/components/Proveedores";
 import { GUION_INSTALAR } from "@/lib/instalar";
+import { GUION_LIGERO } from "@/lib/ligero";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 // Letra a mano, de tiza, para la pizarra del tutorial
-const caveat = Caveat({ variable: "--font-caveat", subsets: ["latin"] });
+// (y la mono, de los códigos): se bajan solo donde se usan
+const caveat = Caveat({ variable: "--font-caveat", subsets: ["latin"], preload: false });
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+  preload: false,
 });
 
 const DESCRIPCION = "La app sevillista: la porra con tus amigos, el partido en directo, cartas y toda la actualidad del Sevilla FC.";
@@ -62,11 +65,11 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="es" data-scroll-behavior="smooth">
+    <html lang="es" data-scroll-behavior="smooth" suppressHydrationWarning>
       <body
         className={`${geistSans.variable} ${geistMono.variable} ${caveat.variable} min-h-screen bg-fondo pb-28 text-texto antialiased`}
       >
-        <script dangerouslySetInnerHTML={{ __html: GUION_INSTALAR }} />
+        <script dangerouslySetInnerHTML={{ __html: GUION_LIGERO + ";" + GUION_INSTALAR }} />
         <Proveedores>
           <Navegacion />
           <InstalarApp />

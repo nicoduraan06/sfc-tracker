@@ -3,6 +3,7 @@
 import { animate, motion, useMotionValue, useTransform } from "motion/react";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
+import { esLigero } from "@/lib/ligero";
 
 // Versión en Three.js: solo se descarga si se pide la moneda "real"
 const MonedaWebGL = dynamic(() => import("@/components/ui/MonedaWebGL"), { ssr: false });
@@ -71,7 +72,7 @@ export default function Moneda3D({
         animate(inclinacion, 0, { type: "spring", stiffness: 120, damping: 14 });
       }}
     >
-      {real && (
+      {real && !esLigero() && (
         <MonedaWebGL tamano={tamano} control={{ giro, inclinacion }} onListo={() => setListo(true)} />
       )}
       <motion.div

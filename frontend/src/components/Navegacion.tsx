@@ -8,6 +8,7 @@ import { useEffect } from "react";
 import Avatar from "@/components/ui/Avatar";
 import Moneda from "@/components/ui/Moneda";
 import { useSaldo } from "@/lib/bilardines";
+import { esLigero } from "@/lib/ligero";
 import { useUsuario } from "@/lib/useUsuario";
 
 const muelle = { type: "spring", stiffness: 500, damping: 38 } as const;
@@ -249,10 +250,11 @@ function BarraInferior() {
 }
 
 // Descarga la sala 3D del gachapón en segundo plano cuando el móvil está
-// libre, para que al entrar ya esté lista (salvo con ahorro de datos o 2G)
+// libre, para que al entrar ya esté lista (salvo en móviles justos, con ahorro
+// de datos o 2G: ahí se descarga al entrar)
 function precargarGachapon() {
   const red = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
-  if (red?.saveData || /2g/.test(red?.effectiveType ?? "")) return;
+  if (esLigero() || red?.saveData || /2g/.test(red?.effectiveType ?? "")) return;
   const cargar = () => {
     new window.Image().src = "/gachapon-sala.webp";
     void import("@/components/gachapon/Escena").catch(() => {});
