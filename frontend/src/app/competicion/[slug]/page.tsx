@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import CuadroCompeticion from "@/components/cuadro/CuadroCompeticion";
 import { getCuadro } from "@/lib/datos";
+import { nombreCompeticion } from "@/lib/equipos";
 import { supabase } from "@/lib/supabase";
 
 export const revalidate = 60;
@@ -23,6 +24,7 @@ export default async function CompeticionPage({ params }: { params: Promise<{ sl
       <Link href="/" className="toque self-start px-1 text-sm font-medium text-acento">
         ← Inicio
       </Link>
+      <h1 className="sr-only">Cuadro de {nombreCompeticion(cuadro.competicion)}</h1>
       <CuadroCompeticion cuadro={cuadro} fichas={fichas} />
     </main>
   );
