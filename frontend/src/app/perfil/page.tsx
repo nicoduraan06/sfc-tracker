@@ -1,5 +1,6 @@
 "use client";
 
+import Creditos from "@/components/Creditos";
 import Acceso from "@/components/Acceso";
 import { motion } from "motion/react";
 import Link from "next/link";
@@ -392,11 +393,10 @@ export default function PerfilPage() {
         <Boton variante="secundario" onClick={salir}>
           Cerrar sesión
         </Boton>
-        <Link href="/privacidad" className="toque text-sm text-texto-3 underline">
-          Privacidad
-        </Link>
         <BorrarCuenta />
       </div>
+
+      <Creditos />
     </main>
   );
 }

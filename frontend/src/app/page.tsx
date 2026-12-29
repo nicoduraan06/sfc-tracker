@@ -1,3 +1,4 @@
+import Creditos from "@/components/Creditos";
 import AccesoResumen from "@/components/AccesoResumen";
 import Bajas from "@/components/Bajas";
 import { AccesoMvp } from "@/components/partido/VotacionMvp";
@@ -122,6 +123,8 @@ export default async function Home() {
           </div>
         </Seccion>
       )}
+
+      <Creditos />
     </main>
   );
 }
