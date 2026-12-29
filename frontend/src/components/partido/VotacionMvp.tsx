@@ -101,7 +101,7 @@ export default function VotacionMvp({ partidoId, activa }: { partidoId: string; 
     >
       <header className="flex items-start justify-between gap-3">
         <div>
-          <p className="etiqueta">MVP de la afición</p>
+          <p className="etiqueta">MVP de PÍSALO</p>
           <h2 className="mt-1 text-lg leading-snug font-black tracking-tight">
             {votando
               ? "¿Quién ha sido el mejor?"
@@ -256,7 +256,7 @@ export function AccesoMvp({ partidos }: { partidos: { id: string; fecha: string 
           <span className="block font-bold">{!mvp.abierta ? `🏅 ${nombres}` : mvp.miVoto ? "Así va el MVP" : "Vota al MVP del partido"}</span>
           <span className="block truncate text-sm text-texto-3">
             {!mvp.abierta
-              ? `MVP de la afición · ${votos(mvp.total)}`
+              ? `MVP de PÍSALO · ${votos(mvp.total)}`
               : primeros.length
                 ? `Va ganando ${nombres}`
                 : `${cierre(mvp.cierra)}${mvp.total ? ` · ${votos(mvp.total)}` : ""}`}

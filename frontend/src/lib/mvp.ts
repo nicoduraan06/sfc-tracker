@@ -105,7 +105,7 @@ export function avisoMvp(mvp: EstadoMvp): { titulo: string; texto: string } | nu
   const nombres = primeros.map((c) => c.nombre).join(" y ");
   const n = primeros[0].votos ?? 0;
   const votos = primeros.length > 1 ? `Empate a ${n} ${n === 1 ? "voto" : "votos"}.` : `Con ${n} de ${mvp.total} ${mvp.total === 1 ? "voto" : "votos"}.`;
-  return { titulo: `🏅 MVP de la afición: ${nombres}`, texto: votos };
+  return { titulo: `🏅 MVP de PÍSALO: ${nombres}`, texto: votos };
 }
 
 // Desde cuándo puede haber votación (minuto 80, unos 95 reales). Cierra la base
