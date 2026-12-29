@@ -24,6 +24,7 @@ export default function ResumenPage() {
   const id = usuario?.id;
   const router = useRouter();
   const [resumen, setResumen] = useState<Resumen | null | undefined>(undefined);
+  const [fallo, setFallo] = useState(false);
   const [nombres, setNombres] = useState(new Map<string, string>());
   const [i, setI] = useState(0);
   const [pausa, setPausa] = useState(false);
@@ -49,7 +50,11 @@ export default function ResumenPage() {
         );
         setResumen(r);
       })
-      .catch(() => vivo && setResumen(null));
+      .catch(() => {
+        if (!vivo) return;
+        setFallo(true);
+        setResumen(null);
+      });
     return () => {
       vivo = false;
     };
@@ -91,10 +96,11 @@ export default function ResumenPage() {
     return (
       <main className="mx-auto max-w-md px-4 pt-10">
         <div className="tarjeta flex flex-col items-center gap-3 p-8 text-center">
-          <span className="text-5xl">⏳</span>
+          <span className="text-5xl">{fallo ? "📡" : "⏳"}</span>
           <h1 className="font-medium">
-            Tu resumen de temporada saldrá cuando se juegue la última jornada de
-            LaLiga.
+            {fallo
+              ? "No se ha podido cargar tu resumen. Revisa la conexión y vuelve a entrar."
+              : "Tu resumen de temporada saldrá cuando se juegue la última jornada de LaLiga."}
           </h1>
           <Link href="/" className="toque text-sm font-bold text-acento">
             Volver al inicio
