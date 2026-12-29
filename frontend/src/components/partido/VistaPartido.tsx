@@ -211,11 +211,7 @@ export default function VistaPartido({
         </p>
       </section>
 
-      <VotacionMvp
-        partidoId={partido.id}
-        activa={estado === "final" || Boolean(directo && toca(directo))}
-        enLaLiga={partido.competicion === "Primera Division" && estado !== "final"}
-      />
+      <VotacionMvp partidoId={partido.id} activa={estado === "final" || Boolean(directo && toca(directo))} />
 
       {convocatoria && estado === "previa" && (
         <Link

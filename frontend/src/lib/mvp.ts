@@ -76,10 +76,6 @@ export function elegirCandidatos(d: Directo, yaEstan: string[] = []): Candidato[
 
 // --- Lo que usa la web ---
 
-// La votación oficial de LaLiga: pide su propia cuenta y no publica el resultado
-// de forma que se pueda leer, así que solo se enlaza
-export const MVP_LALIGA = "https://miliga.laliga.com/mvpdelpartido";
-
 export type EstadoMvp = {
   abierta: boolean;
   cierra: string;
