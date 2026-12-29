@@ -1,5 +1,5 @@
 // Logros del perfil. La base de datos cuenta lo que ha hecho cada uno
-// (mis_logros, sql/025_logros.sql y 044) y aquí está qué logros hay y cuánto piden:
+// (mis_logros, sql/025_logros.sql, 044 y 045) y aquí está qué logros hay y cuánto piden:
 // para añadir uno con un dato que ya se cuenta, basta con ponerlo en la lista.
 
 import { supabase } from "@/lib/supabase";
@@ -32,6 +32,8 @@ export type Cuentas = {
   misiones: number;
   foto: number;
   mejoradas: number;
+  rachaActual: number;
+  album: number;
 };
 
 export type Nivel = "bronce" | "plata" | "oro" | "leyenda";
@@ -44,9 +46,13 @@ type Definicion = {
   nivel: Nivel;
   dato: keyof Cuentas;
   meta: number | ((c: Cuentas) => number);
+  // Se gana de una vez (en un solo boleto, partido o ronda): no hay progreso que enseñar
+  deGolpe?: true;
+  // De dónde sale el progreso si no es la mejor marca (una racha rota vuelve a 0)
+  progreso?: keyof Cuentas;
 };
 
-export type Logro = Omit<Definicion, "meta" | "dato"> & {
+export type Logro = Omit<Definicion, "meta" | "dato" | "deGolpe" | "progreso"> & {
   categoria: string;
   llevo: number;
   meta: number;
@@ -68,8 +74,8 @@ const CATEGORIAS: { nombre: string; logros: Definicion[] }[] = [
       { id: "debut", emoji: "⚽", titulo: "Debut", texto: "Haz tu primera porra.", nivel: "bronce", dato: "porras", meta: 1 },
       { id: "titular", emoji: "👕", titulo: "Titular fijo", texto: "Haz la porra de 10 partidos.", nivel: "plata", dato: "porras", meta: 10 },
       { id: "abonado", emoji: "🎟️", titulo: "Abonado", texto: "Haz la porra de 30 partidos.", nivel: "oro", dato: "porras", meta: 30 },
-      { id: "racha", emoji: "🔥", titulo: "En racha", texto: "Suma puntos en 3 porras seguidas.", nivel: "plata", dato: "racha", meta: 3 },
-      { id: "imparable", emoji: "🚀", titulo: "Imparable", texto: "Suma puntos en 7 porras seguidas.", nivel: "leyenda", dato: "racha", meta: 7 },
+      { id: "racha", emoji: "🔥", titulo: "En racha", texto: "Suma puntos en 3 porras seguidas.", nivel: "plata", dato: "racha", meta: 3, progreso: "rachaActual" },
+      { id: "imparable", emoji: "🚀", titulo: "Imparable", texto: "Suma puntos en 7 porras seguidas.", nivel: "leyenda", dato: "racha", meta: 7, progreso: "rachaActual" },
       { id: "futuro", emoji: "🗓️", titulo: "A largo plazo", texto: "Haz la porra de la temporada cuando se abra.", nivel: "bronce", dato: "temporadas", meta: 1 },
       { id: "profeta", emoji: "🌟", titulo: "Profeta", texto: "Acierta la porra de la temporada.", nivel: "leyenda", dato: "temporadasAcertadas", meta: 1 },
     ],
@@ -79,11 +85,11 @@ const CATEGORIAS: { nombre: string; logros: Definicion[] }[] = [
     logros: [
       { id: "boleto", emoji: "🎫", titulo: "¡Cobrado!", texto: "Gana tu primer boleto.", nivel: "bronce", dato: "boletos", meta: 1 },
       { id: "boletos", emoji: "💼", titulo: "Ojo clínico", texto: "Gana 15 boletos.", nivel: "oro", dato: "boletos", meta: 15 },
-      { id: "combinada", emoji: "🔗", titulo: "Bien combinado", texto: "Gana un boleto con 3 aciertos o más.", nivel: "plata", dato: "combinada", meta: 3 },
-      { id: "encaje", emoji: "🧩", titulo: "Todo encaja", texto: "Gana un boleto con 6 aciertos o más.", nivel: "leyenda", dato: "combinada", meta: 6 },
-      { id: "sorpresa", emoji: "🎲", titulo: "Contra pronóstico", texto: "Gana un boleto a cuota 5 o más.", nivel: "plata", dato: "cuota", meta: 5 },
-      { id: "locura", emoji: "🤯", titulo: "Bendita locura", texto: "Gana un boleto a cuota 20 o más.", nivel: "leyenda", dato: "cuota", meta: 20 },
-      { id: "goleada", emoji: "💰", titulo: "Goleada", texto: "Suma 50 puntos en un solo partido.", nivel: "oro", dato: "mejorPorra", meta: 50 },
+      { id: "combinada", emoji: "🔗", titulo: "Bien combinado", texto: "Gana un boleto con 3 aciertos o más.", nivel: "plata", dato: "combinada", meta: 3, deGolpe: true },
+      { id: "encaje", emoji: "🧩", titulo: "Todo encaja", texto: "Gana un boleto con 6 aciertos o más.", nivel: "leyenda", dato: "combinada", meta: 6, deGolpe: true },
+      { id: "sorpresa", emoji: "🎲", titulo: "Contra pronóstico", texto: "Gana un boleto a cuota 5 o más.", nivel: "plata", dato: "cuota", meta: 5, deGolpe: true },
+      { id: "locura", emoji: "🤯", titulo: "Bendita locura", texto: "Gana un boleto a cuota 20 o más.", nivel: "leyenda", dato: "cuota", meta: 20, deGolpe: true },
+      { id: "goleada", emoji: "💰", titulo: "Goleada", texto: "Suma 50 puntos en un solo partido.", nivel: "oro", dato: "mejorPorra", meta: 50, deGolpe: true },
       { id: "comodin", emoji: "🎩", titulo: "As en la manga", texto: "Suma puntos con el comodín puesto.", nivel: "plata", dato: "comodines", meta: 1 },
       { id: "clavada", emoji: "🎯", titulo: "Lo clavé", texto: "Acierta el resultado exacto apostando a un solo marcador.", nivel: "oro", dato: "exactas", meta: 1 },
       { id: "vidente", emoji: "🔮", titulo: "Vidente", texto: "Acierta 3 resultados exactos.", nivel: "leyenda", dato: "exactas", meta: 3 },
@@ -108,7 +114,7 @@ const CATEGORIAS: { nombre: string; logros: Definicion[] }[] = [
       { id: "pagina", emoji: "📖", titulo: "Página completa", texto: "Completa una página del álbum.", nivel: "oro", dato: "paginas", meta: 1 },
       { id: "dorada", emoji: "⭐", titulo: "Toque dorado", texto: "Consigue una carta legendaria.", nivel: "oro", dato: "legendarias", meta: 1 },
       { id: "mitica", emoji: "🌈", titulo: "Mitología", texto: "Consigue una carta mítica.", nivel: "leyenda", dato: "miticas", meta: 1 },
-      { id: "album", emoji: "💎", titulo: "Álbum completo", texto: "Consigue todas las cartas.", nivel: "leyenda", dato: "cartas", meta: (c) => c.totalCartas },
+      { id: "album", emoji: "💎", titulo: "Álbum completo", texto: "Consigue todas las cartas.", nivel: "leyenda", dato: "album", meta: (c) => c.totalCartas },
     ],
   },
   {
@@ -116,8 +122,8 @@ const CATEGORIAS: { nombre: string; logros: Definicion[] }[] = [
     logros: [
       { id: "descanso", emoji: "☕", titulo: "Café y balón", texto: "Juega una ronda en El Descanso.", nivel: "bronce", dato: "descansos", meta: 1 },
       { id: "fijo", emoji: "🎮", titulo: "Fijo del descanso", texto: "Juega El Descanso en 10 partidos.", nivel: "plata", dato: "descansos", meta: 10 },
-      { id: "crack", emoji: "⚡", titulo: "Crack", texto: "Haz el 80 % de los puntos en una ronda de minijuegos.", nivel: "oro", dato: "mejorRonda", meta: 80 },
-      { id: "trivia", emoji: "🧠", titulo: "No se te escapa una", texto: "Acierta las 3 preguntas de la trivia.", nivel: "plata", dato: "trivia", meta: 3 },
+      { id: "crack", emoji: "⚡", titulo: "Crack", texto: "Haz el 80 % de los puntos en una ronda de minijuegos.", nivel: "oro", dato: "mejorRonda", meta: 80, deGolpe: true },
+      { id: "trivia", emoji: "🧠", titulo: "No se te escapa una", texto: "Acierta las 3 preguntas de la trivia.", nivel: "plata", dato: "trivia", meta: 3, deGolpe: true },
       { id: "voto", emoji: "🗳️", titulo: "Ojeador", texto: "Vota al MVP de un partido.", nivel: "bronce", dato: "mvps", meta: 1 },
       { id: "director", emoji: "🕵️", titulo: "Secretario técnico", texto: "Vota al MVP en 15 partidos.", nivel: "oro", dato: "mvps", meta: 15 },
     ],
@@ -126,10 +132,12 @@ const CATEGORIAS: { nombre: string; logros: Definicion[] }[] = [
 
 export function logrosDe(c: Cuentas): Logro[] {
   return CATEGORIAS.flatMap(({ nombre, logros }) =>
-    logros.map(({ dato, meta, ...l }) => {
+    logros.map(({ dato, meta, deGolpe, progreso, ...l }) => {
       const pide = Math.max(1, typeof meta === "function" ? meta(c) : meta);
-      const llevo = Math.min(c[dato] ?? 0, pide);
-      return { ...l, categoria: nombre, llevo, meta: pide, conseguido: llevo >= pide };
+      const conseguido = (c[dato] ?? 0) >= pide;
+      const veces = deGolpe ? 1 : pide;
+      const llevo = conseguido ? veces : deGolpe ? 0 : Math.min(c[progreso ?? dato] ?? 0, pide);
+      return { ...l, categoria: nombre, llevo, meta: veces, conseguido };
     }),
   );
 }
