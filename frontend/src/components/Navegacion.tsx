@@ -197,7 +197,8 @@ function BarraInferior() {
           // (la plantilla tiene su propio botón arriba)
           const ruta = /^\/(ligas|unirse)/.test(pathname) ? "/porra" : pathname;
           const activo =
-            e.href === "/" ? ruta === "/" : ruta.startsWith(e.href);
+            // Al regenerarse en Vercel, la portada se llama "/index"
+            e.href === "/" ? ruta === "/" || ruta === "/index" : ruta.startsWith(e.href);
           const centro =
             i === 2
               ? [
@@ -275,7 +276,7 @@ export default function Navegacion() {
           <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
             <div className="absolute top-1/2 -left-10 size-40 -translate-y-1/2 rounded-full bg-sevilla/20 blur-2xl dark:bg-sevilla/35" />
           </div>
-          <Link href="/" className="relative flex items-center gap-2.5 active:scale-95">
+          <Link href="/" aria-label="PÍSALO, inicio" className="relative flex items-center gap-2.5 active:scale-95">
             <Image
               src="/icons/icon-192.png"
               alt=""
@@ -284,7 +285,7 @@ export default function Navegacion() {
               className="rounded-[11px] shadow-lg shadow-black/30"
               priority
             />
-            <span className="relative">
+            <span className="relative max-[350px]:hidden">
               <span className="block bg-gradient-to-b from-[#ef1b2a] to-sevilla-oscuro bg-clip-text pr-1 text-2xl leading-none font-black tracking-tight text-transparent italic dark:from-white dark:via-white dark:to-[#ff9aa2]">
                 PÍSALO
               </span>
