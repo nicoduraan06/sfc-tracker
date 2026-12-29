@@ -8,15 +8,7 @@ import Escudo from "@/components/Escudo";
 import type { PartidoPorra } from "@/components/porra/Marcador";
 import { PUNTOS_POR_PARTIDO } from "@/lib/cuotas";
 import { nombreCompeticion, nombreCorto } from "@/lib/equipos";
-
-const formato = new Intl.DateTimeFormat("es-ES", {
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "Europe/Madrid",
-});
+import { diaYHora } from "@/lib/fechas";
 
 function faltan(ms: number) {
   const min = Math.max(0, Math.floor(ms / 60000));
@@ -81,7 +73,7 @@ export default function CabeceraPartido({
         ))}
       </div>
       <p className="relative mt-3 text-center text-xs text-white/75 first-letter:uppercase">
-        {formato.format(new Date(partido.fecha))}
+        {diaYHora(partido.fecha)}
       </p>
 
       {/* Tus 10 puntos */}

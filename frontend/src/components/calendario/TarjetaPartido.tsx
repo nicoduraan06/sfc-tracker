@@ -3,6 +3,7 @@ import Escudo from "@/components/Escudo";
 import type { PartidoCalendario } from "@/lib/datos";
 import { etiquetaCorta } from "@/lib/eliminatoria";
 import { nombreCompeticion, nombreCorto } from "@/lib/equipos";
+import { sinHora } from "@/lib/fechas";
 
 const formatoDia = new Intl.DateTimeFormat("es-ES", {
   weekday: "short",
@@ -15,13 +16,10 @@ const formatoHora = new Intl.DateTimeFormat("es-ES", {
   timeZone: "Europe/Madrid",
 });
 
-// La API manda 00:00 UTC cuando aún no hay hora fijada
-const sinHora = (f: Date) => f.getUTCHours() === 0 && f.getUTCMinutes() === 0;
-
 function Resultado({ p }: { p: PartidoCalendario }) {
   const s = p.goles_sevilla ?? 0;
   const r = p.goles_rival ?? 0;
-  const color = s > r ? "bg-emerald-500" : s < r ? "bg-sevilla" : "bg-texto-4";
+  const color = s > r ? "bg-emerald-700" : s < r ? "bg-sevilla" : "bg-zinc-500";
   const letra = s > r ? "V" : s < r ? "D" : "E";
   const local = p.es_local ? s : r;
   const visitante = p.es_local ? r : s;
@@ -75,7 +73,8 @@ export default function TarjetaPartido({ partido: p }: { partido: PartidoCalenda
           </span>
           <span className="block truncate text-xs text-texto-3">
             {nombreCompeticion(p.competicion)}
-            {p.ronda && ` · ${p.ronda}`} · {p.es_local ? "En casa" : "Fuera"}
+            {/* Con la ronda no cabe; "vs"/"en" ya dice si es en casa */}
+            {p.ronda ? ` · ${p.ronda}` : p.es_local ? " · En casa" : " · Fuera"}
           </span>
         </span>
       </div>

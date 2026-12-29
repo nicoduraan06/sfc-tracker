@@ -1,5 +1,6 @@
 // El comodín de la ronda y los puntos de las porras antiguas (de marcador).
 
+import { nombreCorto } from "@/lib/equipos";
 import { supabase } from "@/lib/supabase";
 
 export type Detalle = { marcador?: number; goleador?: number; preguntas?: number; comodin?: boolean };
@@ -16,7 +17,7 @@ export async function comodinGastado(usuarioId: string, partidoId: string): Prom
     .neq("partido_id", partidoId)
     .gte("partidos.fecha", ronda.inicio);
   const p = (data ?? [])[0] as unknown as { partidos: { rival: string } } | undefined;
-  return p ? p.partidos.rival : null;
+  return p ? nombreCorto(p.partidos.rival) : null;
 }
 
 export function textoDetalle(d: Detalle | null | undefined) {
