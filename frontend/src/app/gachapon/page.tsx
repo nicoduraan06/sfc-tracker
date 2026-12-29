@@ -475,8 +475,8 @@ export default function SalaGachapon() {
             {estado && (
               <p className="text-center text-xs text-white/50">
                 {estado.seguro === 1
-                  ? "Tu próxima tirada de pago te da una mejorada"
-                  : `Tirada mejorada en ${estado.seguro} tiradas de pago`}
+                  ? "Tu próxima tirada te da una mejorada"
+                  : `Tirada mejorada en ${estado.seguro} tiradas (las gratis cuentan)`}
               </p>
             )}
           </>
@@ -509,8 +509,8 @@ export default function SalaGachapon() {
               <span className="font-bold">Próxima tirada mejorada</span>
               <span className="text-texto-3">
                 {estado.seguro === 1
-                  ? "¡en la próxima de pago!"
-                  : `en ${estado.seguro} tiradas de pago`}
+                  ? "¡en la próxima!"
+                  : `en ${estado.seguro} tiradas`}
               </span>
             </div>
             <div className="mt-2 h-2 overflow-hidden rounded-full bg-superficie-3">
@@ -535,7 +535,7 @@ export default function SalaGachapon() {
             (mítica).
           </li>
           <li>
-            ✨ Cada 20 tiradas de pago ganas una tirada mejorada: la guardas,
+            ✨ Cada 20 tiradas, gratis o de pago, ganas una mejorada: la guardas,
             la usas cuando quieras y da épica, legendaria o mítica (70/25/5 %).
           </li>
           <li>📖 Completar una página del álbum tiene premio.</li>

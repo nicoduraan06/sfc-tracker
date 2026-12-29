@@ -99,7 +99,7 @@ export async function getAlbum(): Promise<CartaAlbum[]> {
   return (data ?? []) as CartaAlbum[];
 }
 
-// mejoradas: tiradas mejoradas guardadas · seguro: tiradas de pago que faltan para ganar otra
+// mejoradas: tiradas mejoradas guardadas · seguro: tiradas que faltan para ganar otra
 export type EstadoGachapon = { saldo: number; precio: number; gratis: boolean; seguro: number; mejoradas?: number };
 
 // Lo que devuelve una tirada: la carta (ya con sus datos) y si es nueva o repetida

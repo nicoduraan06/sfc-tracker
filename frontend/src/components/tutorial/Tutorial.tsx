@@ -111,7 +111,7 @@ const PASOS: Paso[] = [
     marca: "gachapon",
     titulo: "El gachapón",
     texto:
-      "Cada día tienes una tirada gratis. Las demás cuestan 50 Bilardines, y cada 20 tiradas de pago te llevas una mejorada (épica o más).",
+      "Cada día tienes una tirada gratis. Las demás cuestan 50 Bilardines, y cada 20 tiradas (las gratis cuentan) te llevas una mejorada (épica o más).",
     regalo: true,
   },
   {
