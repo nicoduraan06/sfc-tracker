@@ -1,7 +1,7 @@
 import NoticiasLista from "@/components/NoticiasLista";
 import { getNoticias } from "@/lib/datos";
 
-export const revalidate = 60;
+export const revalidate = 300;
 
 export const metadata = { title: "Noticias · PÍSALO" };
 

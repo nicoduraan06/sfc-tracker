@@ -3,7 +3,7 @@ import Link from "next/link";
 import Calendario from "@/components/calendario/Calendario";
 import { getCalendario } from "@/lib/datos";
 
-export const revalidate = 60;
+export const revalidate = 300;
 export const metadata: Metadata = { title: "Calendario · PÍSALO" };
 
 export default async function CalendarioPage() {
