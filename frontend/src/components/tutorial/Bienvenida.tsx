@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { estaInstalada } from "@/lib/instalar";
 import { activarAvisos as darDeAlta, getOneSignal } from "@/lib/onesignal";
 import { cobrarMision, getPretemporada, marcarTutorial } from "@/lib/pretemporada";
 import { EVENTO_TUTORIAL, iniciarTutorial, TUTORIAL_LISTO, tutorialEnCurso } from "@/lib/tutorial";
@@ -16,6 +17,18 @@ type Paso = "avisos" | "tutorial";
 
 // Páginas donde no se interrumpe (entrar, aceptar una invitación...)
 const SIN_BIENVENIDA = ["/login", "/unirse", "/bienvenida"];
+
+// Los avisos se ofrecen una vez en cada aparato. En iPhone y iPad solo se pueden
+// activar con la app instalada, y ahí mucha gente ya ha visto el tutorial en
+// Safari: al abrirla se le preguntan igualmente, sin tener que ir al perfil.
+const CLAVE_OFRECIDOS = "pisalo:avisos-ofrecidos";
+const yaOfrecidos = () => {
+  try {
+    return localStorage.getItem(CLAVE_OFRECIDOS) === "1";
+  } catch {
+    return true;
+  }
+};
 
 // ¿Se pueden pedir los avisos aquí y aún no se han pedido?
 async function puedePedirAvisos(): Promise<boolean> {
@@ -108,14 +121,21 @@ export default function Bienvenida() {
     (async () => {
       const estado = await getPretemporada();
       if (!vivo || decidida.current || tutorialEnCurso()) return;
-      if (!probar && (!estado || estado.tutorial !== null)) return;
+      if (!probar && !estado) return;
+      const soloAvisos = !probar && estado?.tutorial !== null;
+      if (soloAvisos && (!estaInstalada() || yaOfrecidos())) return;
       const conAvisos =
         (await puedePedirAvisos()) ||
         (probar && new URLSearchParams(window.location.search).get("probar-bienvenida") === "avisos");
-      const lista: Paso[] = conAvisos ? ["avisos", "tutorial"] : ["tutorial"];
-      if (vivo && !decidida.current && !tutorialEnCurso()) {
+      const lista: Paso[] = [...(conAvisos ? ["avisos" as const] : []), ...(soloAvisos ? [] : ["tutorial" as const])];
+      if (lista.length && vivo && !decidida.current && !tutorialEnCurso()) {
         decidida.current = true;
         setPasos(lista);
+        if (conAvisos) {
+          try {
+            localStorage.setItem(CLAVE_OFRECIDOS, "1");
+          } catch {}
+        }
       }
     })();
     return () => {

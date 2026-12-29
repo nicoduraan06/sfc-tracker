@@ -159,7 +159,7 @@ export default function BotonNotificaciones({ conPreferencias = true }: { conPre
 
       {estado === "ios-instalar" && (
         <div className="flex items-center justify-between gap-3">
-          <p className="text-texto-2">En iPhone los avisos solo funcionan con la app instalada.</p>
+          <p className="text-texto-2">En iPhone y iPad los avisos solo funcionan con la app instalada.</p>
           <button
             type="button"
             onClick={pedirInstalar}
