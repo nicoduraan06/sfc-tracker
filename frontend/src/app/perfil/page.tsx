@@ -393,9 +393,6 @@ export default function PerfilPage() {
         <Boton variante="secundario" onClick={salir}>
           Cerrar sesión
         </Boton>
-        <Link href="/privacidad" className="toque text-sm text-texto-3 underline">
-          Privacidad
-        </Link>
         <BorrarCuenta />
       </div>
 
