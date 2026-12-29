@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import FotoJugador from "@/components/plantilla/FotoJugador";
 import { Boton, BotonEnlace } from "@/components/ui/Boton";
-import { ganadores, getMvp, horaDeMvp, textoOficial, votarMvp, type EstadoMvp } from "@/lib/mvp";
+import { ganadores, getMvp, horaDeMvp, MVP_LALIGA, votarMvp, type EstadoMvp } from "@/lib/mvp";
 import { useUsuario } from "@/lib/useUsuario";
 
 const REFRESCO = 10_000;
@@ -47,7 +47,16 @@ function cierre(fecha: string) {
   return min >= 60 ? `Cierra en ${Math.floor(min / 60)} h` : `Cierra en ${min} min`;
 }
 
-export default function VotacionMvp({ partidoId, activa }: { partidoId: string; activa: boolean }) {
+export default function VotacionMvp({
+  partidoId,
+  activa,
+  enLaLiga,
+}: {
+  partidoId: string;
+  activa: boolean;
+  /** Partido de LaLiga aún en juego: también se puede votar en la suya */
+  enLaLiga: boolean;
+}) {
   const usuario = useUsuario();
   const [mvp, setMvp] = useMvp(activa ? partidoId : null, usuario === undefined ? undefined : (usuario?.id ?? null));
   const [elegido, setElegido] = useState<string | null>(null);
@@ -177,13 +186,6 @@ export default function VotacionMvp({ partidoId, activa }: { partidoId: string; 
         })}
       </ul>
 
-      {!votando && mvp.oficial && (
-        <p className="mt-3 flex items-baseline justify-between gap-3 rounded-2xl bg-superficie-2 px-4 py-3 text-sm">
-          <span className="shrink-0 text-texto-3">Mejor según FotMob</span>
-          <span className="text-right font-bold">{textoOficial(mvp.oficial)}</span>
-        </p>
-      )}
-
       <AnimatePresence>
         {error && (
           <motion.p
@@ -222,6 +224,23 @@ export default function VotacionMvp({ partidoId, activa }: { partidoId: string; 
             Cambiar mi voto
           </button>
         </div>
+      )}
+
+      {mvp.abierta && enLaLiga && (
+        <a
+          href={MVP_LALIGA}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-superficie-2 px-4 py-3 text-sm transition-transform active:scale-[0.98]"
+        >
+          <span>
+            <span className="block font-bold">Vota también al MVP oficial</span>
+            <span className="block text-xs text-texto-3">En la web de LaLiga, con tu cuenta de LaLiga</span>
+          </span>
+          <span aria-hidden className="text-xl text-texto-4">
+            ›
+          </span>
+        </a>
       )}
     </motion.section>
   );

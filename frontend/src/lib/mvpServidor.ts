@@ -80,8 +80,6 @@ export async function anunciarMvp(sb: SupabaseClient, enviar: (a: Aviso, ids: st
     const { data } = await sb.rpc("estado_mvp", { p_usuario: null, p_partido: id });
     const mvp = data as EstadoMvp | null;
     if (!mvp || mvp.abierta || horaMadrid() < 9) continue;
-    // El de FotMob llega con la sincronización: se le espera un rato
-    if (!mvp.oficial && ahora - Date.parse(mvp.cierra) < HORA / 2) continue;
     const aviso = avisoMvp(mvp);
     if (!aviso) continue;
     const { data: nuevo } = await sb
