@@ -19,6 +19,39 @@ export function etiquetaVuelta(b: { estado: EstadoLesion; vuelta: string | null 
   return { texto: `Vuelve ${FECHA_VUELTA.format(new Date(b.vuelta))}`, buena: false };
 }
 
+type PartidoSancion = { rival: string; fecha: string; competicion: string; estado: string };
+export type Sancion = { causa: "amarillas" | "roja" | "otra"; competicion: string | null; partidos: PartidoSancion[] };
+
+// De una sanción de Transfermarkt («Sancionado por roja (LaLiga)», con sus
+// fechas) a por qué es y qué partidos se pierde: los de esa competición entre
+// las dos fechas. partidos: los del Sevilla, del más antiguo al más nuevo.
+export function sancionDe(
+  b: { motivo: string; desde: string | null; vuelta: string | null },
+  partidos: PartidoSancion[],
+): Sancion {
+  const competicion = /\(([^)]+)\)\s*$/.exec(b.motivo)?.[1] ?? null;
+  const causa = /amarilla/i.test(b.motivo) ? "amarillas" : /roja/i.test(b.motivo) ? "roja" : "otra";
+  const enBd = competicion === "LaLiga" ? "Primera Division" : competicion;
+  const suyos = partidos.filter(
+    (p) =>
+      p.competicion !== "Amistoso" &&
+      (!enBd || p.competicion === enBd) &&
+      (!b.desde || p.fecha.slice(0, 10) >= b.desde.slice(0, 10)) &&
+      (!b.vuelta || p.fecha.slice(0, 10) <= b.vuelta.slice(0, 10)),
+  );
+  // Acumular amarillas siempre es un partido (normas de la RFEF, art. 34). Sin
+  // fecha de vuelta no se sabe cuántos son: no se inventa
+  return { causa, competicion, partidos: causa === "amarillas" ? suyos.slice(0, 1) : b.vuelta ? suyos : [] };
+}
+
+export const CAUSA_SANCION: Record<Sancion["causa"], string> = {
+  amarillas: "Acumulación de amarillas",
+  roja: "Tarjeta roja",
+  otra: "Sanción",
+};
+
+export const sancionCumplida = (s: Sancion) => s.partidos.length > 0 && s.partidos.every((p) => p.estado === "finalizado");
+
 const CLASE_BUENA = "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300";
 const CLASE_NORMAL = "bg-superficie-2 text-texto-2";
 export const claseVuelta = (buena: boolean) => (buena ? CLASE_BUENA : CLASE_NORMAL);

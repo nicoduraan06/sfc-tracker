@@ -3,6 +3,7 @@ import { CAMPOS_ELIMINATORIA, type DatosEliminatoria } from "@/lib/eliminatoria"
 import type { Partido } from "@/components/ProximoPartido";
 import type { ResultadoPartido } from "@/components/Racha";
 import type { FilaClasificacion } from "@/components/TablaClasificacion";
+import { sancionCumplida, sancionDe, type Sancion } from "@/lib/jugadores";
 import type { TipoNoticia } from "@/lib/noticias";
 import { supabase } from "@/lib/supabase";
 
@@ -85,6 +86,7 @@ export type Baja = {
   desde: string | null;
   vuelta: string | null;
   estado: EstadoLesion;
+  sancion: Sancion | null;
   delClub: boolean; // la ha contado el club en un parte (Transfermarkt aún no la tiene)
 };
 
@@ -330,6 +332,16 @@ export async function getBajas(): Promise<Baja[]> {
     getSeguimiento(),
   ]);
 
+  const sanciones = (data ?? []).filter((l) => l.tipo === "sancion");
+  const desdeSancion = sanciones.map((l) => l.desde as string | null).filter((d) => d !== null).sort()[0];
+  const { data: partidos } = sanciones.length
+    ? await supabase
+        .from("partidos")
+        .select("rival, fecha, competicion, estado")
+        .gte("fecha", desdeSancion ?? new Date().toISOString())
+        .order("fecha")
+    : { data: [] };
+
   const orden: Record<EstadoLesion, number> = { alta: 0, grupo: 1, baja: 2 };
   const lista = (data ?? []).map((l) => {
     const j = Array.isArray(l.jugadores) ? l.jugadores[0] : l.jugadores;
@@ -350,11 +362,15 @@ export async function getBajas(): Promise<Baja[]> {
       desde: (l.desde as string | null) ?? null,
       vuelta,
       estado,
+      sancion:
+        l.tipo === "sancion"
+          ? sancionDe({ motivo: l.motivo as string, desde: l.desde as string | null, vuelta: l.fecha_estimada_vuelta as string | null }, partidos ?? [])
+          : null,
       delClub: l.fuente === "oficial",
     };
   });
-  // Los que tienen el alta salen de la enfermería; primero los que ya vuelven
-  return lista.filter((b) => b.estado !== "alta").sort(
+  // Los que tienen el alta o ya han cumplido la sanción salen; primero los que ya vuelven
+  return lista.filter((b) => b.estado !== "alta" && !(b.sancion && sancionCumplida(b.sancion))).sort(
     (a, b) =>
       orden[a.estado] - orden[b.estado] || (a.vuelta ?? "9999").localeCompare(b.vuelta ?? "9999"),
   );
