@@ -150,4 +150,4 @@ cd ../backend && python test_precio.py   # y el resto de test_*.py
 
 ---
 
-Hecha por [nicoduraan06](https://github.com/nicoduraan06). Proyecto de aficionado, sin ánimo de lucro y sin relación con el Sevilla FC. Los escudos, nombres y marcas pertenecen a sus dueños.
+Hecha por [Nicolás Durán Rodríguez](https://github.com/nicoduraan06). Proyecto de aficionado, sin ánimo de lucro y sin relación con el Sevilla FC. Los escudos, nombres y marcas pertenecen a sus dueños.
