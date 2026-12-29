@@ -5,6 +5,7 @@ import { motion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import BorrarCuenta from "@/components/BorrarCuenta";
 import BotonInstalar from "@/components/BotonInstalar";
 import BotonNotificaciones from "@/components/BotonNotificaciones";
 import EditorFoto from "@/components/EditorFoto";
@@ -387,10 +388,14 @@ export default function PerfilPage() {
         </button>
       </Aparecer>
 
-      <div className="flex justify-center pb-4">
+      <div className="flex flex-col items-center gap-4 pb-4">
         <Boton variante="secundario" onClick={salir}>
           Cerrar sesión
         </Boton>
+        <Link href="/privacidad" className="toque text-sm text-texto-3 underline">
+          Privacidad
+        </Link>
+        <BorrarCuenta />
       </div>
     </main>
   );

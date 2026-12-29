@@ -175,6 +175,14 @@ function Formulario() {
           >
             {cargando ? "Un momento…" : modo === "entrar" ? "Iniciar sesión" : "Crear mi cuenta"}
           </button>
+          {modo === "registro" && (
+            <p className="text-center text-xs text-texto-3">
+              Al crearla aceptas cómo usamos tus datos:{" "}
+              <Link href="/privacidad" className="toque font-semibold text-acento">
+                privacidad
+              </Link>
+            </p>
+          )}
         </form>
       </section>
     </main>

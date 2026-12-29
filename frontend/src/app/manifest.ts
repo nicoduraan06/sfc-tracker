@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "PÍSALO",
     short_name: "PÍSALO",
     description:
-      "Dashboard visual del Sevilla FC: partidos, clasificación, plantilla y la porra del grupo.",
+      "La app sevillista: la porra con tus amigos, el partido en directo, cartas y toda la actualidad del Sevilla FC.",
     start_url: "/",
     scope: "/",
     display: "standalone",
