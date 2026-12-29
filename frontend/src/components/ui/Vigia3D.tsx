@@ -1,11 +1,12 @@
 "use client";
 
 import { useFrame, useThree } from "@react-three/fiber";
-import { Component, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 
 // Los móviles (sobre todo el iPhone) le quitan la gráfica a una web cuando van
-// justos de memoria: el lienzo 3D se queda en blanco y no vuelve solo. Estas dos
-// piezas lo detectan para que cada pantalla pueda seguir sin el 3D.
+// justos de memoria: el lienzo 3D se queda en blanco y no vuelve solo. Esta
+// pieza lo detecta para que cada pantalla pueda seguir sin el 3D (y Barrera3D,
+// si no llega ni a arrancar).
 
 const LATIDO_MS = 500;
 const LATIDOS_PERDIDOS = 8; // unos 4 segundos sin pintar nada
@@ -48,18 +49,4 @@ export function Vigia3D({ activo = true, onPerdida }: { activo?: boolean; onPerd
   }, [gl, activo]);
 
   return null;
-}
-
-// Alrededor del <Canvas>: si el 3D no llega ni a arrancar, no tumba la página
-export class Barrera3D extends Component<{ onFallo: () => void; children: React.ReactNode }, { roto: boolean }> {
-  state = { roto: false };
-  static getDerivedStateFromError() {
-    return { roto: true };
-  }
-  componentDidCatch() {
-    this.props.onFallo();
-  }
-  render() {
-    return this.state.roto ? null : this.props.children;
-  }
 }

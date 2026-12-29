@@ -9,7 +9,7 @@ import Revelado from "@/components/cartas/Revelado";
 import type { ColorBola, FaseSala } from "@/components/gachapon/Escena";
 import Hoja from "@/components/ui/Hoja";
 import Moneda from "@/components/ui/Moneda";
-import { Barrera3D } from "@/components/ui/Vigia3D";
+import { Barrera3D } from "@/components/ui/Barrera3D";
 import { revisarLogros } from "@/lib/avisoLogro";
 import { avisarCambioSaldo } from "@/lib/bilardines";
 import {
@@ -33,8 +33,9 @@ type Fase = FaseSala;
 // La escena 3D solo se carga en el navegador (Three.js no funciona en el servidor)
 const cargarEscena = () => import("@/components/gachapon/Escena");
 const Escena = dynamic(cargarEscena, { ssr: false });
-// Si se entra directamente, se pide ya, sin esperar a que arranque la página
-if (typeof window !== "undefined") void cargarEscena().catch(() => {});
+// Si se entra directamente, se pide ya, sin esperar a que arranque la página. Se
+// mira la dirección porque precargar el enlace del menú también ejecuta esto
+if (typeof window !== "undefined" && location.pathname.startsWith("/gachapon")) void cargarEscena().catch(() => {});
 
 // Veces que se vuelve a montar la sala 3D antes de seguir sin ella
 const REINTENTOS = 2;

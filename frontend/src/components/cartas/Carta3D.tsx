@@ -4,7 +4,7 @@ import { animate, motion, useMotionTemplate, useMotionValue, useSpring, useTrans
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import type { Control } from "@/components/cartas/CartaWebGL";
-import { Barrera3D } from "@/components/ui/Vigia3D";
+import { Barrera3D } from "@/components/ui/Barrera3D";
 import {
   HOLO,
   HOLO_OPACIDAD,
