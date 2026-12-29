@@ -6,6 +6,7 @@ import TarjetaCompeticion from "@/components/cuadro/TarjetaCompeticion";
 import ProximoPartido from "@/components/ProximoPartido";
 import Racha from "@/components/Racha";
 import Resumen from "@/components/Resumen";
+import AccesoInicio from "@/components/AccesoInicio";
 import Saludo from "@/components/Saludo";
 import TablaClasificacion from "@/components/TablaClasificacion";
 import UltimaHora from "@/components/UltimaHora";
@@ -46,6 +47,7 @@ export default async function Home() {
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 pt-5">
       <div className="flex flex-col gap-4">
         <Saludo />
+        <AccesoInicio />
         <AccesoResumen />
         {partido ? (
           <div data-tutorial="partido">

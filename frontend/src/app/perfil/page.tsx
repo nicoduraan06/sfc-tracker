@@ -1,5 +1,6 @@
 "use client";
 
+import Acceso from "@/components/Acceso";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -10,7 +11,7 @@ import EditorFoto from "@/components/EditorFoto";
 import ResumenLogros from "@/components/logros/ResumenLogros";
 import PreferenciasAvisos from "@/components/PreferenciasAvisos";
 import Avatar from "@/components/ui/Avatar";
-import { Boton, BotonEnlace } from "@/components/ui/Boton";
+import { Boton } from "@/components/ui/Boton";
 import Aparecer from "@/components/ui/Aparecer";
 import { nombreCorto } from "@/lib/equipos";
 import { quitarFoto } from "@/lib/fotos";
@@ -107,8 +108,8 @@ export default function PerfilPage() {
     return (
       <main className="mx-auto max-w-md px-4 pt-10">
         <div className="tarjeta flex flex-col items-center gap-4 p-8 text-center">
-          <h1 className="font-medium">Entra con tu cuenta para ver tu perfil.</h1>
-          <BotonEnlace href="/login?siguiente=/perfil">Entrar o crear cuenta</BotonEnlace>
+          <h1 className="font-medium">Crea tu cuenta o inicia sesión para ver tu perfil.</h1>
+          <Acceso siguiente="/perfil" />
         </div>
       </main>
     );

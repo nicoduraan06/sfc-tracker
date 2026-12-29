@@ -1,10 +1,10 @@
 "use client";
 
+import Acceso from "@/components/Acceso";
 import { animate, motion, useMotionValue, useTransform } from "motion/react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import Aparecer from "@/components/ui/Aparecer";
-import { BotonEnlace } from "@/components/ui/Boton";
 import Moneda from "@/components/ui/Moneda";
 import Moneda3D from "@/components/ui/Moneda3D";
 import PresentacionBilardin from "@/components/PresentacionBilardin";
@@ -71,8 +71,8 @@ export default function MonederoPage() {
       <main className="mx-auto max-w-md px-4 pt-10">
         <div className="tarjeta flex flex-col items-center gap-4 p-8 text-center">
           <Moneda tamano={72} />
-          <h1 className="font-medium">Entra con tu cuenta para ver tus Bilardines.</h1>
-          <BotonEnlace href="/login?siguiente=/monedero">Entrar o crear cuenta</BotonEnlace>
+          <h1 className="font-medium">Crea tu cuenta o inicia sesión para ver tus Bilardines.</h1>
+          <Acceso siguiente="/monedero" />
         </div>
       </main>
     );

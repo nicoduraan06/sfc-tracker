@@ -90,12 +90,13 @@ function Sesion() {
   if (usuario === undefined) return <span className="size-9" />;
 
   if (usuario === null) {
+    if (pathname === "/login") return null;
     return (
       <Link
         href="/login"
-        className="rounded-full bg-sevilla px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-sevilla/30 transition-transform active:scale-95"
+        className="rounded-full bg-sevilla px-3.5 py-2 text-sm font-semibold whitespace-nowrap text-white shadow-lg shadow-sevilla/30 transition-transform active:scale-95"
       >
-        Entrar
+        Iniciar sesión
       </Link>
     );
   }

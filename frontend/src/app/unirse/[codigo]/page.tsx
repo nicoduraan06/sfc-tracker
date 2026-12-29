@@ -1,10 +1,11 @@
 "use client";
 
+import Acceso from "@/components/Acceso";
 import { motion } from "motion/react";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import Avatar from "@/components/ui/Avatar";
-import { Boton, BotonEnlace } from "@/components/ui/Boton";
+import { Boton } from "@/components/ui/Boton";
 import { unirseLiga, verInvitacion } from "@/lib/ligas";
 import { useUsuario } from "@/lib/useUsuario";
 
@@ -62,9 +63,7 @@ export default function UnirsePage() {
           <div className="mt-5 w-full">
             {usuario === null && (
               <>
-                <BotonEnlace href={`/login?siguiente=/unirse/${codigo}`} className="w-full">
-                  Entrar o crear cuenta para unirme
-                </BotonEnlace>
+                <Acceso siguiente={`/unirse/${codigo}`} />
                 <p className="mt-3 text-xs text-texto-4">
                   Al entrar volverás aquí para confirmar.
                 </p>

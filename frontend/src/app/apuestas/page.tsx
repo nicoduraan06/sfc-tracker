@@ -3,6 +3,7 @@
 // Todas tus apuestas: arriba tus números y debajo cada boleto, partido a
 // partido, con filtro de ganadas y falladas. Solo las ves tú (como en la porra).
 
+import Acceso from "@/components/Acceso";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Ticket, cuotaFinal, estado, type BoletoConResultado } from "@/components/porra/MisBoletos";
@@ -128,8 +129,8 @@ export default function ApuestasPage() {
       <main className="mx-auto max-w-md px-4 pt-10">
         <div className="tarjeta flex flex-col items-center gap-4 p-8 text-center">
           <span className="text-5xl">🎟️</span>
-          <h1 className="font-medium">Entra con tu cuenta para ver tus apuestas.</h1>
-          <BotonEnlace href="/login?siguiente=/apuestas">Entrar o crear cuenta</BotonEnlace>
+          <h1 className="font-medium">Crea tu cuenta o inicia sesión para ver tus apuestas.</h1>
+          <Acceso siguiente="/apuestas" />
         </div>
       </main>
     );

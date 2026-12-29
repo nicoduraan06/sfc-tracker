@@ -1,7 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useRef, useState } from "react";
 import Captcha, { CLAVE_CAPTCHA, type CaptchaRef } from "@/components/Captcha";
 import { supabase } from "@/lib/supabase";
 import { useUsuario } from "@/lib/useUsuario";
@@ -11,9 +11,9 @@ type Modo = "entrar" | "registro";
 function traducirError(mensaje: string, modo: Modo) {
   const m = mensaje.toLowerCase();
   if (m.includes("invalid login credentials"))
-    return "Email o contraseña incorrectos.";
+    return "Email o contraseña incorrectos. Si aún no tienes cuenta, elige «Crear cuenta».";
   if (m.includes("already registered"))
-    return "Ese email ya tiene cuenta. Prueba a entrar.";
+    return "Ese email ya tiene cuenta. Elige «Iniciar sesión» para entrar con él.";
   if (m.includes("password should be at least"))
     return "La contraseña debe tener al menos 6 caracteres.";
   if (m.includes("captcha"))
@@ -66,10 +66,27 @@ function Campo({
   );
 }
 
+const MODOS: { modo: Modo; titulo: string; texto: string }[] = [
+  { modo: "registro", titulo: "Crear cuenta", texto: "¿Primera vez aquí? Regístrate gratis en un momento." },
+  { modo: "entrar", titulo: "Iniciar sesión", texto: "¿Ya te registraste? Entra con tu email y tu contraseña." },
+];
+
 export default function LoginPage() {
+  return (
+    <Suspense>
+      <Formulario />
+    </Suspense>
+  );
+}
+
+function Formulario() {
   const router = useRouter();
   const usuario = useUsuario();
-  const [modo, setModo] = useState<Modo>("entrar");
+  // ?modo=registro abre directamente "Crear cuenta"
+  const pedido = useSearchParams().get("modo") === "registro" ? "registro" : "entrar";
+  const [elegido, setElegido] = useState<Modo | null>(null);
+  const modo = elegido ?? pedido;
+  const actual = MODOS.find((m) => m.modo === modo)!;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [nombre, setNombre] = useState("");
@@ -126,9 +143,26 @@ export default function LoginPage() {
   return (
     <main className="mx-auto w-full max-w-md px-4 py-10">
       <section className="tarjeta p-6">
-        <h1 className="text-2xl font-black tracking-tight">
-          {modo === "entrar" ? "Entrar" : "Crear cuenta"}
-        </h1>
+        <div className="flex rounded-full bg-superficie-2 p-1">
+          {MODOS.map((m) => (
+            <button
+              key={m.modo}
+              type="button"
+              aria-pressed={modo === m.modo}
+              onClick={() => {
+                setElegido(m.modo);
+                setError(null);
+              }}
+              className={`flex-1 rounded-full py-2.5 text-sm font-bold transition-colors ${
+                modo === m.modo ? "bg-sevilla text-white shadow" : "text-texto-2"
+              }`}
+            >
+              {m.titulo}
+            </button>
+          ))}
+        </div>
+        <h1 className="mt-6 text-2xl font-black tracking-tight">{actual.titulo}</h1>
+        <p className="mt-1 text-sm text-texto-3">{actual.texto}</p>
 
         <form onSubmit={enviar} className="mt-6 flex flex-col gap-4">
           {modo === "registro" && (
@@ -166,27 +200,9 @@ export default function LoginPage() {
             disabled={cargando}
             className="rounded-full bg-gradient-to-b from-[#ef1b2a] to-sevilla px-4 py-3.5 font-bold text-white shadow-lg shadow-sevilla/30 transition-transform active:scale-[0.97] disabled:opacity-60"
           >
-            {cargando
-              ? "Un momento…"
-              : modo === "entrar"
-                ? "Entrar"
-                : "Crear cuenta"}
+            {cargando ? "Un momento…" : modo === "entrar" ? "Iniciar sesión" : "Crear mi cuenta"}
           </button>
         </form>
-
-        <p className="mt-4 text-center text-sm text-texto-3">
-          {modo === "entrar" ? "¿Primera vez?" : "¿Ya tienes cuenta?"}{" "}
-          <button
-            type="button"
-            onClick={() => {
-              setModo(modo === "entrar" ? "registro" : "entrar");
-              setError(null);
-            }}
-            className="toque font-semibold text-acento-2 hover:underline"
-          >
-            {modo === "entrar" ? "Crea tu cuenta" : "Entra"}
-          </button>
-        </p>
       </section>
     </main>
   );

@@ -1,10 +1,10 @@
 "use client";
 
+import Acceso from "@/components/Acceso";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import Medalla, { NOMBRE_NIVEL } from "@/components/logros/Medalla";
 import Aparecer from "@/components/ui/Aparecer";
-import { BotonEnlace } from "@/components/ui/Boton";
 import Hoja from "@/components/ui/Hoja";
 import { getLogros, logrosNuevos, marcarVistos, type Logro } from "@/lib/logros";
 import { useUsuario } from "@/lib/useUsuario";
@@ -38,8 +38,8 @@ export default function LogrosPage() {
       <main className="mx-auto max-w-md px-4 pt-10">
         <div className="tarjeta flex flex-col items-center gap-4 p-8 text-center">
           <span className="text-5xl">🏅</span>
-          <h1 className="font-medium">Entra con tu cuenta para ver tus logros.</h1>
-          <BotonEnlace href="/login?siguiente=/logros">Entrar o crear cuenta</BotonEnlace>
+          <h1 className="font-medium">Crea tu cuenta o inicia sesión para ver tus logros.</h1>
+          <Acceso siguiente="/logros" />
         </div>
       </main>
     );

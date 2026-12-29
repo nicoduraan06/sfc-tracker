@@ -4,10 +4,10 @@
 // derecha para avanzar, a la izquierda para volver; pasan solas cada 8 s y se
 // paran mientras mantienes el dedo.
 
+import Acceso from "@/components/Acceso";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { BotonEnlace } from "@/components/ui/Boton";
 import { RAREZAS, imagenCarta } from "@/lib/cartas";
 import { textoCuota, textoSeleccion } from "@/lib/cuotas";
 import { nombreCorto } from "@/lib/equipos";
@@ -82,11 +82,9 @@ export default function ResumenPage() {
         <div className="tarjeta flex flex-col items-center gap-4 p-8 text-center">
           <span className="text-5xl">🎁</span>
           <h1 className="font-medium">
-            Entra con tu cuenta para ver tu resumen de temporada.
+            Crea tu cuenta o inicia sesión para ver tu resumen de temporada.
           </h1>
-          <BotonEnlace href="/login?siguiente=/resumen">
-            Entrar o crear cuenta
-          </BotonEnlace>
+          <Acceso siguiente="/resumen" />
         </div>
       </main>
     );

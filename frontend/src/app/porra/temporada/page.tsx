@@ -3,10 +3,10 @@
 // Hacer (o cambiar) la porra de temporada: puesto final del Sevilla en LaLiga,
 // máximo goleador y máximo asistidor. Se puede cambiar hasta que cierre.
 
+import Acceso from "@/components/Acceso";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BotonEnlace } from "@/components/ui/Boton";
 import {
   cuandoCierra,
   getPorraTemporada,
@@ -64,8 +64,8 @@ export default function PorraTemporadaPage() {
       <main className="mx-auto max-w-md px-4 pt-10">
         <div className="tarjeta flex flex-col items-center gap-4 p-8 text-center">
           <span className="text-5xl">🏆</span>
-          <h1 className="font-medium">Entra con tu cuenta para hacer la porra de temporada.</h1>
-          <BotonEnlace href="/login?siguiente=/porra/temporada">Entrar o crear cuenta</BotonEnlace>
+          <h1 className="font-medium">Crea tu cuenta o inicia sesión para hacer la porra de temporada.</h1>
+          <Acceso siguiente="/porra/temporada" />
         </div>
       </main>
     );

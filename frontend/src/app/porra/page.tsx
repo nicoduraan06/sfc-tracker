@@ -1,11 +1,11 @@
 "use client";
 
+import Acceso from "@/components/Acceso";
 import { useEffect, useState } from "react";
 import MiLiga from "@/components/MiLiga";
 import BoletoPorra, { type MisBoletos } from "@/components/porra/BoletoPorra";
 import ComoFunciona from "@/components/porra/ComoFunciona";
 import type { PartidoPorra } from "@/components/porra/Marcador";
-import { BotonEnlace } from "@/components/ui/Boton";
 import { type BoletoApostado, type Modelo } from "@/lib/cuotas";
 import { supabase } from "@/lib/supabase";
 import TarjetaTemporada from "@/components/porra/TarjetaTemporada";
@@ -128,7 +128,7 @@ export default function PorraPage() {
           <div className="tarjeta flex flex-col items-center gap-4 p-8 text-center">
             <span className="text-5xl">🎟️</span>
             <p className="font-medium">Para jugar a la porra necesitas una cuenta.</p>
-            <BotonEnlace href="/login?siguiente=/porra">Entrar o crear cuenta</BotonEnlace>
+            <Acceso siguiente="/porra" />
           </div>
         </>
       )}

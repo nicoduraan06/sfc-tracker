@@ -1,11 +1,12 @@
 "use client";
 
+import Acceso from "@/components/Acceso";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import Avatar from "@/components/ui/Avatar";
-import { Boton, BotonEnlace } from "@/components/ui/Boton";
+import { Boton } from "@/components/ui/Boton";
 import Hoja from "@/components/ui/Hoja";
 import { crearLiga, getClasificacionLiga, getMisLigas, unirseLiga, type Liga, type Miembro } from "@/lib/ligas";
 import { useUsuario } from "@/lib/useUsuario";
@@ -157,8 +158,8 @@ export default function LigasPage() {
       {usuario === null && (
         <div className="tarjeta flex flex-col items-center gap-4 p-8 text-center">
           <span className="text-5xl">🏆</span>
-          <h1 className="font-medium">Entra con tu cuenta para ver tus ligas.</h1>
-          <BotonEnlace href="/login?siguiente=/ligas">Entrar o crear cuenta</BotonEnlace>
+          <h1 className="font-medium">Crea tu cuenta o inicia sesión para ver tus ligas.</h1>
+          <Acceso siguiente="/ligas" />
         </div>
       )}
 

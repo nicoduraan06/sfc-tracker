@@ -1,5 +1,6 @@
 "use client";
 
+import Acceso from "@/components/Acceso";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -7,7 +8,7 @@ import { useEffect, useState } from "react";
 import Coleccionistas from "@/components/cartas/Coleccionistas";
 import RondaProgreso from "@/components/RondaProgreso";
 import Avatar from "@/components/ui/Avatar";
-import { Boton, BotonEnlace } from "@/components/ui/Boton";
+import { Boton } from "@/components/ui/Boton";
 import { getColeccionLiga, getJoyasLiga, type Coleccionista, type Joya } from "@/lib/cartas";
 import { nombreCorto } from "@/lib/equipos";
 import {
@@ -211,8 +212,8 @@ export default function LigaPage() {
       <main className="mx-auto max-w-md px-4 pt-10">
         <div className="tarjeta flex flex-col items-center gap-4 p-8 text-center">
           <span className="text-5xl">🏆</span>
-          <h1 className="font-medium">Entra con tu cuenta para ver esta liga.</h1>
-          <BotonEnlace href={`/login?siguiente=/ligas/${id}`}>Entrar o crear cuenta</BotonEnlace>
+          <h1 className="font-medium">Crea tu cuenta o inicia sesión para ver esta liga.</h1>
+          <Acceso siguiente={`/ligas/${id}`} />
         </div>
       </main>
     );

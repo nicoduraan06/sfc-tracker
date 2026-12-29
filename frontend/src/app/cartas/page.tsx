@@ -1,7 +1,7 @@
 "use client";
 
+import Acceso from "@/components/Acceso";
 import { AnimatePresence, motion } from "motion/react";
-import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import Casilla from "@/components/cartas/Casilla";
 import Moneda from "@/components/ui/Moneda";
@@ -102,10 +102,8 @@ export default function CartasPage() {
       <div className="tarjeta flex flex-col items-center gap-3 p-8 text-center">
         <span className="text-5xl">🃏</span>
         <h1 className="text-2xl font-black">Tu álbum de cartas</h1>
-        <p className="text-texto-3">Entra con tu cuenta para coleccionar las cartas del Sevilla.</p>
-        <Link href="/login?siguiente=/cartas" className="rounded-full bg-sevilla px-6 py-3 font-bold text-white">
-          Entrar
-        </Link>
+        <p className="text-texto-3">Crea tu cuenta o inicia sesión para coleccionar las cartas del Sevilla.</p>
+        <Acceso siguiente="/cartas" />
       </div>
       </main>
     );
