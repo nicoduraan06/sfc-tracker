@@ -40,7 +40,7 @@ export default function UnirsePage() {
       {info === null && (
         <div className="tarjeta p-8 text-center">
           <p className="text-4xl">🤔</p>
-          <p className="mt-3 font-bold">Esta invitación no es válida</p>
+          <h1 className="mt-3 font-bold">Esta invitación no es válida</h1>
           <p className="mt-1 text-sm text-texto-3">Pide a tu amigo que te la vuelva a mandar.</p>
         </div>
       )}

@@ -20,9 +20,21 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const DESCRIPCION = "La app sevillista: la porra con tus amigos, el partido en directo, cartas y toda la actualidad del Sevilla FC.";
+
 export const metadata: Metadata = {
   title: "PÍSALO",
-  description: "Dashboard visual del Sevilla FC",
+  metadataBase: new URL("https://sfc-tracker.vercel.app"),
+  description: DESCRIPCION,
+  // La vista previa al mandar un enlace (p. ej. la invitación a una liga por WhatsApp)
+  openGraph: {
+    title: "PÍSALO",
+    description: DESCRIPCION,
+    siteName: "PÍSALO",
+    locale: "es_ES",
+    type: "website",
+    images: [{ url: "/icons/icon-512.png", width: 512, height: 512 }],
+  },
   icons: { apple: "/icons/apple-touch-icon.png" },
   appleWebApp: {
     capable: true,
