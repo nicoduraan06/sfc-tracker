@@ -179,7 +179,7 @@ export default function VotacionMvp({ partidoId, activa }: { partidoId: string; 
 
       {!votando && mvp.oficial && (
         <p className="mt-3 flex items-baseline justify-between gap-3 rounded-2xl bg-superficie-2 px-4 py-3 text-sm">
-          <span className="shrink-0 text-texto-3">Mejor del partido en FotMob</span>
+          <span className="shrink-0 text-texto-3">Mejor según FotMob</span>
           <span className="text-right font-bold">{textoOficial(mvp.oficial)}</span>
         </p>
       )}

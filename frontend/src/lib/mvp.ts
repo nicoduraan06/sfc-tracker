@@ -106,7 +106,7 @@ const conComa = (nota: string | null) => nota?.replace(".", ",") ?? null;
 
 // «Jon Guridi · 8,5»; de un rival, también su equipo
 export const textoOficial = (o: Oficial) =>
-  `${o.nombre}${o.del_sevilla || !o.equipo ? "" : ` (${o.equipo})`}${o.nota ? ` · ${conComa(o.nota)}` : ""}`;
+  `${o.nombre}${o.del_sevilla || !o.equipo ? "" : ` (${o.equipo})`}${o.nota ? `\u00a0·\u00a0${conComa(o.nota)}` : ""}`;
 
 // El aviso al cerrarse la votación: los dos MVP juntos, para no mandar dos
 export function avisoMvp(mvp: EstadoMvp): { titulo: string; texto: string } | null {
