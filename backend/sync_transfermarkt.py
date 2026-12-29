@@ -1,29 +1,33 @@
 """Plantilla completa del Sevilla desde Transfermarkt (una vez al día).
 
-Usa la API abierta transfermarkt-api (https://github.com/felipeall/transfermarkt-api),
-que permite unas 2 peticiones cada 3 segundos; con ~26 jugadores y 6 consultas
-por jugador tarda unos 4-5 minutos, por eso va en su propio flujo diario y no
-en la sincronización de cada 30 minutos.
+Usa la librería abierta transfermarkt-api (https://github.com/felipeall/transfermarkt-api),
+que lee Transfermarkt directamente. Su servidor público de pruebas
+(transfermarkt-api.fly.dev), que se cae a menudo, queda de reserva por si
+Transfermarkt bloquea la petición. Con ~26 jugadores y 6 consultas por jugador va
+en su propio flujo y no en la sincronización de cada 30 minutos.
 
 Por cada jugador guarda: foto, dorsal, posición, ficha personal, valor de
 mercado (y su historial), trayectoria, estadísticas de la temporada por
 competición y bajas actuales (lesiones y sanciones).
 """
 
+import asyncio
 import re
 import time
 import unicodedata
 from datetime import date, timedelta
 
 import httpx
+from transfermarkt_api import NotFound, Transfermarkt, TransfermarktError
 
 from main import get_temporada_id, supabase
 from sync_lesiones import sigue_de_baja
 
-TM_API = "https://transfermarkt-api.fly.dev"
+TM_RESERVA = "https://transfermarkt-api.fly.dev"
 TM_SEVILLA_ID = "368"
 TEMPORADA_TM = "2026"  # año de inicio de la temporada, como lo usa Transfermarkt
-PAUSA = 1.6  # segundos entre peticiones para respetar el límite de la API
+PAUSA = 0.5  # segundos entre peticiones, para no molestar a Transfermarkt
+PAUSA_RESERVA = 1.6  # el servidor de reserva admite 2 cada 3 segundos
 
 # Posición detallada de Transfermarkt -> grupo que usa la web
 GRUPOS = {
@@ -104,11 +108,25 @@ DIAS_CAIDA = 7
 cliente = httpx.Client(headers={"User-Agent": "PISALO/1.0 (uso personal)"}, timeout=60)
 
 
+async def _directo(ruta: str) -> dict:
+    """«/players/123/injuries» -> player_injuries("123")"""
+    que, a, b = ruta.strip("/").split("/", 2)
+    async with Transfermarkt(timeout=30) as api:
+        metodo = api.search_clubs(b) if a == "search" else getattr(api, f"{que.removesuffix('s')}_{b}")(a)
+        return (await metodo).model_dump(mode="json", by_alias=True)
+
+
 def tm(ruta: str) -> dict:
-    """Petición a la API respetando su límite (reintenta si contesta 429)."""
+    time.sleep(PAUSA)
+    try:
+        return asyncio.run(_directo(ruta))
+    except NotFound:
+        raise
+    except TransfermarktError as error:
+        print(f"Transfermarkt directo: {error!r}. Se prueba el servidor de reserva")
     for intento in range(4):
-        time.sleep(PAUSA * (intento + 1))
-        r = cliente.get(f"{TM_API}{ruta}")
+        time.sleep(PAUSA_RESERVA * (intento + 1))
+        r = cliente.get(f"{TM_RESERVA}{ruta}")
         if r.status_code == 429:
             continue
         r.raise_for_status()
@@ -277,6 +295,37 @@ def completar_fichados() -> int:
         if len(suyos) == 1 and suyos[0].get("jersey"):
             datos = {"dorsal": int(suyos[0]["jersey"]), "fecha_nacimiento": (suyos[0].get("dateOfBirth") or "")[:10] or None}
             supabase.table("jugadores").update(datos).eq("id", j["id"]).execute()
+            puestos += 1
+    return puestos
+
+
+def precio_de(traspasos: list[dict], llega: bool, fecha: str) -> float | None:
+    """Lo que costó, en millones, el traspaso de esos días desde o hacia el Sevilla."""
+    lado = "clubTo" if llega else "clubFrom"
+    for t in traspasos:
+        if t[lado]["id"] == TM_SEVILLA_ID and t.get("fee") and t.get("date"):
+            if abs((date.fromisoformat(t["date"][:10]) - date.fromisoformat(fecha[:10])).days) <= 45:
+                return round(t["fee"] / 1_000_000, 2)
+    return None
+
+
+def completar_precios() -> int:
+    """El precio de los fichajes y ventas que el club no dijo (o lo dio la prensa)."""
+    filas = (
+        supabase.table("fichajes")
+        .select("slug, tipo, fecha, jugadores(tm_id)")
+        .in_("tipo", ["fichaje", "venta"])
+        .or_("importe.is.null,importe_prensa.is.true")
+        .gte("fecha", (date.today() - timedelta(days=60)).isoformat())
+        .execute()
+        .data
+    )
+    puestos = 0
+    for f in filas:
+        tm_id = (f.get("jugadores") or {}).get("tm_id")
+        precio = tm_id and precio_de(tm(f"/players/{tm_id}/transfers").get("transfers", []), f["tipo"] == "fichaje", f["fecha"])
+        if precio:
+            supabase.table("fichajes").update({"importe": precio, "importe_prensa": False}).eq("slug", f["slug"]).execute()
             puestos += 1
     return puestos
 
@@ -467,6 +516,11 @@ def sync_transfermarkt() -> dict:
     lesionados_tm = list({b["jugador_id"] for b in bajas if b["tipo"] == "lesion"})
     if lesionados_tm:
         supabase.table("lesiones").delete().eq("fuente", "oficial").in_("jugador_id", lesionados_tm).execute()
+
+    try:
+        completar_precios()
+    except Exception as error:  # noqa: BLE001 - es un extra
+        print("Precios sin completar:", error)
 
     return {"jugadores": jugadores_ok, "bajas": len(bajas), "errores": errores}
 

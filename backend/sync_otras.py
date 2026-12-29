@@ -9,6 +9,7 @@ duplicarlos.
 import re
 
 import httpx
+from transfermarkt_api import TransfermarktError
 
 from main import get_temporada_id, supabase
 
@@ -151,7 +152,6 @@ def _eventos() -> list[dict]:
     return list(eventos.values())
 
 
-TM_BUSCAR = "https://transfermarkt-api.fly.dev/clubs/search/{}"
 TM_ESCUDO = "https://tmssl.akamaized.net/images/wappen/head/{}.png"
 
 
@@ -160,12 +160,12 @@ def _escudo_transfermarkt(nombre: str) -> str | None:
     de categorías inferiores). Se queda con el primer club del primer equipo
     (no filiales ni juveniles)."""
     try:
-        r = httpx.get(TM_BUSCAR.format(nombre), timeout=20)
-        r.raise_for_status()
-        for club in r.json().get("results", []):
+        from sync_transfermarkt import tm  # aquí dentro: solo hace falta con rivales sin escudo
+
+        for club in tm(f"/clubs/search/{nombre}").get("results", []):
             if not re.search(r"\b(U\d\d|B|II|Juvenil|Youth)$", club["name"]):
                 return TM_ESCUDO.format(club["id"])
-    except (httpx.HTTPError, ValueError, KeyError):
+    except (httpx.HTTPError, TransfermarktError, ValueError, KeyError):
         pass
     return None
 

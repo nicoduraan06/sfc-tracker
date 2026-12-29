@@ -10,6 +10,10 @@ on:
     - cron: "0 12 * * *"
     - cron: "0 18 * * *"
   workflow_dispatch:
+  # Al cambiarla, para saber al momento si funciona en GitHub
+  push:
+    branches: [main]
+    paths: [backend/sync_transfermarkt.py]
 
 concurrency:
   group: sync-plantilla
