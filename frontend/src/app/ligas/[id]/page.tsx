@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import Coleccionistas from "@/components/cartas/Coleccionistas";
 import RondaProgreso from "@/components/RondaProgreso";
 import Avatar from "@/components/ui/Avatar";
-import { Boton } from "@/components/ui/Boton";
+import { Boton, BotonEnlace } from "@/components/ui/Boton";
 import { getColeccionLiga, getJoyasLiga, type Coleccionista, type Joya } from "@/lib/cartas";
 import { nombreCorto } from "@/lib/equipos";
 import {
@@ -113,6 +113,7 @@ export default function LigaPage() {
   const [coleccion, setColeccion] = useState<Coleccionista[]>([]);
   const [joyas, setJoyas] = useState<Joya[]>([]);
   const [aviso, setAviso] = useState<string | null>(null);
+  const [error, setError] = useState(false);
   const [confirmarSalida, setConfirmarSalida] = useState(false);
 
   useEffect(() => {
@@ -179,7 +180,7 @@ export default function LigaPage() {
       );
     }
 
-    cargar();
+    cargar().catch(() => !cancelado && setError(true));
     return () => {
       cancelado = true;
     };
@@ -196,23 +197,34 @@ export default function LigaPage() {
 
   async function salir() {
     if (!usuario || !liga) return;
-    await salirDeLiga(liga.id, usuario.id);
-    router.push("/ligas");
+    try {
+      await salirDeLiga(liga.id, usuario.id);
+      router.push("/ligas");
+    } catch {
+      setConfirmarSalida(false);
+      setAviso("No se ha podido salir de la liga. Inténtalo en un rato.");
+    }
   }
 
   if (usuario === null) {
     return (
-      <main className="mx-auto max-w-2xl px-4 pt-6">
-        <Link href="/login" className="text-acento">Entra para ver esta liga →</Link>
+      <main className="mx-auto max-w-md px-4 pt-10">
+        <div className="tarjeta flex flex-col items-center gap-4 p-8 text-center">
+          <span className="text-5xl">🏆</span>
+          <h1 className="font-medium">Entra con tu cuenta para ver esta liga.</h1>
+          <BotonEnlace href={`/login?siguiente=/ligas/${id}`}>Entrar o crear cuenta</BotonEnlace>
+        </div>
       </main>
     );
   }
 
-  if (liga === null) {
+  if (liga === null || (error && !liga)) {
     return (
       <main className="mx-auto flex max-w-2xl flex-col gap-4 px-4 pt-6">
-        <p className="text-texto-3">Esta liga no existe o no eres miembro.</p>
-        <Link href="/ligas" className="text-acento">← Tus ligas</Link>
+        <h1 className="text-texto-3">
+          {error ? "No se ha podido cargar la liga. Inténtalo en un rato." : "Esta liga no existe o no eres miembro."}
+        </h1>
+        <Link href="/ligas" className="toque self-start text-acento">← Tus ligas</Link>
       </main>
     );
   }
@@ -223,7 +235,7 @@ export default function LigaPage() {
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 pt-6">
-      <Link href="/ligas" className="px-1 text-sm font-medium text-acento">
+      <Link href="/ligas" className="toque self-start px-1 text-sm font-medium text-acento">
         ← Tus ligas
       </Link>
 
@@ -406,7 +418,7 @@ export default function LigaPage() {
             <button
               type="button"
               onClick={() => setConfirmarSalida(true)}
-              className="text-sm font-medium text-texto-4"
+              className="toque text-sm font-medium text-texto-4"
             >
               Salir de la liga
             </button>

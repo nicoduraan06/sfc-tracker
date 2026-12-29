@@ -38,7 +38,7 @@ export default function LogrosPage() {
       <main className="mx-auto max-w-md px-4 pt-10">
         <div className="tarjeta flex flex-col items-center gap-4 p-8 text-center">
           <span className="text-5xl">🏅</span>
-          <p className="font-medium">Entra con tu cuenta para ver tus logros.</p>
+          <h1 className="font-medium">Entra con tu cuenta para ver tus logros.</h1>
           <BotonEnlace href="/login?siguiente=/logros">Entrar o crear cuenta</BotonEnlace>
         </div>
       </main>
@@ -51,12 +51,12 @@ export default function LogrosPage() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 pt-6 pb-4">
       <div className="px-1">
-        <Link href="/perfil" className="text-sm font-medium text-acento">
+        <Link href="/perfil" className="toque text-sm font-medium text-acento">
           ← Perfil
         </Link>
         <h1 className="mt-2 text-3xl font-black tracking-tight">Logros</h1>
         <p className="text-texto-3">
-          {logros ? `Tienes ${hechos} de ${logros.length}. Toca una medalla para ver cómo se gana.` : "Cargando…"}
+          {logros ? `Tienes ${hechos} de ${logros.length}. Toca una medalla para ver cómo se gana.` : error ? "" : "Cargando…"}
         </p>
       </div>
 

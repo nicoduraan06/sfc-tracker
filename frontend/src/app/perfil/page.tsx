@@ -42,15 +42,16 @@ const formatoMes = new Intl.DateTimeFormat("es-ES", { month: "long", year: "nume
 const formatoDia = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short" });
 
 async function cargarPerfil(usuarioId: string) {
-  const [{ data: porras }, ligas] = await Promise.all([
+  const [{ data: porras, error }, ligas] = await Promise.all([
     supabase
       .from("porras")
       .select(
         "partido_id, goles_local, goles_visitante, boletos(id), puntos_obtenidos, exacto, partidos(rival, fecha, es_local, estado, goles_sevilla, goles_rival)",
       )
       .eq("usuario_id", usuarioId),
-    getMisLigas().catch(() => []),
+    getMisLigas(),
   ]);
+  if (error) throw error;
 
   const conPuesto: LigaConPuesto[] = await Promise.all(
     ligas.map(async (l) => {
@@ -83,6 +84,7 @@ export default function PerfilPage() {
   const usuario = useUsuario();
   const router = useRouter();
   const [datos, setDatos] = useState<Awaited<ReturnType<typeof cargarPerfil>> | null>(null);
+  const [fallo, setFallo] = useState(false);
   const [editando, setEditando] = useState(false);
   const [nombreNuevo, setNombreNuevo] = useState("");
   const [archivo, setArchivo] = useState<File | null>(null);
@@ -93,7 +95,9 @@ export default function PerfilPage() {
   useEffect(() => {
     if (!usuario) return;
     let cancelado = false;
-    cargarPerfil(usuario.id).then((d) => !cancelado && setDatos(d));
+    cargarPerfil(usuario.id)
+      .then((d) => !cancelado && setDatos(d))
+      .catch(() => !cancelado && setFallo(true));
     return () => {
       cancelado = true;
     };
@@ -103,7 +107,7 @@ export default function PerfilPage() {
     return (
       <main className="mx-auto max-w-md px-4 pt-10">
         <div className="tarjeta flex flex-col items-center gap-4 p-8 text-center">
-          <p className="font-medium">Entra con tu cuenta para ver tu perfil.</p>
+          <h1 className="font-medium">Entra con tu cuenta para ver tu perfil.</h1>
           <BotonEnlace href="/login?siguiente=/perfil">Entrar o crear cuenta</BotonEnlace>
         </div>
       </main>
@@ -252,13 +256,14 @@ export default function PerfilPage() {
       <Aparecer>
         <section className="tarjeta p-5">
           <p className="etiqueta">Tu porra esta temporada</p>
+          {fallo && <p className="mt-2 text-sm text-acento">No se han podido cargar tus datos. Inténtalo en un rato.</p>}
           <div className="mt-3 grid grid-cols-3 gap-2">
-            <Cifra valor={porras.length} etiqueta="Porras" />
-            <Cifra valor={puntos} etiqueta="Puntos" />
-            <Cifra valor={exactos} etiqueta="Exactos" />
-            <Cifra valor={`${acierto}%`} etiqueta="Acierto" />
-            <Cifra valor={mejorRacha} etiqueta="Mejor racha" />
-            <Cifra valor={datos?.ligas.length ?? 0} etiqueta="Ligas" />
+            <Cifra valor={datos ? porras.length : "–"} etiqueta="Porras" />
+            <Cifra valor={datos ? puntos : "–"} etiqueta="Puntos" />
+            <Cifra valor={datos ? exactos : "–"} etiqueta="Exactos" />
+            <Cifra valor={datos ? `${acierto}%` : "–"} etiqueta="Acierto" />
+            <Cifra valor={datos ? mejorRacha : "–"} etiqueta="Mejor racha" />
+            <Cifra valor={datos?.ligas.length ?? "–"} etiqueta="Ligas" />
           </div>
         </section>
       </Aparecer>
@@ -270,7 +275,7 @@ export default function PerfilPage() {
         <section className="tarjeta p-5">
           <div className="flex items-baseline justify-between">
             <p className="etiqueta">Tus ligas</p>
-            <Link href="/ligas" className="text-sm font-medium text-acento">
+            <Link href="/ligas" className="toque text-sm font-medium text-acento">
               Ver todas
             </Link>
           </div>
@@ -287,7 +292,7 @@ export default function PerfilPage() {
                   <Avatar nombre={l.nombre} tamano={36} className="rounded-xl" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">{l.nombre}</span>
-                    <span className="text-xs text-texto-4">{l.miembros} miembros</span>
+                    <span className="text-xs text-texto-4">{l.miembros} {l.miembros === 1 ? "miembro" : "miembros"}</span>
                   </span>
                   {l.posicion && <span className="text-xl font-black text-acento">{l.posicion}º</span>}
                 </Link>
@@ -303,7 +308,7 @@ export default function PerfilPage() {
           <section className="tarjeta p-5">
             <div className="flex items-center justify-between">
               <p className="etiqueta">Tus últimas porras</p>
-              <Link href="/apuestas" className="text-sm font-medium text-acento">
+              <Link href="/apuestas" className="toque text-sm font-medium text-acento">
                 Ver mis apuestas →
               </Link>
             </div>

@@ -38,11 +38,13 @@ export async function getMisLigas(): Promise<Liga[]> {
 }
 
 export async function getLiga(id: string) {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("ligas")
     .select("id, nombre, codigo, creador_id")
     .eq("id", id)
     .maybeSingle();
+  // Un id mal escrito (22P02) es una liga que no existe; lo demás es un fallo
+  if (error && error.code !== "22P02") throw error;
   return data as Omit<Liga, "miembros"> | null;
 }
 

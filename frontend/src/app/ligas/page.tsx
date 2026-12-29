@@ -136,7 +136,7 @@ export default function LigasPage() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 pt-6">
       <div className="px-1">
-        <Link href="/porra" className="text-sm font-medium text-acento">
+        <Link href="/porra" className="toque text-sm font-medium text-acento">
           ← La porra
         </Link>
         <h1 className="mt-2 text-3xl font-black tracking-tight">Tus ligas</h1>
@@ -157,7 +157,7 @@ export default function LigasPage() {
       {usuario === null && (
         <div className="tarjeta flex flex-col items-center gap-4 p-8 text-center">
           <span className="text-5xl">🏆</span>
-          <p className="font-medium">Entra con tu cuenta para ver tus ligas.</p>
+          <h1 className="font-medium">Entra con tu cuenta para ver tus ligas.</h1>
           <BotonEnlace href="/login?siguiente=/ligas">Entrar o crear cuenta</BotonEnlace>
         </div>
       )}

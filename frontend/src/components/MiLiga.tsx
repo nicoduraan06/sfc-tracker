@@ -37,6 +37,7 @@ function frase(yo: Miembro, ranking: Miembro[]) {
 // Si estás en varias, se cambia con los chips y se recuerda la elegida.
 export default function MiLiga({ usuarioId, version }: { usuarioId: string; version: number }) {
   const [ligas, setLigas] = useState<Liga[] | null>(null);
+  const [fallo, setFallo] = useState(false);
   const [elegida, setElegida] = useState<string | null>(null);
   const [ranking, setRanking] = useState<Miembro[] | null>(null);
   const [ronda, setRonda] = useState<Ronda | null>(null);
@@ -51,7 +52,7 @@ export default function MiLiga({ usuarioId, version }: { usuarioId: string; vers
         const guardada = localStorage.getItem(CLAVE);
         setElegida(l.find((x) => x.id === guardada)?.id ?? l[0]?.id ?? null);
       })
-      .catch(() => !cancelado && setLigas([]));
+      .catch(() => !cancelado && setFallo(true));
     return () => {
       cancelado = true;
     };
@@ -70,7 +71,7 @@ export default function MiLiga({ usuarioId, version }: { usuarioId: string; vers
     let cancelado = false;
     getClasificacionLiga(elegida)
       .then((r) => !cancelado && setRanking(r))
-      .catch(() => !cancelado && setRanking([]));
+      .catch(() => !cancelado && setFallo(true));
     return () => {
       cancelado = true;
     };
@@ -80,6 +81,12 @@ export default function MiLiga({ usuarioId, version }: { usuarioId: string; vers
     localStorage.setItem(CLAVE, id);
     setRanking(null);
     setElegida(id);
+  }
+
+  if (fallo) {
+    return (
+      <p className="tarjeta p-6 text-center text-texto-3">No se ha podido cargar tu liga. Inténtalo en un rato.</p>
+    );
   }
 
   if (ligas === null) {
