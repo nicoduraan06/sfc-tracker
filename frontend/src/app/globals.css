@@ -126,7 +126,6 @@ body {
 @utility cristal {
   background-color: color-mix(in srgb, var(--superficie) 72%, transparent);
   backdrop-filter: saturate(180%) blur(20px);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
   border: 1px solid var(--borde);
 }
 
