@@ -44,7 +44,7 @@ export default function ResumenLogros({ usuarioId }: { usuarioId: string }) {
     <Link href="/logros" className="tarjeta block p-5 transition-transform active:scale-[0.98]">
       <span className="flex items-baseline justify-between">
         <span className="etiqueta">Logros</span>
-        <span className="text-sm font-medium text-acento">
+        <span className="toque text-sm font-medium text-acento">
           {nuevos.length > 0 ? `${nuevos.length} ${nuevos.length === 1 ? "nuevo" : "nuevos"} →` : "Ver todos"}
         </span>
       </span>

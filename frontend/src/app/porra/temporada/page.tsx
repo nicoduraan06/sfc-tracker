@@ -64,7 +64,7 @@ export default function PorraTemporadaPage() {
       <main className="mx-auto max-w-md px-4 pt-10">
         <div className="tarjeta flex flex-col items-center gap-4 p-8 text-center">
           <span className="text-5xl">🏆</span>
-          <p className="font-medium">Entra con tu cuenta para hacer la porra de temporada.</p>
+          <h1 className="font-medium">Entra con tu cuenta para hacer la porra de temporada.</h1>
           <BotonEnlace href="/login?siguiente=/porra/temporada">Entrar o crear cuenta</BotonEnlace>
         </div>
       </main>
@@ -86,7 +86,7 @@ export default function PorraTemporadaPage() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 pt-6 pb-32">
       <div className="px-1">
-        <Link href="/porra" className="text-sm font-medium text-acento">
+        <Link href="/porra" className="toque text-sm font-medium text-acento">
           ← Porra
         </Link>
         <h1 className="mt-2 text-3xl font-black tracking-tight">Porra de temporada</h1>

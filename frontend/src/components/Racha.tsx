@@ -13,24 +13,24 @@ export type ResultadoPartido = {
   goles_rival: number;
 };
 
-export type Letra = "G" | "E" | "P";
+export type Letra = "V" | "E" | "D";
 
 export function letraDe(r: ResultadoPartido): Letra {
-  if (r.goles_sevilla > r.goles_rival) return "G";
-  if (r.goles_sevilla < r.goles_rival) return "P";
+  if (r.goles_sevilla > r.goles_rival) return "V";
+  if (r.goles_sevilla < r.goles_rival) return "D";
   return "E";
 }
 
 export const COLOR_LETRA: Record<Letra, string> = {
-  G: "bg-emerald-500",
-  E: "bg-zinc-400 dark:bg-zinc-500",
-  P: "bg-sevilla",
+  V: "bg-emerald-700",
+  E: "bg-zinc-500",
+  D: "bg-sevilla",
 };
 
 const TEXTO_LETRA: Record<Letra, string> = {
-  G: "Victoria",
+  V: "Victoria",
   E: "Empate",
-  P: "Derrota",
+  D: "Derrota",
 };
 
 const formatoFecha = new Intl.DateTimeFormat("es-ES", {

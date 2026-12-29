@@ -59,8 +59,8 @@ export function Ticket({
   const premio = ganancia(b.apuesta, cuotaVale);
   const color = {
     pendiente: "bg-superficie-2 text-texto-2",
-    ya_ganado: "bg-emerald-500 text-white",
-    ganado: "bg-emerald-500 text-white",
+    ya_ganado: "bg-emerald-700 text-white",
+    ganado: "bg-emerald-700 text-white",
     perdido: "bg-superficie-3 text-texto-3",
     anulado: "bg-superficie-3 text-texto-3",
   }[e];
@@ -98,7 +98,7 @@ export function Ticket({
                     ? "bg-emerald-500 text-white"
                     : ok === false
                       ? "bg-acento text-white"
-                      : "bg-superficie-3 text-texto-4"
+                      : "bg-superficie-3 text-texto-2"
                 }`}
               >
                 {ok === true ? "✓" : ok === false ? "✕" : ok === "nula" ? "–" : "•"}
@@ -109,7 +109,7 @@ export function Ticket({
                     ok === false || ok === "nula"
                       ? "text-texto-3 line-through"
                       : ok === true
-                        ? "text-emerald-600 dark:text-emerald-400"
+                        ? "text-emerald-700 dark:text-emerald-400"
                         : ""
                   }`}
                 >
@@ -172,7 +172,7 @@ export function BoletosAnteriores({ usuarioId, partidoActual }: { usuarioId: str
       const { data } = await supabase
         .from("porras")
         .select(
-          "partido_id, puntos_obtenidos, comodin, partidos!inner(rival, fecha, es_local, goles_sevilla, goles_rival), boletos!inner(selecciones, apuesta, cuota, ganado, aciertos, creado_en)",
+          "partido_id, puntos_obtenidos, comodin, partidos!inner(rival, fecha, es_local, goles_sevilla, goles_rival), boletos!inner(selecciones, apuesta, cuota, ganado, aciertos, directo, creado_en)",
         )
         .eq("usuario_id", usuarioId)
         .neq("partido_id", partidoActual);

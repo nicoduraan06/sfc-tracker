@@ -39,8 +39,6 @@ export const MAX_BOLETOS = 10;
 // Ganar un boleto de esta cuota o más da 10 Bilardines (uno por partido, 029_premio_cuota_alta.sql)
 export const CUOTA_PREMIO = 10;
 export const BILARDINES_PREMIO = 10;
-// Las apuestas con cuotas empiezan en el Cartagena - Sevilla de Copa (15/12/2026)
-export const hayCuotas = () => Date.now() >= Date.parse("2026-12-13T00:00:00+01:00");
 export const MAX_SELECCIONES = 12;
 // Lo que se queda "la casa": un poco más en las combinadas, como en las de verdad
 const MARGEN_SIMPLE = 0.06;

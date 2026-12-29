@@ -5,7 +5,7 @@
 
 import { motion } from "motion/react";
 import { useState } from "react";
-import { Equipo, Selector, type PartidoPorra } from "@/components/TarjetaPorra";
+import { Equipo, Selector, type PartidoPorra } from "@/components/porra/Marcador";
 import { MAX_GOLES_EXACTO, cuota, textoCuota, type Modelo, type Seleccion } from "@/lib/cuotas";
 import { nombreCorto } from "@/lib/equipos";
 

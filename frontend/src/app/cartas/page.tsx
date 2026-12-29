@@ -98,14 +98,16 @@ export default function CartasPage() {
 
   if (usuario === null) {
     return (
-      <div className="tarjeta mx-4 mt-6 flex flex-col items-center gap-3 p-8 text-center">
+      <main className="mx-auto max-w-md px-4 pt-10">
+      <div className="tarjeta flex flex-col items-center gap-3 p-8 text-center">
         <span className="text-5xl">🃏</span>
         <h1 className="text-2xl font-black">Tu álbum de cartas</h1>
         <p className="text-texto-3">Entra con tu cuenta para coleccionar las cartas del Sevilla.</p>
-        <Link href="/login" className="rounded-full bg-sevilla px-6 py-3 font-bold text-white">
+        <Link href="/login?siguiente=/cartas" className="rounded-full bg-sevilla px-6 py-3 font-bold text-white">
           Entrar
         </Link>
       </div>
+      </main>
     );
   }
 
@@ -118,7 +120,7 @@ export default function CartasPage() {
   const completa = totalPagina > 0 && hechasPagina === totalPagina;
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 pt-6 pb-4">
+    <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 pt-6 pb-4">
       {/* Cabecera: progreso del álbum */}
       <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#1f1f1f] to-black p-5 text-white shadow-2xl">
         <div
@@ -131,7 +133,7 @@ export default function CartasPage() {
           <div className="min-w-0 flex-1">
             <h1 className="text-2xl font-black tracking-tight">Mi álbum</h1>
             <p className="text-sm text-white/70">
-              {total === 0 ? "Cargando tu colección…" : `${Math.round((hechas / total) * 100)} % completado`}
+              {error ? "No se ha podido cargar" : total === 0 ? "Cargando tu colección…" : `${Math.round((hechas / total) * 100)} % completado`}
             </p>
             <div className="mt-2 flex flex-wrap gap-1">
               {(Object.keys(RAREZAS) as Rareza[]).map((r) =>
@@ -161,6 +163,7 @@ export default function CartasPage() {
               key={p.id}
               type="button"
               onClick={() => irA(i)}
+              aria-pressed={activa}
               className={`relative shrink-0 overflow-hidden rounded-2xl px-3.5 py-2 text-left transition-transform active:scale-95 ${
                 activa ? "text-white shadow-lg" : "bg-superficie-2 text-texto-2"
               }`}
@@ -313,6 +316,6 @@ export default function CartasPage() {
       </div>
 
       <VistaCarta carta={abierta} onCerrar={() => setAbierta(null)} />
-    </div>
+    </main>
   );
 }

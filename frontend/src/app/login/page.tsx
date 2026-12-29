@@ -39,6 +39,7 @@ function Campo({
   tipo = "text",
   autoComplete,
   minLength,
+  maxLength,
 }: {
   etiqueta: string;
   valor: string;
@@ -46,6 +47,7 @@ function Campo({
   tipo?: string;
   autoComplete?: string;
   minLength?: number;
+  maxLength?: number;
 }) {
   return (
     <label className="flex flex-col gap-1 text-sm text-texto-2">
@@ -56,6 +58,7 @@ function Campo({
         onChange={(e) => onCambio(e.target.value)}
         required
         minLength={minLength}
+        maxLength={maxLength}
         autoComplete={autoComplete}
         className="rounded-2xl border border-borde bg-superficie-2 px-4 py-3 text-base text-texto outline-none focus:border-sevilla"
       />
@@ -133,7 +136,9 @@ export default function LoginPage() {
               etiqueta="Nombre (el que verán tus amigos)"
               valor={nombre}
               onCambio={setNombre}
-              autoComplete="name"
+              autoComplete="nickname"
+              minLength={2}
+              maxLength={20}
             />
           )}
           <Campo
@@ -177,7 +182,7 @@ export default function LoginPage() {
               setModo(modo === "entrar" ? "registro" : "entrar");
               setError(null);
             }}
-            className="text-acento-2 hover:underline"
+            className="toque font-semibold text-acento-2 hover:underline"
           >
             {modo === "entrar" ? "Crea tu cuenta" : "Entra"}
           </button>

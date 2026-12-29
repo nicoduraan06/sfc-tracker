@@ -96,7 +96,7 @@ export default function ResumenPage() {
             Tu resumen de temporada saldrá cuando se juegue la última jornada de
             LaLiga.
           </p>
-          <Link href="/" className="text-sm font-bold text-acento">
+          <Link href="/" className="toque text-sm font-bold text-acento">
             Volver al inicio
           </Link>
         </div>

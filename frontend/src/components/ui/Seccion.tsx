@@ -20,7 +20,7 @@ export default function Seccion({
           {enlace && (
             <Link
               href={enlace.href}
-              className="text-sm font-medium text-acento active:opacity-60"
+              className="toque text-sm font-medium text-acento active:opacity-60"
             >
               {enlace.texto}
             </Link>

@@ -5,7 +5,7 @@
 
 import { motion } from "motion/react";
 import Escudo from "@/components/Escudo";
-import type { PartidoPorra } from "@/components/TarjetaPorra";
+import type { PartidoPorra } from "@/components/porra/Marcador";
 import { PUNTOS_POR_PARTIDO } from "@/lib/cuotas";
 import { nombreCompeticion, nombreCorto } from "@/lib/equipos";
 

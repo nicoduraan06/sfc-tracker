@@ -1,6 +1,7 @@
 "use client";
 
 import { animate, motion, useMotionValue, useTransform } from "motion/react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import Aparecer from "@/components/ui/Aparecer";
 import { BotonEnlace } from "@/components/ui/Boton";
@@ -9,7 +10,7 @@ import Moneda3D from "@/components/ui/Moneda3D";
 import PresentacionBilardin from "@/components/PresentacionBilardin";
 import { getMovimientos, getSaldo, premioRonda, type Movimiento } from "@/lib/bilardines";
 import { useUsuario } from "@/lib/useUsuario";
-import { BILARDINES_PREMIO, CUOTA_PREMIO, hayCuotas } from "@/lib/cuotas";
+import { BILARDINES_PREMIO, CUOTA_PREMIO } from "@/lib/cuotas";
 
 const formatoFecha = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short" });
 
@@ -23,7 +24,7 @@ const TAMANOS: [number, number][] = [
   [15, 15],
 ];
 
-const ICONO_TIPO: Record<string, string> = { ronda: "🏆", exacta: "🎯", cuota: "🎟️", porra_temporada: "👑", tirada: "🎰", repetida: "♻️", pagina: "📖" };
+const ICONO_TIPO: Record<string, string> = { ronda: "🏆", exacta: "🎯", cuota: "🎟️", porra_temporada: "👑", tirada: "🎰", repetida: "♻️", pagina: "📖", descanso: "☕", mision: "📋", regalo: "🎁" };
 
 function rango(posicion: number, [a, b]: [number, number]) {
   const x = premioRonda(posicion, a);
@@ -47,16 +48,19 @@ export default function MonederoPage() {
   const usuario = useUsuario();
   const [saldo, setSaldo] = useState<number | null>(null);
   const [movimientos, setMovimientos] = useState<Movimiento[] | null>(null);
+  const [error, setError] = useState(false);
   const [historia, setHistoria] = useState(false);
 
   useEffect(() => {
     if (!usuario) return;
     let vivo = true;
-    Promise.all([getSaldo(), getMovimientos()]).then(([s, m]) => {
-      if (!vivo) return;
-      setSaldo(s);
-      setMovimientos(m);
-    });
+    Promise.all([getSaldo(), getMovimientos()])
+      .then(([s, m]) => {
+        if (!vivo) return;
+        setSaldo(s);
+        setMovimientos(m);
+      })
+      .catch(() => vivo && setError(true));
     return () => {
       vivo = false;
     };
@@ -67,7 +71,7 @@ export default function MonederoPage() {
       <main className="mx-auto max-w-md px-4 pt-10">
         <div className="tarjeta flex flex-col items-center gap-4 p-8 text-center">
           <Moneda tamano={72} />
-          <p className="font-medium">Entra con tu cuenta para ver tus Bilardines.</p>
+          <h1 className="font-medium">Entra con tu cuenta para ver tus Bilardines.</h1>
           <BotonEnlace href="/login?siguiente=/monedero">Entrar o crear cuenta</BotonEnlace>
         </div>
       </main>
@@ -90,14 +94,22 @@ export default function MonederoPage() {
           <p className="mt-4 text-6xl font-black tabular-nums tracking-tight">
             {saldo === null ? "·" : <Contador valor={saldo} />}
           </p>
-          <p className="text-sm font-bold uppercase tracking-widest text-amber-950/70">Bilardines</p>
-          <button
-            type="button"
-            onClick={() => setHistoria(true)}
-            className="mt-4 rounded-full bg-amber-950/15 px-4 py-2 text-sm font-bold ring-1 ring-amber-950/20 active:scale-95"
-          >
-            📜 Conoce el Bilardín
-          </button>
+          <h1 className="text-sm font-bold uppercase tracking-widest text-amber-950/80">Bilardines</h1>
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <Link
+              href="/gachapon"
+              className="rounded-full bg-amber-950 px-4 py-2.5 text-sm font-bold text-amber-100 active:scale-95"
+            >
+              🎰 Gastarlos
+            </Link>
+            <button
+              type="button"
+              onClick={() => setHistoria(true)}
+              className="rounded-full bg-amber-950/15 px-4 py-2.5 text-sm font-bold ring-1 ring-amber-950/20 active:scale-95"
+            >
+              📜 Conoce el Bilardín
+            </button>
+          </div>
         </div>
       </section>
 
@@ -114,25 +126,30 @@ export default function MonederoPage() {
               </span>
             </li>
             <li className="flex gap-3">
-              <span className="text-2xl">{hayCuotas() ? "🎟️" : "🎯"}</span>
+              <span className="text-2xl">🎟️</span>
               <span>
-                {hayCuotas() ? (
-                  <>
-                    <b>
-                      +{BILARDINES_PREMIO} por ganar un boleto de cuota {CUOTA_PREMIO} o más.
-                    </b>{" "}
-                    Una vez por partido, estés en las ligas que estés.
-                  </>
-                ) : (
-                  <>
-                    <b>+10 por porra exacta.</b> Una vez por partido, estés en las ligas que estés.
-                  </>
-                )}
+                <b>
+                  +{BILARDINES_PREMIO} por ganar un boleto de cuota {CUOTA_PREMIO} o más.
+                </b>{" "}
+                Una vez por partido, estés en las ligas que estés.
+              </span>
+            </li>
+            <li className="flex gap-3">
+              <span className="text-2xl">☕</span>
+              <span>
+                <b>Hasta 10 en El Descanso.</b> Los minijuegos y la trivia del descanso de cada partido.
+              </span>
+            </li>
+            <li className="flex gap-3">
+              <span className="text-2xl">📖</span>
+              <span>
+                <b>De 200 a 1.000 por página del álbum.</b> Y las cartas repetidas te devuelven una parte.
               </span>
             </li>
           </ul>
+          <p className="mt-4 text-xs font-semibold text-texto-3">Premio del podio según los jugadores de la liga</p>
 
-          <div className="mt-4 overflow-hidden rounded-2xl bg-superficie-2">
+          <div className="mt-2 overflow-hidden rounded-2xl bg-superficie-2">
             <table className="w-full text-center text-sm tabular-nums">
               <thead>
                 <tr className="text-[11px] uppercase tracking-wide text-texto-4">
@@ -167,6 +184,7 @@ export default function MonederoPage() {
       <Aparecer>
         <section className="tarjeta p-5">
           <p className="etiqueta">Historial</p>
+          {error && <p className="mt-3 text-sm text-acento">No se ha podido cargar. Inténtalo en un rato.</p>}
           {movimientos && movimientos.length === 0 && (
             <p className="mt-3 text-sm text-texto-3">
               Aún no has ganado Bilardines. Haz tu porra y sube al podio de tu liga.

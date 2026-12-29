@@ -12,7 +12,7 @@ export default async function CalendarioPage() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 pt-5">
       <div>
-        <Link href="/" className="text-sm font-medium text-acento">
+        <Link href="/" className="toque text-sm font-medium text-acento">
           ← Inicio
         </Link>
         <h1 className="mt-2 text-3xl font-black tracking-tight">Calendario</h1>

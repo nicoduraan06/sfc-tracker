@@ -16,16 +16,18 @@ const EVENTO = "bilardines-cambiados";
 export const avisarCambioSaldo = () => window.dispatchEvent(new Event(EVENTO));
 
 export async function getSaldo(): Promise<number> {
-  const { data } = await supabase.from("monederos").select("saldo").maybeSingle();
+  const { data, error } = await supabase.from("monederos").select("saldo").maybeSingle();
+  if (error) throw error;
   return data?.saldo ?? 0;
 }
 
 export async function getMovimientos(limite = 50): Promise<Movimiento[]> {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("movimientos")
     .select("id, cantidad, tipo, descripcion, creado_en")
     .order("creado_en", { ascending: false })
     .limit(limite);
+  if (error) throw error;
   return (data ?? []) as Movimiento[];
 }
 
@@ -36,7 +38,7 @@ export function useSaldo(activo: boolean) {
   useEffect(() => {
     if (!activo) return;
     let vivo = true;
-    const cargar = () => getSaldo().then((s) => vivo && setSaldo(s));
+    const cargar = () => getSaldo().then((s) => vivo && setSaldo(s)).catch(() => {}); // sin red se queda el que había
     cargar();
     const alVolver = () => document.visibilityState === "visible" && cargar();
     window.addEventListener(EVENTO, cargar);

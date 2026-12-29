@@ -12,10 +12,10 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import CabeceraPartido from "@/components/porra/CabeceraPartido";
 import ComoFunciona from "@/components/porra/ComoFunciona";
-import { Comodin } from "@/components/porra/ExtrasPorra";
+import { Comodin } from "@/components/porra/Comodin";
 import { BoletosAnteriores, cuotaFinal, Ticket, type BoletoConResultado } from "@/components/porra/MisBoletos";
 import ResultadoExacto from "@/components/porra/ResultadoExacto";
-import type { PartidoPorra } from "@/components/TarjetaPorra";
+import type { PartidoPorra } from "@/components/porra/Marcador";
 import Hoja from "@/components/ui/Hoja";
 import { revisarLogros } from "@/lib/avisoLogro";
 import {
@@ -435,7 +435,7 @@ export default function BoletoPorra({
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
-            className="rounded-2xl bg-emerald-500 px-4 py-3 text-center text-sm font-bold text-white shadow-lg shadow-emerald-500/30"
+            className="rounded-2xl bg-emerald-700 px-4 py-3 text-center text-sm font-bold text-white shadow-lg shadow-emerald-500/30"
           >
             {hecho}
           </motion.p>

@@ -27,12 +27,13 @@ const GRUPOS: { clave: keyof Prefs; titulo: string; detalle: string; icono: stri
   },
 ];
 
-function Interruptor({ activo, onCambio }: { activo: boolean; onCambio: () => void }) {
+function Interruptor({ nombre, activo, onCambio }: { nombre: string; activo: boolean; onCambio: () => void }) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={activo}
+      aria-label={nombre}
       onClick={onCambio}
       className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${
         activo ? "bg-emerald-500" : "bg-superficie-3"
@@ -85,7 +86,7 @@ export default function PreferenciasAvisos() {
             <p className="font-semibold">{g.titulo}</p>
             <p className="text-xs text-texto-3">{g.detalle}</p>
           </div>
-          <Interruptor activo={prefs[g.clave]} onCambio={() => cambiar(g.clave)} />
+          <Interruptor nombre={g.titulo} activo={prefs[g.clave]} onCambio={() => cambiar(g.clave)} />
         </li>
       ))}
     </ul>

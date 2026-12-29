@@ -34,7 +34,7 @@
     --texto: #ffffff;
     --texto-2: #d4d4d4;
     --texto-3: #a3a3a3;
-    --texto-4: #737373;
+    --texto-4: #919191;
     --borde: rgb(255 255 255 / 0.1);
     --borde-suave: rgb(255 255 255 / 0.05);
     --acento: #ef4444;
@@ -128,6 +128,16 @@ body {
   backdrop-filter: saturate(180%) blur(20px);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   border: 1px solid var(--borde);
+}
+
+/* Enlaces de una línea: se pueden tocar con el dedo sin ocupar más sitio */
+@utility toque {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -12px -8px;
+  }
 }
 
 /* Título pequeño de cada sección */
