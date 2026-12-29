@@ -18,6 +18,8 @@ import {
 } from "@/lib/jugadores";
 
 export const revalidate = 300;
+// Sin fichas hechas de antemano: cada una se genera en su primera visita y se guarda
+export const generateStaticParams = () => [];
 
 const formatoFecha = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "long", year: "numeric" });
 const formatoMes = new Intl.DateTimeFormat("es-ES", { month: "short", year: "numeric" });
