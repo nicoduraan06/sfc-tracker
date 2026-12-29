@@ -9,6 +9,7 @@ import {
   avisoApertura,
   avisoCierre,
   avisoMovimiento,
+  importePrensa,
   leerMovimiento,
   PUEDE_SER,
   type Guardado,
@@ -77,6 +78,16 @@ async function buscarFichajes(sb: SupabaseClient): Promise<string[]> {
       descartadas.add(n.slug);
       continue;
     }
+    // El precio: el que diga el club o, si no, el que den los medios
+    let importe = m.importe;
+    if (importe === null && (m.tipo === "venta" || m.tipo === "fichaje")) {
+      const { data: prensa } = await sb
+        .from("noticias")
+        .select("titulo, resumen, fuente")
+        .ilike("titulo", `%${m.nombre.split(" ").at(-1)}%`)
+        .gte("fecha", new Date(Date.now() - 4 * DIA).toISOString());
+      importe = importePrensa(prensa ?? [], m.nombre);
+    }
     // Reservar la noticia: si dos llamadas coinciden, solo sigue una
     const { data: nueva, error } = await sb
       .from("fichajes")
@@ -87,6 +98,8 @@ async function buscarFichajes(sb: SupabaseClient): Promise<string[]> {
           nombre: m.nombre,
           club: m.club,
           mas_adelante: m.masAdelante,
+          importe,
+          importe_prensa: importe !== null && m.importe === null,
           jugador_id: m.jugador?.id ?? null,
           fecha: new Date(n.fecha).toISOString(),
         },
@@ -114,7 +127,7 @@ async function buscarFichajes(sb: SupabaseClient): Promise<string[]> {
         if (r.error) throw r.error;
         await sb.from("fichajes").update({ jugador_id: r.data.id }).eq("slug", n.slug);
         jugadores.push({ id: r.data.id as string, nombre: m.nombre, activo: true });
-      } else if (m.jugador && (m.tipo === "salida" || m.tipo === "salida_cedido")) {
+      } else if (m.jugador && (m.tipo === "venta" || m.tipo === "salida" || m.tipo === "salida_cedido")) {
         const { error: e } = await sb.from("jugadores").update({ activo: false }).eq("id", m.jugador.id);
         if (e) throw e;
         m.jugador.activo = false;
@@ -188,7 +201,7 @@ export async function seguirMercado(sb: SupabaseClient, enviar: Enviar, web: str
   for (const m of cierran) {
     const { data: suyos, error: e } = await sb
       .from("fichajes")
-      .select("tipo, nombre, club")
+      .select("tipo, nombre, club, importe")
       .gte("fecha", m.abre)
       .lte("fecha", new Date(ahora).toISOString())
       .eq("mas_adelante", false)

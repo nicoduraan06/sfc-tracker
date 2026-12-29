@@ -4,13 +4,14 @@
 // las guarda y avisa es fichajesServidor.ts.
 
 export type Movimiento = {
-  tipo: "fichaje" | "cesion" | "salida" | "salida_cedido" | "renovacion";
+  tipo: "fichaje" | "cesion" | "venta" | "salida" | "salida_cedido" | "renovacion";
   nombre: string;
   club: string | null; // de dónde viene o a dónde va
   posicion: string | null; // grupo que usa la web
   posicionDetalle: string | null; // como la escribe Transfermarkt
   // Llega para la temporada que viene: se avisa, pero aún no entra en la plantilla
   masAdelante: boolean;
+  importe: number | null; // en millones, si lo dice el club
 };
 
 export type NoticiaClub = { slug: string; titulo: string; entradilla: string; parrafos: string[] };
@@ -103,7 +104,34 @@ function clubDe(n: NoticiaClub): string | null {
       `${n.entradilla} ${inicio}`,
     )?.[1] ??
     null;
-  return c?.trim() ?? null;
+  // «LOSC Lille francés», «Trabzonspor Kulübü de la Süperlig turca»
+  return c?.replace(/ (?:de la \S+lig\b.*|franc[eé]s|ingl[eé]s|italiano|alem[aá]n|portugu[eé]s|sueco|turco|griego|belga|neerland[eé]s|escoc[eé]s|argentino|brasile[nñ]o|mexicano)$/i, "").trim() ?? null;
+}
+
+const CIFRA = /(\d+(?:[.,]\d+)?) (?:millones|millon|kilos)/;
+const cifra = (t: string) => {
+  const n = Number(CIFRA.exec(t)?.[1].replace(",", "."));
+  return n > 0 && n < 300 ? n : null;
+};
+const NO_ES_PRECIO =
+  /clausula|pide|piden|exige|oferta|ofrece|valor|cotiza|rechaza|deuda|salari|pujan?|interes|podria|quiere|busca|negoci|perdidas|variables/;
+
+// El precio de un traspaso ya oficial, según los titulares de esos días. El club
+// casi nunca lo dice, y los titulares están llenos de cifras de rumores: solo
+// vale si dos medios distintos dan la misma hablando de su traspaso.
+export function importePrensa(noticias: { titulo: string; resumen: string | null; fuente: string }[], nombre: string): number | null {
+  const apellido = palabras(nombre).at(-1)!;
+  const medios = new Map<number, Set<string>>();
+  for (const n of noticias)
+    for (const frase of `${n.titulo}. ${n.resumen ?? ""}`.split(/(?<=[^\d])\. |[!?;]/)) {
+      const t = plano(frase);
+      if (!palabras(t).includes(apellido) || NO_ES_PRECIO.test(t)) continue;
+      if (!/traspas|vend|venta|fich|compra|oficial/.test(t)) continue;
+      const c = cifra(t);
+      if (c !== null) medios.set(c, (medios.get(c) ?? new Set()).add(n.fuente));
+    }
+  const [mejor] = [...medios].sort((a, b) => b[1].size - a[1].size);
+  return mejor && mejor[1].size >= 2 ? mejor[0] : null;
 }
 
 const LLEGA =
@@ -135,7 +163,10 @@ export function leerMovimiento<J extends { nombre: string }>(
   const jugador = iguales.length === 1 ? iguales[0] : null;
 
   const [posicion, posicionDetalle] = puesto(`${n.titulo}. ${n.entradilla}. ${n.parrafos[0] ?? ""}`);
-  const base = { nombre: jugador?.nombre ?? nombre, club: clubDe(n), posicion, posicionDetalle, masAdelante: false, jugador };
+  const base = { nombre: jugador?.nombre ?? nombre, club: clubDe(n), posicion, posicionDetalle, masAdelante: false, importe: null as number | null, jugador };
+  // Solo si la frase habla de este traspaso, no de su cláusula o de una venta futura
+  const delPrecio = n.parrafos.flatMap((p) => plano(p).split(/(?<=[^\d])\. /)).find((f) => CIFRA.test(f) && /traspas|venta|fij/.test(f) && !/clausula|futur/.test(f));
+  base.importe = delPrecio ? cifra(delPrecio) : null;
   const primera = (n.parrafos[0] ?? "").split(/(?<=[a-záéíóú)\d]{2})\. /)[0];
   const resumen = plano(`${n.titulo}. ${n.entradilla}. ${primera}`);
   // «traspaso de Gattoni» que recuerda su última cesión no es una cesión
@@ -164,22 +195,34 @@ export function leerMovimiento<J extends { nombre: string }>(
     };
   }
   // Las salidas, solo las de quien está ahora en la plantilla
-  return jugador ? { ...base, tipo: cedido ? "salida_cedido" : "salida" } : null;
+  if (!jugador) return null;
+  if (cedido) return { ...base, tipo: "salida_cedido", importe: null };
+  return { ...base, tipo: /traspas|venta|vend/.test(`${n.slug} ${resumen}`) && !/rescis|desvincul/.test(resumen) ? "venta" : "salida" };
 }
 
 const lista = (nombres: string[]) =>
   nombres.length < 2 ? (nombres[0] ?? "") : `${nombres.slice(0, -1).join(", ")} y ${nombres[nombres.length - 1]}`;
 
-export type Guardado = { tipo: Movimiento["tipo"]; nombre: string; club: string | null; mas_adelante?: boolean };
+export type Guardado = { tipo: Movimiento["tipo"]; nombre: string; club: string | null; mas_adelante?: boolean; importe?: number | null; importe_prensa?: boolean };
+
+const millones = (n: number) => `${n.toLocaleString("es-ES")} ${n === 1 ? "millón" : "millones"}`;
+// «al FC Barcelona», «a la Roma»
+const aClub = (c: string) => (/^(?:real sociedad|roma|juventus|lazio|fiorentina|atalanta|sampdoria|ud|sd|ad|cultural|ponferradina)\b/i.test(c) ? `a la ${c}` : `al ${c}`);
 
 export function avisoMovimiento(f: Guardado): { titulo: string; texto: string } {
   const con = (que: string) => (f.club ? ` ${que}: ${f.club}.` : "");
+  const por = f.importe ? `, por ${millones(f.importe)}${f.importe_prensa ? " según la prensa" : ""}` : "";
   const cuando = f.mas_adelante ? "Se incorpora más adelante." : "Ya lo tienes en la plantilla.";
   switch (f.tipo) {
     case "fichaje":
-      return { titulo: `✍️ Nuevo fichaje: ${f.nombre}`, texto: `Oficial.${con("Procedencia")} ${cuando}` };
+      return { titulo: `✍️ Nuevo fichaje: ${f.nombre}`, texto: `Oficial${por}.${con("Procedencia")} ${cuando}` };
     case "cesion":
       return { titulo: `🔁 Nueva cesión: ${f.nombre}`, texto: `Oficial: llega cedido.${con("Procedencia")} ${cuando}` };
+    case "venta":
+      return {
+        titulo: `💰 Vendemos a ${f.nombre}${f.club ? ` ${aClub(f.club)}` : ""}${f.importe ? ` por ${millones(f.importe)}` : ""}`,
+        texto: !f.importe ? "Oficial. El precio no se ha hecho público." : f.importe_prensa ? "Oficial. El precio es el que da la prensa." : "Oficial. ¡Suerte!",
+      };
     case "salida":
       return { titulo: `👋 ${f.nombre} deja el Sevilla`, texto: `Oficial.${con("Destino")} ¡Suerte!` };
     case "salida_cedido":
@@ -195,9 +238,10 @@ export const avisoApertura = (mercado: string) => ({
 });
 
 export function avisoCierre(mercado: string, movimientos: Guardado[]): { titulo: string; texto: string } {
-  const de = (t: Movimiento["tipo"]) => movimientos.filter((m) => m.tipo === t).map((m) => m.nombre);
+  const de = (t: Movimiento["tipo"]) =>
+    movimientos.filter((m) => m.tipo === t).map((m) => m.nombre + (m.importe ? ` (${m.importe.toLocaleString("es-ES")} M€)` : ""));
   const llegan = [...de("fichaje"), ...de("cesion").map((n) => `${n} (cedido)`)];
-  const van = [...de("salida"), ...de("salida_cedido").map((n) => `${n} (cedido)`)];
+  const van = [...de("venta"), ...de("salida"), ...de("salida_cedido").map((n) => `${n} (cedido)`)];
   const n = llegan.length;
   return {
     titulo: `🔴 Finaliza el mercado de ${mercado}`,
