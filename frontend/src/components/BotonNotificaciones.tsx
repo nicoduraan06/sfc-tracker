@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import PreferenciasAvisos from "@/components/PreferenciasAvisos";
 import { pedirInstalar } from "@/lib/instalar";
-import { activarAvisos, apuntarDesactivados, esAppInstalada, getOneSignal, terminarAlta, type OneSignalApi } from "@/lib/onesignal";
+import { activarAvisos, apuntarDesactivados, esAppInstalada, getOneSignal, suscrito, terminarAlta, type OneSignalApi } from "@/lib/onesignal";
 import { supabase } from "@/lib/supabase";
 
 type Estado =
@@ -32,7 +32,8 @@ function calcular(os: OneSignalApi): Estado {
   ) {
     return "bloqueado";
   }
-  return os.User.PushSubscription.optedIn ? "activo" : "inactivo";
+  // Solo "activo" si le pueden llegar: OneSignal dice optedIn aunque no lo haya registrado
+  return suscrito(os) ? "activo" : "inactivo";
 }
 
 // conPreferencias=false: solo activar/desactivar (el perfil muestra las
