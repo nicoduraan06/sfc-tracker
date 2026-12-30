@@ -128,7 +128,7 @@ export async function activarAvisos(): Promise<ResultadoAvisos> {
   }
 
   try {
-    if ((await conPlazo(os.User.PushSubscription.optIn(), 20_000)) === "plazo") error = "optIn sin respuesta en 20 s";
+    if ((await conPlazo(registrar(os), 20_000)) === "plazo") error = "registrar sin respuesta en 20 s";
   } catch (e) {
     error = String(e);
   }
@@ -137,6 +137,15 @@ export async function activarAvisos(): Promise<ResultadoAvisos> {
   if (suscrito(os)) return "activos";
   await apuntarFallo(os, error, "sin-alta");
   return "sin-alta";
+}
+
+// Da de alta este móvil, con el permiso ya concedido. optIn() solo registra el
+// móvil si es OneSignal quien pide el permiso; como aquí lo pedimos nosotros, se
+// quedaba en "activado" sin registrar nada. Lo que registra es requestPermission()
+// (con el permiso dado no enseña ningún aviso).
+async function registrar(os: OneSignalApi) {
+  await os.User.PushSubscription.optIn();
+  if (!suscrito(os)) await os.Notifications.requestPermission();
 }
 
 // Dado de alta de verdad: sin token, el móvil no tiene dirección a la que mandar avisos
@@ -166,9 +175,9 @@ export async function terminarAlta(os: OneSignalApi) {
   if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
   if (suscrito(os) || avisosDesactivados()) return;
   try {
-    await conPlazo(os.User.PushSubscription.optIn(), 20_000);
+    await conPlazo(registrar(os), 20_000);
   } catch (e) {
-    console.warn("OneSignal optIn", e);
+    console.warn("OneSignal alta", e);
   }
 }
 
