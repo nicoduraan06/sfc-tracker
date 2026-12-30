@@ -4,3 +4,5 @@ local.properties
 # La firma de la app: si se pierde o se publica, no se pueden sacar versiones nuevas
 firma.p12
 firma.properties
+# Datos del proyecto de Firebase: se descargan de su consola
+google-services.json
