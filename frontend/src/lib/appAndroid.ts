@@ -18,7 +18,7 @@ export function guardarMovilDeLaApp() {
   history.replaceState(history.state, "", url);
   // Al volver desde las apps minimizadas, Chrome enseña la copia guardada de esta
   // dirección sin los datos, que nadie renovaba: podía ser de hace semanas
-  fetch(url, { cache: "reload" }).catch(() => {});
+  fetch(url.pathname, { cache: "reload" }).catch(() => {});
 }
 
 // Con la sesión abierta, los avisos de la app pasan a ser los de esta cuenta.
