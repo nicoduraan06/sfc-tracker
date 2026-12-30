@@ -19,7 +19,6 @@ const ERRORES: Record<string, string> = {
   comodin_usado: "Ya has usado el comodín en esta ronda.",
   sin_cuotas: "Este partido todavía no tiene cuotas.",
   demasiados_puntos: `Solo tienes ${PUNTOS_POR_PARTIDO} puntos para apostar en este partido.`,
-  ya_tienes_porra: "Ya tienes una porra de marcador en este partido.",
 };
 
 function db() {
