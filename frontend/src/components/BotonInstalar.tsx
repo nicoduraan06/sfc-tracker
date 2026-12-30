@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import Aparecer from "@/components/ui/Aparecer";
 import { dondeEstoy, estaInstalada, ofrecerApp, pedirInstalar } from "@/lib/instalar";
+import { versionApp } from "@/lib/onesignal";
 
 const nunca = () => () => {};
 
@@ -14,6 +15,8 @@ export default function BotonInstalar() {
     () => false,
   );
   if (!ofrecer) return null;
+  // Si ya tiene la app, esto solo sale cuando hay una versión nueva
+  const actualizar = versionApp() > 0;
   return (
     <Aparecer>
       <button
@@ -23,8 +26,10 @@ export default function BotonInstalar() {
       >
         <span className="text-3xl">📲</span>
         <span className="flex-1">
-          <span className="block font-bold">Instalar PÍSALO en el móvil</span>
-          <span className="block text-xs text-texto-3">A pantalla completa y con avisos de partido</span>
+          <span className="block font-bold">{actualizar ? "Actualizar PÍSALO" : "Instalar PÍSALO en el móvil"}</span>
+          <span className="block text-xs text-texto-3">
+            {actualizar ? "Hay una versión nueva de la app" : "A pantalla completa y con avisos de partido"}
+          </span>
         </span>
         <span className="text-xl text-texto-4">→</span>
       </button>
