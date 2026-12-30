@@ -12,8 +12,8 @@ export type EventoInstalacion = Event & {
 // La app de Android (carpeta android/): se descarga de aquí, sin Play Store. "version"
 // es su versionCode; para sacar otra, ver backend/publicar_app.py.
 export const APP_ANDROID = {
-  publicada: false,
-  version: 3,
+  publicada: true,
+  version: 4,
   url: `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/descargas/PISALO.apk`,
 };
 // ¿Hay que ofrecerla aquí? A quien no la tiene, aunque tenga la web instalada, y a
