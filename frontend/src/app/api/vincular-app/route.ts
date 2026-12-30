@@ -30,8 +30,8 @@ const esMovil = (movil: unknown): movil is string =>
   typeof movil === "string" && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(movil);
 
 async function leerMovil(req: Request) {
-  const { movil } = ((await req.json().catch(() => null)) ?? {}) as { movil?: unknown };
-  return esMovil(movil) ? movil : null;
+  const { movil, version } = ((await req.json().catch(() => null)) ?? {}) as { movil?: unknown; version?: unknown };
+  return esMovil(movil) ? { movil, version: Number.isInteger(version) ? (version as number) : 1 } : null;
 }
 
 const conectar = () =>
@@ -50,8 +50,9 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const token = req.headers.get("authorization")?.replace(/^Bearer /, "");
   if (!token) return Response.json({ error: "sin sesión" }, { status: 401 });
-  const movil = await leerMovil(req);
-  if (!movil) return Response.json({ error: "falta el móvil" }, { status: 400 });
+  const datos = await leerMovil(req);
+  if (!datos) return Response.json({ error: "falta el móvil" }, { status: 400 });
+  const { movil, version } = datos;
 
   const sb = conectar();
   const { data: auth } = await sb.auth.getUser(token);
@@ -68,7 +69,7 @@ export async function POST(req: Request) {
   if (app && (app.enabled === false || (app.notification_types ?? 1) <= 0)) {
     return Response.json({ vinculado: false }, { status: 410 });
   }
-  const { error } = await sb.from("apps_android").upsert({ movil, usuario_id: auth.user.id });
+  const { error } = await sb.from("apps_android").upsert({ movil, usuario_id: auth.user.id, version });
   if (error) return Response.json({ vinculado: false }, { status: 502 });
   return Response.json({ vinculado: true });
 }
@@ -76,7 +77,7 @@ export async function POST(req: Request) {
 // Sin sesión, porque se llama cuando ya se ha cerrado: el identificador del móvil
 // es aleatorio y solo lo conoce ese móvil.
 export async function DELETE(req: Request) {
-  const movil = await leerMovil(req);
+  const movil = (await leerMovil(req))?.movil;
   if (!movil) return Response.json({ error: "falta el móvil" }, { status: 400 });
   const { error } = await conectar().from("apps_android").delete().eq("movil", movil);
   if (error) return Response.json({ error: "no se pudo borrar" }, { status: 502 });

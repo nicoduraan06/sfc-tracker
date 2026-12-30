@@ -1,4 +1,4 @@
-import { apuntarApp, avisosDesactivados, movilApp } from "@/lib/onesignal";
+import { apuntarApp, avisosDesactivados, movilApp, versionApp } from "@/lib/onesignal";
 import { supabase } from "@/lib/supabase";
 
 // La app de Android (carpeta android/) abre la web con ?app=<versión>&movil=<su
@@ -30,7 +30,7 @@ export async function vincularApp(): Promise<"vinculada" | "pendiente" | "no"> {
   const r = await fetch("/api/vincular-app", {
     method: "POST",
     headers: { Authorization: `Bearer ${data.session.access_token}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ movil }),
+    body: JSON.stringify({ movil, version: versionApp() }),
   }).catch(() => null);
   if (r?.ok) return "vinculada";
   // Recién abierta desde la app, OneSignal puede no tenerla lista todavía
