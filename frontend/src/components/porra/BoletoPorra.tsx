@@ -366,7 +366,7 @@ export default function BoletoPorra({
       {confirmarComodin && (
         <div className="mt-2 rounded-2xl bg-amber-500/10 p-3 text-center">
           <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">
-            Duplica lo que ganes en este partido y solo tienes uno por ronda. Una vez activado, no se puede quitar.
+            Duplica lo que ganes en este partido y solo tienes uno cada 5 partidos. Una vez activado, no se puede quitar.
           </p>
           <div className="mt-2 flex gap-2">
             <button

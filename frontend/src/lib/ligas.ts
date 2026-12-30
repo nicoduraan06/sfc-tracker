@@ -77,14 +77,14 @@ export type Ronda = {
   objetivo: number;
 };
 
-// Ronda en curso y cuántos de sus partidos oficiales se han jugado ya
-export async function getRondaActual(): Promise<Ronda | null> {
+// Ronda en curso de una liga (cada una lleva las suyas) y cuántos de sus partidos
+// oficiales se han jugado ya
+export async function getRondaActual(ligaId: string): Promise<Ronda | null> {
   const { data } = await supabase
     .from("rondas")
     .select("numero, inicio, partidos_objetivo")
+    .eq("liga_id", ligaId)
     .is("fin", null)
-    .order("numero", { ascending: false })
-    .limit(1)
     .maybeSingle();
   if (!data) return null;
 
@@ -119,7 +119,21 @@ export async function unirseLiga(codigo: string) {
     );
   }
   revisarLogros();
+  avisarUnion((data as Liga).id);
   return data as Omit<Liga, "miembros">;
+}
+
+// Que los demás de la liga se enteren al momento. Sin esperar: si falla, ya lo
+// mandará la sincronización.
+async function avisarUnion(liga: string) {
+  const { data } = await supabase.auth.getSession();
+  if (!data.session) return;
+  fetch("/api/aviso-union", {
+    method: "POST",
+    keepalive: true,
+    headers: { Authorization: `Bearer ${data.session.access_token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ liga }),
+  }).catch(() => {});
 }
 
 export async function salirDeLiga(ligaId: string, usuarioId: string) {

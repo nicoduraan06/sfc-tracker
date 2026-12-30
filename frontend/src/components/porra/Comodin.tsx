@@ -1,6 +1,6 @@
 "use client";
 
-// El comodín de la ronda: duplica lo que se gane en el partido
+// El comodín, uno cada 5 partidos: duplica lo que se gane en el partido
 
 import { motion } from "motion/react";
 
@@ -39,8 +39,8 @@ export function Comodin({
         </span>
         <span className={`block text-xs ${activo ? "text-white/85" : "text-texto-3"}`}>
           {bloqueado
-            ? `Ya lo usaste contra ${gastadoContra} en esta ronda.`
-            : "Duplica todo lo que sumes en este partido. Solo tienes uno por ronda."}
+            ? `Ya lo usaste contra ${gastadoContra}. Tienes uno cada 5 partidos.`
+            : "Duplica todo lo que sumes en este partido. Solo tienes uno cada 5 partidos."}
         </span>
       </span>
       <span

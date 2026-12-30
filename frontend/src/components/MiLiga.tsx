@@ -78,19 +78,12 @@ export default function MiLiga({ usuarioId, version }: { usuarioId: string; vers
   }, [usuarioId]);
 
   useEffect(() => {
-    let cancelado = false;
-    getRondaActual().then((r) => !cancelado && setRonda(r));
-    return () => {
-      cancelado = true;
-    };
-  }, [version]);
-
-  useEffect(() => {
     if (!elegida) return;
     let cancelado = false;
     getClasificacionLiga(elegida)
       .then((r) => !cancelado && setRanking(r))
       .catch(() => !cancelado && setFallo(true));
+    getRondaActual(elegida).then((r) => !cancelado && setRonda(r));
     return () => {
       cancelado = true;
     };
@@ -99,6 +92,7 @@ export default function MiLiga({ usuarioId, version }: { usuarioId: string; vers
   function elegir(id: string) {
     localStorage.setItem(CLAVE, id);
     setRanking(null);
+    setRonda(null);
     setElegida(id);
   }
 

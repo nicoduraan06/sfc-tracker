@@ -89,7 +89,7 @@ const PASOS: Paso[] = [
     marca: ["porra-pestanas", "porra"],
     titulo: "Boletos en directo",
     texto:
-      "En Mis boletos ves cómo van durante el partido: lo que se cumple se pone en verde. Lo de un jugador solo vale si es titular; si lo cambian, pasa al que entra. Y una vez por ronda, tu comodín duplica.",
+      "En Mis boletos ves cómo van durante el partido: lo que se cumple se pone en verde. Lo de un jugador solo vale si es titular; si lo cambian, pasa al que entra. Y una vez cada 5 partidos, tu comodín duplica.",
   },
   {
     ruta: "/porra",

@@ -4,7 +4,7 @@
 // Cada usuario tiene 10 puntos por partido para repartir entre sus boletos. Las
 // cuotas las calcula el servidor con el modelo del partido, nunca la app: así
 // nadie puede guardarse una cuota inventada. Que la porra siga abierta, el
-// total apostado y el comodín (uno por ronda) los vuelve a comprobar la base de
+// total apostado y el comodín (uno cada 5 partidos) los vuelve a comprobar la base de
 // datos (030_boletos_sin_retirar.sql).
 
 import { createClient } from "@supabase/supabase-js";
@@ -16,7 +16,7 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 const ERRORES: Record<string, string> = {
   porra_cerrada: "La porra de este partido ya está cerrada.",
-  comodin_usado: "Ya has usado el comodín en esta ronda.",
+  comodin_usado: "Ya has usado el comodín: tienes uno cada 5 partidos.",
   sin_cuotas: "Este partido todavía no tiene cuotas.",
   demasiados_puntos: `Solo tienes ${PUNTOS_POR_PARTIDO} puntos para apostar en este partido.`,
 };

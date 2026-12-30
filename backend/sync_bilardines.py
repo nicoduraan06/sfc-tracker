@@ -9,26 +9,24 @@ cada sincronización: si un reparto falló, se completa en la siguiente. Debe
 ir después de sync_puntos y sync_rondas.
 """
 
+from datetime import datetime, timedelta, timezone
+
 from main import supabase
 
 
 def sync_bilardines() -> dict:
     exactas = supabase.rpc("repartir_exactas").execute().data
 
-    # La última ronda cerrada (si sync_rondas acaba de cerrarla, se paga ahora)
+    # Las rondas de liga cerradas esta semana (si sync_rondas acaba de cerrarlas, se pagan ahora)
     cerradas = (
         supabase.table("rondas")
-        .select("id, numero")
-        .not_.is_("fin", "null")
-        .gte("fin", "2026-12-02")
-        .order("numero", desc=True)
-        .limit(1)
+        .select("id")
+        .not_.is_("liga_id", "null")
+        .gte("fin", (datetime.now(timezone.utc) - timedelta(days=7)).isoformat())
         .execute()
         .data
     )
-    podios = 0
-    if cerradas:
-        podios = supabase.rpc("repartir_ronda", {"p_ronda": cerradas[0]["id"]}).execute().data
+    podios = sum(supabase.rpc("repartir_ronda", {"p_ronda": r["id"]}).execute().data for r in cerradas)
 
     return {"porras_exactas_pagadas": exactas, "premios_ronda_pagados": podios}
 

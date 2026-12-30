@@ -52,7 +52,7 @@ export default function ComoFunciona() {
           </p>
         </div>
         <ul className="mt-4 flex flex-col gap-1.5 text-xs text-texto-3">
-          <li>🃏 Comodín: duplica lo que ganes en un partido. Uno por ronda.</li>
+          <li>🃏 Comodín: duplica lo que ganes en un partido. Uno cada 5 partidos.</li>
           <li>
             🪙 Ganar un boleto de cuota {CUOTA_PREMIO} o más da +{BILARDINES_PREMIO} Bilardines (uno por partido).
           </li>
