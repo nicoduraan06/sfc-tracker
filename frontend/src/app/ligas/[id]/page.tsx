@@ -125,7 +125,7 @@ export default function LigaPage() {
       const [l, r, rd, co, jo] = await Promise.all([
         getLiga(id),
         getClasificacionLiga(id).catch(() => []),
-        getRondaActual(),
+        getRondaActual(id),
         getColeccionLiga(id).catch(() => []),
         getJoyasLiga(id).catch(() => []),
       ]);
@@ -137,11 +137,14 @@ export default function LigaPage() {
       setRonda(rd);
       if (!l) return;
 
-      // Porras de los miembros en los últimos partidos ya empezados
+      // Porras de los miembros en los últimos partidos ya empezados. Como en la
+      // clasificación, solo las de partidos jugados estando ya en esta liga
       const nombres = new Map(r.map((m) => [m.id, m.nombre]));
+      const { data: ms } = await supabase.from("liga_miembros").select("usuario_id, unido_en").eq("liga_id", id);
+      const entrada = new Map((ms ?? []).map((m) => [m.usuario_id as string, new Date(m.unido_en).getTime()]));
       const { data: ps } = await supabase
         .from("partidos")
-        .select("id, rival, es_local, estado, goles_sevilla, goles_rival")
+        .select("id, rival, fecha, es_local, estado, goles_sevilla, goles_rival")
         .neq("competicion", "Amistoso")
         .lte("fecha", new Date().toISOString())
         .order("fecha", { ascending: false })
@@ -165,7 +168,7 @@ export default function LigaPage() {
         lista.map((p) => ({
           ...p,
           porras: (pr ?? [])
-            .filter((x) => x.partido_id === p.id)
+            .filter((x) => x.partido_id === p.id && new Date(p.fecha).getTime() >= (entrada.get(x.usuario_id) ?? Infinity))
             .map((x) => ({
               nombre: nombres.get(x.usuario_id) ?? "?",
               local: x.goles_local,
@@ -243,7 +246,6 @@ export default function LigaPage() {
 
   const top = ranking.slice(0, 3);
   const yo = ranking.find((m) => m.id === usuario?.id);
-  const resto = ranking.slice(3);
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 pt-6">
@@ -305,22 +307,26 @@ export default function LigaPage() {
             <RondaProgreso ronda={ronda} />
           </div>
         )}
-        {ranking.length > 0 && <Podio top={top} yo={usuario?.id} />}
-        {resto.length > 0 && (
+        {/* Con todos a 0 no hay podio que enseñar */}
+        {ranking.some((m) => m.puntos > 0) && <Podio top={top} yo={usuario?.id} />}
+        {ranking.length > 0 && (
           <ol className="mt-4 flex flex-col gap-1.5">
-            {resto.map((m, i) => (
+            {ranking.map((m, i) => (
               <motion.li
                 key={m.id}
                 initial={{ opacity: 0, x: -12 }}
                 animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.5 + i * 0.05 }}
+                transition={{ delay: 0.2 + i * 0.05 }}
                 className={`flex items-center gap-3 rounded-2xl px-3 py-2.5 ${
                   m.id === usuario?.id ? "bg-sevilla/10 ring-1 ring-sevilla/30" : "bg-superficie-2"
                 }`}
               >
                 <span className="w-6 text-center font-bold text-texto-3 tabular-nums">{m.posicion}</span>
                 <Avatar nombre={m.nombre} foto={m.foto} tamano={32} />
-                <span className="flex-1 truncate font-semibold">{m.nombre}</span>
+                <span className="flex-1 truncate font-semibold">
+                  {m.nombre}
+                  {m.id === usuario?.id && <span className="text-texto-4"> (tú)</span>}
+                </span>
                 <span className="font-black tabular-nums">{m.puntos}</span>
                 <span className="text-xs text-texto-4">pts</span>
               </motion.li>
