@@ -1,3 +1,4 @@
+import AlDia from "@/components/AlDia";
 import Creditos from "@/components/Creditos";
 import AccesoResumen from "@/components/AccesoResumen";
 import Bajas from "@/components/Bajas";
@@ -28,6 +29,9 @@ export const revalidate = 60;
 // Orden de la portada: lo más inmediato arriba (el partido y la porra), luego
 // cómo va el equipo, quién no está, qué se cuenta y, al final, la tabla.
 export default async function Home() {
+  // La hora a la que el servidor hace la página, no el móvil
+  // eslint-disable-next-line react-hooks/purity
+  const hecha = Date.now();
   const [partido, bajas, noticias, resultados, clasificacion, calendario, cuadros] = await Promise.all([
     getProximoPartido(),
     getBajas(),
@@ -46,6 +50,7 @@ export default async function Home() {
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 pt-5">
+      <AlDia hecha={hecha} />
       <div className="flex flex-col gap-4">
         <Saludo />
         <AccesoInicio />
