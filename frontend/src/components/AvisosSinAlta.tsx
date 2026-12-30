@@ -3,43 +3,64 @@
 import { useEffect, useState } from "react";
 import BotonNotificaciones from "@/components/BotonNotificaciones";
 import Hoja from "@/components/ui/Hoja";
-import { avisosDesactivados, getOneSignal, suscrito } from "@/lib/onesignal";
+import { activandoAvisos, avisosRotos, getOneSignal, quiereAvisos, suscrito, terminarAlta } from "@/lib/onesignal";
 import { tutorialEnCurso } from "@/lib/tutorial";
 import { useUsuario } from "@/lib/useUsuario";
 
-// Si alguien dio permiso a los avisos pero su móvil no terminó de darse de
-// alta (y la app no lo ha conseguido sola al abrirse), se le avisa con el
-// botón para activarlos y probarlos. Como mucho, una vez al día.
+// Si alguien aceptó los avisos en este móvil pero no le funcionan (y la app no ha
+// conseguido arreglarlo sola), se le dice, con el botón para activarlos. Como
+// mucho una vez al día; si los tiene bloqueados en los ajustes, una sola vez.
 const CLAVE = "pisalo:aviso-sin-alta";
+const CLAVE_BLOQUEADOS = "pisalo:aviso-bloqueados";
 const hoy = () => new Date().toLocaleDateString("sv-SE");
 
 export default function AvisosSinAlta() {
   const usuario = useUsuario();
+  const [caso, setCaso] = useState<"reintentar" | "bloqueados">("reintentar");
   const [abierta, setAbierta] = useState(false);
+  const id = usuario?.id;
 
   useEffect(() => {
-    if (!usuario) return;
+    if (!id) return;
     let vivo = true;
-    // Antes, que OneSignalInit intente terminar el alta por su cuenta
-    const t = setTimeout(async () => {
-      if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
-      if (avisosDesactivados() || localStorage.getItem(CLAVE) === hoy() || tutorialEnCurso()) return;
+    let t: ReturnType<typeof setTimeout>;
+
+    async function comprobar() {
+      if (typeof Notification === "undefined") return;
       const os = await getOneSignal();
-      if (!vivo || !os || suscrito(os)) return;
-      localStorage.setItem(CLAVE, hoy());
+      if (!os || activandoAvisos()) return;
+      await terminarAlta(os); // lo primero, intentar arreglarlo sin molestar
+      if (!vivo || activandoAvisos() || tutorialEnCurso() || document.querySelector('[role="dialog"]')) return;
+      const roto = avisosRotos({ permiso: Notification.permission, suscrito: suscrito(os), quiere: quiereAvisos() });
+      if (roto !== "bloqueados") localStorage.removeItem(CLAVE_BLOQUEADOS);
+      if (!roto) return;
+      const [clave, valor] = roto === "bloqueados" ? [CLAVE_BLOQUEADOS, "1"] : [CLAVE, hoy()];
+      if (localStorage.getItem(clave) === valor) return;
+      localStorage.setItem(clave, valor);
+      setCaso(roto);
       setAbierta(true);
-    }, 12_000);
+    }
+
+    // Al abrir la app y al volver a ella, dejando un rato a que OneSignal arranque
+    const programar = () => {
+      clearTimeout(t);
+      if (document.visibilityState === "visible") t = setTimeout(comprobar, 12_000);
+    };
+    programar();
+    document.addEventListener("visibilitychange", programar);
     return () => {
       vivo = false;
       clearTimeout(t);
+      document.removeEventListener("visibilitychange", programar);
     };
-  }, [usuario]);
+  }, [id]);
 
   return (
-    <Hoja abierta={abierta} onCerrar={() => setAbierta(false)} titulo="Tus avisos no se activaron bien">
+    <Hoja abierta={abierta} onCerrar={() => setAbierta(false)} titulo="Tus avisos no están bien activados">
       <p className="mb-4 text-sm text-texto-2">
-        Diste permiso, pero este móvil no llegó a darse de alta, así que ahora mismo no te llegarían los
-        avisos de goles, alineación y porra. Dale a Activar avisos y, cuando salgan activados, a Probar.
+        {caso === "bloqueados"
+          ? "Los habías aceptado, pero ahora están bloqueados y no te llegarían los goles, la alineación ni la porra. A veces pasa al instalar la app."
+          : "Los habías aceptado, pero ahora mismo no te llegarían los goles, la alineación ni la porra. Dale a Activar avisos y listo."}
       </p>
       <BotonNotificaciones conPreferencias={false} />
     </Hoja>

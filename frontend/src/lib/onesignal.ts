@@ -92,6 +92,21 @@ function pedirPermisoNativo(): Promise<NotificationPermission | "plazo"> {
 // Pide permiso y da de alta este móvil. Nunca se queda colgado y siempre dice
 // cómo ha ido. Si no sale bien, apunta en qué paso se quedó (fallos_avisos).
 export async function activarAvisos(): Promise<ResultadoAvisos> {
+  activando = true;
+  try {
+    const r = await pedirYDarDeAlta();
+    if (r === "bloqueados") guardar(CLAVE_QUIERE, false); // ha dicho que no: no se le insiste
+    return r;
+  } finally {
+    activando = false;
+  }
+}
+
+// Mientras se están activando no hay que avisar de que faltan
+let activando = false;
+export const activandoAvisos = () => activando;
+
+async function pedirYDarDeAlta(): Promise<ResultadoAvisos> {
   const nativo = pedirPermisoNativo(); // lo primero, sin esperar a nada
   apuntarDesactivados(false);
   const os = await conPlazo(getOneSignal(), 15_000);
@@ -154,26 +169,48 @@ export const suscrito = (os: OneSignalApi) =>
 
 // Si el usuario los quita a mano desde el perfil, no se le vuelven a dar de alta solos
 const CLAVE_DESACTIVADOS = "pisalo:avisos-desactivados";
-export const apuntarDesactivados = (si: boolean) => {
+// Los ha aceptado alguna vez aquí. En Android, Chrome y la app instalada comparten
+// este recuerdo: así se sabe que los quería aunque al instalar se pierda el permiso.
+const CLAVE_QUIERE = "pisalo:avisos-quiere";
+function guardar(clave: string, si: boolean) {
   try {
-    if (si) localStorage.setItem(CLAVE_DESACTIVADOS, "1");
-    else localStorage.removeItem(CLAVE_DESACTIVADOS);
+    if (si) localStorage.setItem(clave, "1");
+    else localStorage.removeItem(clave);
   } catch {}
-};
-
-export const avisosDesactivados = () => {
+}
+function leer(clave: string) {
   try {
-    return localStorage.getItem(CLAVE_DESACTIVADOS) === "1";
+    return localStorage.getItem(clave) === "1";
   } catch {
     return false;
   }
+}
+export const apuntarDesactivados = (si: boolean) => {
+  guardar(CLAVE_DESACTIVADOS, si);
+  guardar(CLAVE_QUIERE, !si);
 };
+export const avisosDesactivados = () => leer(CLAVE_DESACTIVADOS);
+export const quiereAvisos = () => leer(CLAVE_QUIERE);
+
+// ¿Hay que decirle que sus avisos no funcionan en este aparato? Solo si los había
+// aceptado aquí: a quien no los quiere, o los tiene en otro aparato, no se le molesta.
+export function avisosRotos(e: {
+  permiso: NotificationPermission;
+  suscrito: boolean;
+  quiere: boolean;
+}): "reintentar" | "bloqueados" | null {
+  if (!e.quiere) return null;
+  if (e.permiso === "denied") return "bloqueados";
+  return e.suscrito ? null : "reintentar";
+}
 
 // Al abrir la app: si el móvil ya dio permiso pero el alta no terminó (p. ej.
 // porque se cerró la bienvenida antes de tiempo), se termina sola, sin tocar nada.
 export async function terminarAlta(os: OneSignalApi) {
   if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
-  if (suscrito(os) || avisosDesactivados()) return;
+  if (avisosDesactivados()) return;
+  guardar(CLAVE_QUIERE, true);
+  if (suscrito(os)) return;
   try {
     await conPlazo(registrar(os), 20_000);
   } catch (e) {
