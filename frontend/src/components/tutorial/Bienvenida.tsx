@@ -18,7 +18,8 @@ type Paso = "avisos" | "tutorial";
 // Páginas donde no se interrumpe (entrar, aceptar una invitación...)
 const SIN_BIENVENIDA = ["/login", "/unirse", "/bienvenida"];
 
-// Los avisos se ofrecen una vez en cada aparato. En iPhone y iPad solo se pueden
+// Los avisos se ofrecen una vez en cada móvil (en Android, Chrome y la app instalada
+// cuentan como el mismo; en el ordenador, solo con el tutorial). En iPhone y iPad solo se pueden
 // activar con la app instalada, y ahí mucha gente ya ha visto el tutorial en
 // Safari: al abrirla se le preguntan igualmente, sin tener que ir al perfil.
 const CLAVE_OFRECIDOS = "pisalo:avisos-ofrecidos";
@@ -123,7 +124,7 @@ export default function Bienvenida() {
       if (!vivo || decidida.current || tutorialEnCurso()) return;
       if (!probar && !estado) return;
       const soloAvisos = !probar && estado?.tutorial !== null;
-      if (soloAvisos && (!estaInstalada() || yaOfrecidos())) return;
+      if (soloAvisos && (!(estaInstalada() || /android/i.test(navigator.userAgent)) || yaOfrecidos())) return;
       const conAvisos =
         (await puedePedirAvisos()) ||
         (probar && new URLSearchParams(window.location.search).get("probar-bienvenida") === "avisos");
