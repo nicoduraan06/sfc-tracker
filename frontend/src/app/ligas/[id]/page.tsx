@@ -246,6 +246,7 @@ export default function LigaPage() {
 
   const top = ranking.slice(0, 3);
   const yo = ranking.find((m) => m.id === usuario?.id);
+  const resto = ranking.slice(3);
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 pt-6">
@@ -307,26 +308,22 @@ export default function LigaPage() {
             <RondaProgreso ronda={ronda} />
           </div>
         )}
-        {/* Con todos a 0 no hay podio que enseñar */}
-        {ranking.some((m) => m.puntos > 0) && <Podio top={top} yo={usuario?.id} />}
-        {ranking.length > 0 && (
+        {ranking.length > 0 && <Podio top={top} yo={usuario?.id} />}
+        {resto.length > 0 && (
           <ol className="mt-4 flex flex-col gap-1.5">
-            {ranking.map((m, i) => (
+            {resto.map((m, i) => (
               <motion.li
                 key={m.id}
                 initial={{ opacity: 0, x: -12 }}
                 animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.2 + i * 0.05 }}
+                transition={{ delay: 0.5 + i * 0.05 }}
                 className={`flex items-center gap-3 rounded-2xl px-3 py-2.5 ${
                   m.id === usuario?.id ? "bg-sevilla/10 ring-1 ring-sevilla/30" : "bg-superficie-2"
                 }`}
               >
                 <span className="w-6 text-center font-bold text-texto-3 tabular-nums">{m.posicion}</span>
                 <Avatar nombre={m.nombre} foto={m.foto} tamano={32} />
-                <span className="flex-1 truncate font-semibold">
-                  {m.nombre}
-                  {m.id === usuario?.id && <span className="text-texto-4"> (tú)</span>}
-                </span>
+                <span className="flex-1 truncate font-semibold">{m.nombre}</span>
                 <span className="font-black tabular-nums">{m.puntos}</span>
                 <span className="text-xs text-texto-4">pts</span>
               </motion.li>
