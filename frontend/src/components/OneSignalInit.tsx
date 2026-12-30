@@ -2,6 +2,7 @@
 
 import Script from "next/script";
 import { useEffect } from "react";
+import { guardarMovilDeLaApp, vincularApp } from "@/lib/appAndroid";
 import { getOneSignal, terminarAlta } from "@/lib/onesignal";
 import { useUsuario } from "@/lib/useUsuario";
 
@@ -11,7 +12,9 @@ export default function OneSignalInit() {
   const id = usuario === undefined ? undefined : (usuario?.id ?? null);
 
   useEffect(() => {
+    guardarMovilDeLaApp();
     if (id === undefined) return;
+    if (id) vincularApp();
     getOneSignal()
       .then(async (OneSignal) => {
         if (!OneSignal) return;

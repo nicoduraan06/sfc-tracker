@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "es.pisalo.app",
+      "sha256_cert_fingerprints": ["43:34:68:46:1D:D0:A3:85:DE:D0:F6:F0:CD:7D:AC:61:1A:06:A6:20:0A:93:09:D4:70:74:67:0D:72:80:28:04"]
+    }
+  }
+]
