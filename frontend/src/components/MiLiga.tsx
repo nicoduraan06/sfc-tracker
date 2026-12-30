@@ -33,6 +33,25 @@ function frase(yo: Miembro, ranking: Miembro[]) {
   return `A ${d} ${d === 1 ? "punto" : "puntos"} del ${delante.posicion}º`;
 }
 
+function CrearOUnirse() {
+  return (
+    <div className="grid grid-cols-2 gap-2 text-center">
+      <Link
+        href="/ligas?nueva=crear"
+        className="rounded-full bg-gradient-to-b from-[#ef1b2a] to-sevilla py-3.5 text-sm font-bold text-white shadow-lg shadow-sevilla/30 transition-transform active:scale-[0.97]"
+      >
+        ＋ Crear liga
+      </Link>
+      <Link
+        href="/ligas?nueva=unirse"
+        className="rounded-full bg-superficie-2 py-3.5 text-sm font-bold transition-transform active:scale-[0.97]"
+      >
+        Tengo un código
+      </Link>
+    </div>
+  );
+}
+
 // Clasificación de una de tus ligas, en la pestaña Liga de la porra.
 // Si estás en varias, se cambia con los chips y se recuerda la elegida.
 export default function MiLiga({ usuarioId, version }: { usuarioId: string; version: number }) {
@@ -107,19 +126,8 @@ export default function MiLiga({ usuarioId, version }: { usuarioId: string; vers
         <p className="mt-1 text-sm text-texto-3">
           En una liga compites con tus puntos de cada partido. Tus apuestas siguen siendo privadas.
         </p>
-        <div className="mt-5 grid w-full grid-cols-2 gap-2">
-          <Link
-            href="/ligas?nueva=crear"
-            className="rounded-full bg-gradient-to-b from-[#ef1b2a] to-sevilla py-3.5 text-sm font-bold text-white shadow-lg shadow-sevilla/30 transition-transform active:scale-[0.97]"
-          >
-            ＋ Crear liga
-          </Link>
-          <Link
-            href="/ligas?nueva=unirse"
-            className="rounded-full bg-superficie-2 py-3.5 text-sm font-bold transition-transform active:scale-[0.97]"
-          >
-            Tengo un código
-          </Link>
+        <div className="mt-5 w-full">
+          <CrearOUnirse />
         </div>
       </div>
     );
@@ -141,6 +149,13 @@ export default function MiLiga({ usuarioId, version }: { usuarioId: string; vers
 
   return (
     <div className="flex flex-col gap-3">
+      <div className="flex items-center justify-between px-1">
+        <h2 className="text-lg font-black tracking-tight">Tus ligas</h2>
+        <Link href="/ligas" className="toque text-sm font-medium text-acento">
+          Ver todas ›
+        </Link>
+      </div>
+
       {ligas.length > 1 && (
         <div className="carrusel -mx-4 gap-1.5 px-4">
           {ligas.map((l) => (
@@ -273,11 +288,13 @@ export default function MiLiga({ usuarioId, version }: { usuarioId: string; vers
         )}
       </AnimatePresence>
 
+      <div className="tarjeta p-4">
+        <p className="mb-3 text-center text-sm font-semibold">¿Quieres jugar en otra liga?</p>
+        <CrearOUnirse />
+      </div>
+
       <p className="px-2 text-center text-xs text-texto-4">
-        🔒 En la liga solo se ven los puntos de cada uno, nunca sus apuestas.{" "}
-        <Link href="/ligas" className="font-semibold text-texto-3 underline">
-          Mis ligas
-        </Link>
+        🔒 En la liga solo se ven los puntos de cada uno, nunca sus apuestas.
       </p>
     </div>
   );
