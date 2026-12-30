@@ -21,10 +21,17 @@ export async function POST(req: Request) {
   const { data: auth } = await sb.auth.getUser(token);
   if (!auth.user) return Response.json({ error: "sin sesión" }, { status: 401 });
 
-  const r = await fetch(`https://api.onesignal.com/apps/${ONESIGNAL_APP_ID}/subscriptions/${movil}/owner`, {
-    method: "PATCH",
-    headers: { Authorization: `Key ${process.env.ONESIGNAL_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ identity: { external_id: auth.user.id } }),
-  }).catch(() => null);
+  const pedir = (ruta: string, method: string) =>
+    fetch(`https://api.onesignal.com/apps/${ONESIGNAL_APP_ID}/${ruta}`, {
+      method,
+      headers: { Authorization: `Key ${process.env.ONESIGNAL_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ identity: { external_id: auth.user.id } }),
+    }).catch(() => null);
+
+  let r = await pedir(`subscriptions/${movil}/owner`, "PATCH");
+  // Quien nunca ha activado avisos no existe en OneSignal: se le crea y se repite.
+  if (r?.status === 404 && (await pedir("users", "POST"))?.ok) {
+    r = await pedir(`subscriptions/${movil}/owner`, "PATCH");
+  }
   return Response.json({ vinculado: Boolean(r?.ok) }, { status: r?.ok ? 200 : 502 });
 }
