@@ -23,7 +23,8 @@ def main(cuantos: int) -> None:
             r = http.get(f"{API}/apps/{ONESIGNAL_APP_ID}/users/by/external_id/{u['id']}")
             for s in r.json().get("subscriptions", []) if r.status_code == 200 else []:
                 if s.get("token") and s.get("enabled"):
-                    moviles[s["token"][-16:]] = f"{u['nombre']} ({s['type']})"
+                    # Chrome y Safari firman el recibo con el token; la app de Android, con su id
+                    moviles[s["token"][-16:]] = moviles[s["id"][-16:]] = f"{u['nombre']} ({s['type']})"
         avisos = http.get(
             f"{API}/notifications", params={"app_id": ONESIGNAL_APP_ID, "limit": cuantos}
         ).json()["notifications"]

@@ -15,6 +15,14 @@
             android:name="asset_statements"
             android:resource="@string/asset_statements" />
 
+        <!-- Avisos: el rojo del icono pequeño y quién apunta la hora de llegada -->
+        <meta-data
+            android:name="com.onesignal.NotificationAccentColor.DEFAULT"
+            android:value="FFD1010C" />
+        <meta-data
+            android:name="com.onesignal.NotificationServiceExtension"
+            android:value="es.pisalo.app.Recibo" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true">
