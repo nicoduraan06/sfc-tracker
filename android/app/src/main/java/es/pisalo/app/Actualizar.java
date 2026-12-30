@@ -3,6 +3,7 @@ package es.pisalo.app;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -55,6 +56,8 @@ public class Actualizar extends Activity {
         barra.setPadding(0, margen / 2, 0, margen / 2);
         boton = new Button(this);
         boton.setAllCaps(false);
+        boton.setTextColor(0xFFFFFFFF);
+        boton.setBackgroundTintList(ColorStateList.valueOf(getColor(R.color.icono)));
         boton.setOnClickListener(v -> seguir());
 
         LinearLayout caja = new LinearLayout(this);

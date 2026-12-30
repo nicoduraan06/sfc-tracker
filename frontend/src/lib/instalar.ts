@@ -13,7 +13,7 @@ export type EventoInstalacion = Event & {
 // es su versionCode; para sacar otra, ver backend/publicar_app.py.
 export const APP_ANDROID = {
   publicada: true,
-  version: 5,
+  version: 6,
   url: `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/descargas/PISALO.apk`,
 };
 // Desde la 1.4 la app se actualiza sola (android/.../Actualizar.java). Si ya no está
