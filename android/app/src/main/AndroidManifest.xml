@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Para actualizarse a sí misma (Actualizar.java) -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
         android:name=".PisaloApp"
@@ -56,6 +58,28 @@
                 <data android:scheme="https" android:host="sfc-tracker.vercel.app" />
             </intent-filter>
         </activity>
+
+        <!-- El botón "Actualizar" de la web abre esto (lib/instalar.ts) -->
+        <activity
+            android:name=".Actualizar"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="pisalo" android:host="actualizar" />
+            </intent-filter>
+        </activity>
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="es.pisalo.app.archivos"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/archivos" />
+        </provider>
 
         <!-- La exige la librería: es el "gestionar espacio" de los ajustes de la app -->
         <activity android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity">

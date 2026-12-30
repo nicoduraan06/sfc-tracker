@@ -2,6 +2,8 @@
 <resources>
     <string name="nombre">PÍSALO</string>
     <string name="web" translatable="false">https://sfc-tracker.vercel.app/</string>
+    <!-- La misma dirección que APP_ANDROID en frontend/src/lib/instalar.ts -->
+    <string name="descarga" translatable="false">https://kvgwmaqlijxekrtyzekt.supabase.co/storage/v1/object/public/descargas/PISALO.apk</string>
     <string name="asset_statements" translatable="false">
         [{ \"relation\": [\"delegate_permission/common.handle_all_urls\"],
            \"target\": { \"namespace\": \"web\", \"site\": \"https://sfc-tracker.vercel.app\" } }]
