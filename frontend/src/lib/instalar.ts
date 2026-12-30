@@ -2,10 +2,24 @@
 // (Apple solo permite añadirla a mano desde el menú Compartir), así que ahí se
 // enseña una guía. Lo lleva todo components/InstalarApp.
 
+import { versionApp } from "@/lib/onesignal";
+
 export type EventoInstalacion = Event & {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 };
+
+// La app de Android (carpeta android/): se descarga de aquí, sin Play Store. Al
+// sacar otra, subir el archivo y poner la misma "version" que su versionCode.
+export const APP_ANDROID = {
+  publicada: false,
+  version: 3,
+  url: `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/descargas/PISALO.apk`,
+};
+// ¿Hay que ofrecerla aquí? A quien no la tiene, aunque tenga la web instalada, y a
+// quien tiene una versión anterior
+export const ofrecerApp = () =>
+  APP_ANDROID.publicada && dondeEstoy() === "android" && versionApp() < APP_ANDROID.version;
 
 type Ventana = Window & { __instalar?: EventoInstalacion | null };
 
@@ -24,6 +38,7 @@ export const EVENTO_INSTALAR = "pisalo:instalar";
 export const pedirInstalar = () => window.dispatchEvent(new Event(EVENTO_INSTALAR));
 
 export const estaInstalada = () =>
+  versionApp() > 0 || // tiene la app de Android, aunque ahora esté en Chrome
   window.matchMedia("(display-mode: standalone)").matches ||
   (navigator as Navigator & { standalone?: boolean }).standalone === true;
 
@@ -32,6 +47,7 @@ export type Sitio =
   | "iphone-otro" // Chrome, Edge o Firefox en el iPhone
   | "ipad"
   | "android"
+  | "app-android" // para descargar la app, no para instalar la web
   | "dentro-de-app" // el navegador de Instagram, Facebook...: desde ahí no se puede
   | "ordenador";
 

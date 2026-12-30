@@ -2,7 +2,7 @@
 
 import { motion } from "motion/react";
 import { useState } from "react";
-import type { Sitio } from "@/lib/instalar";
+import { APP_ANDROID, type Sitio } from "@/lib/instalar";
 
 // Guía para instalar a mano, con los mismos iconos y botones que se ven en el
 // móvil. Va arriba y deja libre la parte de abajo: el menú de Safari sale ahí y
@@ -156,6 +156,38 @@ function PasosAndroid() {
   );
 }
 
+// La app de Android se descarga y se instala a mano: Android no deja hacerlo sola
+function PasosAppAndroid() {
+  return (
+    <>
+      <a
+        href={APP_ANDROID.url}
+        className="mb-5 block w-full rounded-full bg-sevilla py-3.5 text-center text-base font-bold text-white transition-transform active:scale-95"
+      >
+        Descargar PÍSALO
+      </a>
+      <ol className="flex flex-col gap-4">
+        <Paso n={1} titulo="Cuando termine, toca Abrir">
+          <Nota>Si no sale, está en las descargas del móvil: PISALO.apk</Nota>
+        </Paso>
+        <Paso n={2} titulo="Si te lo pide, permite instalar desde aquí">
+          <Nota>
+            Toca <strong>Ajustes</strong>, activa el permiso y vuelve atrás. Sale porque la app no viene de Play Store.
+          </Nota>
+        </Paso>
+        <Paso n={3} titulo="Toca Instalar">
+          <Nota>
+            Si Play Protect quiere analizarla, dale a <strong>Analizar app</strong>.
+          </Nota>
+        </Paso>
+        <Paso n={4} titulo="Ábrela y permite los avisos">
+          <Nota>Si ya tenías el icono de PÍSALO, borra el antiguo.</Nota>
+        </Paso>
+      </ol>
+    </>
+  );
+}
+
 function FueraDeAqui() {
   const [copiado, setCopiado] = useState(false);
   async function copiar() {
@@ -232,7 +264,7 @@ export default function GuiaInstalar({
           </button>
         </div>
 
-        {conBoton ? (
+        {conBoton && sitio !== "app-android" ? (
           <button
             type="button"
             onClick={onInstalar}
@@ -240,6 +272,8 @@ export default function GuiaInstalar({
           >
             Instalar ahora
           </button>
+        ) : sitio === "app-android" ? (
+          <PasosAppAndroid />
         ) : sitio === "dentro-de-app" ? (
           <FueraDeAqui />
         ) : deApple ? (

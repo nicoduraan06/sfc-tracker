@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import Aparecer from "@/components/ui/Aparecer";
-import { dondeEstoy, estaInstalada, pedirInstalar } from "@/lib/instalar";
+import { dondeEstoy, estaInstalada, ofrecerApp, pedirInstalar } from "@/lib/instalar";
 
 const nunca = () => () => {};
 
@@ -10,7 +10,7 @@ const nunca = () => () => {};
 export default function BotonInstalar() {
   const ofrecer = useSyncExternalStore(
     nunca,
-    () => !estaInstalada() && dondeEstoy() !== "ordenador",
+    () => ofrecerApp() || (!estaInstalada() && dondeEstoy() !== "ordenador"),
     () => false,
   );
   if (!ofrecer) return null;

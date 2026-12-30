@@ -6,16 +6,20 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import GuiaInstalar from "@/components/GuiaInstalar";
 import {
+  APP_ANDROID,
   EVENTO_INSTALABLE,
   EVENTO_INSTALAR,
   avisoDeChrome,
   dondeEstoy,
   estaInstalada,
   gastarAviso,
+  ofrecerApp,
   type Sitio,
 } from "@/lib/instalar";
+import { versionApp } from "@/lib/onesignal";
 
-const CLAVE = "sfc-instalar-descartado";
+// Cada versión de la app de Android se ofrece aunque se descartara la anterior
+const clave = () => (ofrecerApp() ? `pisalo:app-descartada-${APP_ANDROID.version}` : "sfc-instalar-descartado");
 // Aquí no se ofrece: la sala va a pantalla completa
 const SIN_AVISO = ["/gachapon"];
 
@@ -32,7 +36,7 @@ export default function InstalarApp() {
 
   const cerrar = useCallback(() => {
     try {
-      localStorage.setItem(CLAVE, "1");
+      localStorage.setItem(clave(), "1");
     } catch {
       /* sin almacenamiento disponible */
     }
@@ -40,6 +44,10 @@ export default function InstalarApp() {
   }, []);
 
   const instalar = useCallback(async () => {
+    if (ofrecerApp()) {
+      setGuia("app-android");
+      return;
+    }
     const aviso = avisoDeChrome();
     if (!aviso) {
       setGuia(dondeEstoy());
@@ -57,11 +65,11 @@ export default function InstalarApp() {
   }, [cerrar]);
 
   useEffect(() => {
-    if (estaInstalada()) return;
+    if (estaInstalada() && !ofrecerApp()) return;
 
     let descartado = false;
     try {
-      descartado = Boolean(localStorage.getItem(CLAVE));
+      descartado = Boolean(localStorage.getItem(clave()));
     } catch {
       /* sin almacenamiento disponible: seguimos igualmente */
     }
@@ -87,6 +95,8 @@ export default function InstalarApp() {
     };
   }, [instalar, cerrar]);
 
+  const hayVersionNueva = visible && ofrecerApp() && versionApp() > 0;
+
   return (
     <>
       {visible && !SIN_AVISO.some((r) => ruta.startsWith(r)) && (
@@ -94,15 +104,17 @@ export default function InstalarApp() {
           <div className="tarjeta flex items-center gap-3 p-3.5">
             <Image src="/icons/icon-192.png" alt="" width={44} height={44} className="rounded-xl" />
             <div className="min-w-0 flex-1">
-              <p className="leading-tight font-bold">Instala PÍSALO</p>
-              <p className="text-xs text-texto-3">Con avisos de goles y alineación</p>
+              <p className="leading-tight font-bold">{hayVersionNueva ? "Hay una versión nueva" : "Instala PÍSALO"}</p>
+              <p className="text-xs text-texto-3">
+                {hayVersionNueva ? "Se instala encima, sin perder nada" : "Con avisos de goles y alineación"}
+              </p>
             </div>
             <button
               type="button"
               onClick={instalar}
               className="shrink-0 rounded-full bg-sevilla px-4 py-2 text-sm font-bold text-white transition-transform active:scale-95"
             >
-              Instalar
+              {hayVersionNueva ? "Actualizar" : "Instalar"}
             </button>
             <button type="button" onClick={cerrar} aria-label="Cerrar aviso" className="-mr-1 p-1.5 text-texto-3">
               ✕
