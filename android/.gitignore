@@ -6,3 +6,5 @@ firma.p12
 firma.properties
 # Datos del proyecto de Firebase: se descargan de su consola
 google-services.json
+# La app ya construida
+*.apk
