@@ -237,10 +237,11 @@ def _avisos_vueltas(ahora, club_ok) -> int:
 
 
 def _avisos_ligas(ahora, porra_ok, nombres) -> int:
-    """Alguien nuevo entra en una de tus ligas."""
+    """Alguien nuevo entra en una de tus ligas. Lo manda al momento la app
+    (api/aviso-union); esto es la red por si aquello falló. Solo a los que ya estaban."""
     nuevos = (
         supabase.table("liga_miembros")
-        .select("liga_id, usuario_id, ligas(nombre)")
+        .select("liga_id, usuario_id, unido_en, ligas(nombre)")
         .gte("unido_en", (ahora - timedelta(hours=2)).strftime(FORMATO))
         .execute()
         .data
@@ -252,6 +253,7 @@ def _avisos_ligas(ahora, porra_ok, nombres) -> int:
             for x in supabase.table("liga_miembros")
             .select("usuario_id")
             .eq("liga_id", m["liga_id"])
+            .lt("unido_en", m["unido_en"])
             .execute()
             .data
             if x["usuario_id"] != m["usuario_id"] and x["usuario_id"] in porra_ok
@@ -269,7 +271,8 @@ def _avisos_rondas(ahora, porra_ok) -> int:
     """Al cerrarse una ronda: tu puesto final en cada una de tus ligas."""
     rondas = (
         supabase.table("rondas")
-        .select("id, numero")
+        .select("id, numero, liga_id")
+        .not_.is_("liga_id", "null")
         .gte("fin", (ahora - timedelta(days=1)).strftime(FORMATO))
         .execute()
         .data
@@ -308,7 +311,7 @@ def _avisos_rondas(ahora, porra_ok) -> int:
                 texto += f". Ganas {premios[usuario]} Bilardines 🪙"
             enviados += _avisar(
                 f"ronda:{r['id']}:{usuario}",
-                [(f"🏆 Fin de la ronda {r['numero']}", f"{texto}. ¡Empieza la siguiente, todos a 0!", f"{WEB}/porra", [usuario])],
+                [(f"🏆 Fin de la ronda {r['numero']}", f"{texto}. ¡Empieza la siguiente, todos a 0!", f"{WEB}/ligas/{r['liga_id']}", [usuario])],
             )
     return enviados
 
