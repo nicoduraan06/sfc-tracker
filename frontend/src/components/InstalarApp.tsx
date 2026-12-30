@@ -65,16 +65,22 @@ export default function InstalarApp() {
   }, [cerrar]);
 
   useEffect(() => {
-    if (estaInstalada() && !ofrecerApp()) return;
-
-    let descartado = false;
-    try {
-      descartado = Boolean(localStorage.getItem(clave()));
-    } catch {
-      /* sin almacenamiento disponible: seguimos igualmente */
-    }
     // En el ordenador solo se ofrece si el navegador deja instalarla con el botón
     const mirar = () => {
+      // ?actualizar: ha tocado el aviso de que hay una versión nueva
+      const url = new URL(window.location.href);
+      if (url.searchParams.has("actualizar")) {
+        url.searchParams.delete("actualizar");
+        history.replaceState(history.state, "", url);
+        if (ofrecerApp()) setGuia("app-android");
+      }
+      if (estaInstalada() && !ofrecerApp()) return;
+      let descartado = false;
+      try {
+        descartado = Boolean(localStorage.getItem(clave()));
+      } catch {
+        /* sin almacenamiento disponible: seguimos igualmente */
+      }
       setConBoton(avisoDeChrome() !== null);
       if (!descartado && (dondeEstoy() !== "ordenador" || avisoDeChrome())) setVisible(true);
     };

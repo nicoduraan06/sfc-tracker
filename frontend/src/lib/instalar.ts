@@ -9,8 +9,8 @@ export type EventoInstalacion = Event & {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 };
 
-// La app de Android (carpeta android/): se descarga de aquí, sin Play Store. Al
-// sacar otra, subir el archivo y poner la misma "version" que su versionCode.
+// La app de Android (carpeta android/): se descarga de aquí, sin Play Store. "version"
+// es su versionCode; para sacar otra, ver backend/publicar_app.py.
 export const APP_ANDROID = {
   publicada: false,
   version: 3,

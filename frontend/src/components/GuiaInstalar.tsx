@@ -3,6 +3,7 @@
 import { motion } from "motion/react";
 import { useState } from "react";
 import { APP_ANDROID, type Sitio } from "@/lib/instalar";
+import { versionApp } from "@/lib/onesignal";
 
 // Guía para instalar a mano, con los mismos iconos y botones que se ven en el
 // móvil. Va arriba y deja libre la parte de abajo: el menú de Safari sale ahí y
@@ -157,14 +158,14 @@ function PasosAndroid() {
 }
 
 // La app de Android se descarga y se instala a mano: Android no deja hacerlo sola
-function PasosAppAndroid() {
+function PasosAppAndroid({ actualizar }: { actualizar: boolean }) {
   return (
     <>
       <a
         href={APP_ANDROID.url}
         className="mb-5 block w-full rounded-full bg-sevilla py-3.5 text-center text-base font-bold text-white transition-transform active:scale-95"
       >
-        Descargar PÍSALO
+        {actualizar ? "Descargar la versión nueva" : "Descargar PÍSALO"}
       </a>
       <ol className="flex flex-col gap-4">
         <Paso n={1} titulo="Cuando termine, toca Abrir">
@@ -175,14 +176,19 @@ function PasosAppAndroid() {
             Toca <strong>Ajustes</strong>, activa el permiso y vuelve atrás. Sale porque la app no viene de Play Store.
           </Nota>
         </Paso>
-        <Paso n={3} titulo="Toca Instalar">
+        <Paso n={3} titulo={actualizar ? "Toca Actualizar" : "Toca Instalar"}>
           <Nota>
             Si Play Protect quiere analizarla, dale a <strong>Analizar app</strong>.
           </Nota>
         </Paso>
-        <Paso n={4} titulo="Ábrela y permite los avisos">
-          <Nota>Si ya tenías el icono de PÍSALO, borra el antiguo.</Nota>
-        </Paso>
+        {!actualizar && (
+          <>
+            <Paso n={4} titulo="Ábrela y permite los avisos" />
+            <Paso n={5} titulo="¿Ya tenías PÍSALO? Borra el icono antiguo">
+              <Nota>Mantenlo pulsado y toca Desinstalar. Así te quedas solo con la app, y no pierdes nada.</Nota>
+            </Paso>
+          </>
+        )}
       </ol>
     </>
   );
@@ -227,6 +233,7 @@ export default function GuiaInstalar({
   onInstalar: () => void;
   onCerrar: () => void;
 }) {
+  const actualizar = sitio === "app-android" && versionApp() > 0;
   const deApple = sitio === "iphone-safari" || sitio === "iphone-otro" || sitio === "ipad";
   return (
     <motion.div
@@ -239,7 +246,7 @@ export default function GuiaInstalar({
       <motion.div
         role="dialog"
         aria-modal="true"
-        aria-label="Instalar PÍSALO"
+        aria-label={actualizar ? "Actualizar PÍSALO" : "Instalar PÍSALO"}
         className="max-h-[calc(100%-5rem)] w-full max-w-md overflow-y-auto rounded-[1.8rem] bg-superficie p-5 text-sm text-texto shadow-2xl ring-1 ring-borde"
         initial={{ y: -40, scale: 0.96 }}
         animate={{ y: 0, scale: 1 }}
@@ -251,8 +258,10 @@ export default function GuiaInstalar({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/icons/apple-touch-icon.png" alt="" className="size-12 rounded-xl" />
           <div className="flex-1">
-            <h2 className="text-lg leading-tight font-black">Instala PÍSALO</h2>
-            <p className="text-xs text-texto-3">Solo se hace una vez</p>
+            <h2 className="text-lg leading-tight font-black">{actualizar ? "Actualiza PÍSALO" : "Instala PÍSALO"}</h2>
+            <p className="text-xs text-texto-3">
+              {actualizar ? "Se instala encima, sin perder nada" : "Solo se hace una vez"}
+            </p>
           </div>
           <button
             type="button"
@@ -273,7 +282,7 @@ export default function GuiaInstalar({
             Instalar ahora
           </button>
         ) : sitio === "app-android" ? (
-          <PasosAppAndroid />
+          <PasosAppAndroid actualizar={actualizar} />
         ) : sitio === "dentro-de-app" ? (
           <FueraDeAqui />
         ) : deApple ? (
