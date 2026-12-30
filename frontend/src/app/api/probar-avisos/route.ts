@@ -68,6 +68,7 @@ export async function POST(req: Request) {
       headings: { en: "🔔 Prueba de avisos", es: "🔔 Prueba de avisos" },
       contents: { en: "Si ves esto, los avisos te llegan bien.", es: "Si ves esto, los avisos te llegan bien." },
       url: `${WEB}/perfil`,
+      priority: 10,
     }),
   });
   const resultado = await envio.json().catch(() => null);

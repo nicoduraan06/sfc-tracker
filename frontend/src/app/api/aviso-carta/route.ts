@@ -72,6 +72,7 @@ export async function POST(req: Request) {
       headings: { en: titulo, es: titulo },
       contents: { en: texto, es: texto },
       url: `${WEB}/gachapon`,
+      priority: 10,
     }),
   });
   if (!r.ok) {

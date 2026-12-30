@@ -86,6 +86,8 @@ def _enviar(titulo: str, texto: str, url: str, destinatarios: list[str]) -> str:
                 "headings": {"en": titulo, "es": titulo},
                 "contents": {"en": texto, "es": texto},
                 "url": url,
+                # Sin prioridad alta, Android lo guarda hasta que se usa el móvil
+                "priority": 10,
             },
             timeout=20,
         )
