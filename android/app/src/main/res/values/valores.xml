@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nombre">PÍSALO</string>
+    <string name="web" translatable="false">https://sfc-tracker.vercel.app/</string>
+    <string name="asset_statements" translatable="false">
+        [{ \"relation\": [\"delegate_permission/common.handle_all_urls\"],
+           \"target\": { \"namespace\": \"web\", \"site\": \"https://sfc-tracker.vercel.app\" } }]
+    </string>
+    <color name="fondo">#0A0A0A</color>
+    <color name="icono">#D1010C</color>
+    <style name="Pisalo" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/fondo</item>
+    </style>
+</resources>

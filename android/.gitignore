@@ -1,0 +1,6 @@
+.gradle/
+build/
+local.properties
+# La firma de la app: si se pierde o se publica, no se pueden sacar versiones nuevas
+firma.p12
+firma.properties
