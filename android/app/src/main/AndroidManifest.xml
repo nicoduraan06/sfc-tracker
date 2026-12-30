@@ -41,5 +41,12 @@
                 <data android:scheme="https" android:host="sfc-tracker.vercel.app" />
             </intent-filter>
         </activity>
+
+        <!-- La exige la librería: es el "gestionar espacio" de los ajustes de la app -->
+        <activity android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity">
+            <meta-data
+                android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL"
+                android:value="@string/web" />
+        </activity>
     </application>
 </manifest>
