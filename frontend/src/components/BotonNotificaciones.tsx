@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import PreferenciasAvisos from "@/components/PreferenciasAvisos";
+import { desvincularApp } from "@/lib/appAndroid";
 import { pedirInstalar } from "@/lib/instalar";
-import { activarAvisos, apuntarDesactivados, esAppInstalada, getOneSignal, suscrito, terminarAlta, type OneSignalApi } from "@/lib/onesignal";
+import { activarAvisos, apuntarDesactivados, esAppInstalada, getOneSignal, movilApp, suscrito, terminarAlta, type OneSignalApi } from "@/lib/onesignal";
 import { supabase } from "@/lib/supabase";
 
 type Estado =
@@ -27,6 +28,7 @@ function esIosSinInstalar() {
 
 function calcular(os: OneSignalApi): Estado {
   if (
+    !movilApp() && // con la app de Android, el permiso de Chrome da igual
     typeof Notification !== "undefined" &&
     Notification.permission === "denied"
   ) {
@@ -87,7 +89,7 @@ export default function BotonNotificaciones({ conPreferencias = true }: { conPre
       const os = await getOneSignal();
       if (!os) return;
       apuntarDesactivados(true);
-      await os.User.PushSubscription.optOut();
+      await Promise.all([desvincularApp(), os.User.PushSubscription.optOut()]);
       setEstado(calcular(os));
     } catch (error) {
       console.warn("Notificaciones", error);
@@ -123,7 +125,7 @@ export default function BotonNotificaciones({ conPreferencias = true }: { conPre
         enviado: boolean;
         errores: unknown;
       } = await r.json();
-      const esteId = os?.User.PushSubscription.id;
+      const esteId = movilApp() ?? os?.User.PushSubscription.id;
       const este = d.dispositivos.find((x) => x.id === esteId);
       const activos = d.dispositivos.filter((x) => x.activo).length;
       const apagados = Object.entries(d.preferencias ?? {})

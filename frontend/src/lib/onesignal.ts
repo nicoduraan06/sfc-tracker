@@ -107,6 +107,12 @@ let activando = false;
 export const activandoAvisos = () => activando;
 
 async function pedirYDarDeAlta(): Promise<ResultadoAvisos> {
+  if (movilApp()) {
+    // En la app de Android ya se dio permiso al abrirla: no se pregunta otra vez
+    apuntarDesactivados(false);
+    const { vincularApp } = await import("@/lib/appAndroid");
+    if ((await vincularApp()) === "vinculada") return "activos";
+  }
   const nativo = pedirPermisoNativo(); // lo primero, sin esperar a nada
   apuntarDesactivados(false);
   const os = await conPlazo(getOneSignal(), 15_000);
@@ -148,8 +154,8 @@ async function pedirYDarDeAlta(): Promise<ResultadoAvisos> {
     error = String(e);
   }
   // OneSignal tarda en tener la suscripción (en iPhone, a veces más de 5 s)
-  for (let i = 0; i < 40 && !suscrito(os); i++) await esperar(500);
-  if (suscrito(os)) return "activos";
+  for (let i = 0; i < 40 && !suscritoWeb(os); i++) await esperar(500);
+  if (suscritoWeb(os)) return "activos";
   await apuntarFallo(os, error, "sin-alta");
   return "sin-alta";
 }
@@ -160,12 +166,14 @@ async function pedirYDarDeAlta(): Promise<ResultadoAvisos> {
 // (con el permiso dado no enseña ningún aviso).
 async function registrar(os: OneSignalApi) {
   await os.User.PushSubscription.optIn();
-  if (!suscrito(os)) await os.Notifications.requestPermission();
+  if (!suscritoWeb(os)) await os.Notifications.requestPermission();
 }
 
 // Dado de alta de verdad: sin token, el móvil no tiene dirección a la que mandar avisos
-export const suscrito = (os: OneSignalApi) =>
+export const suscritoWeb = (os: OneSignalApi) =>
   Boolean(os.User.PushSubscription.optedIn && os.User.PushSubscription.id && os.User.PushSubscription.token);
+// Le llegan a este móvil, por la app de Android o por el navegador
+export const suscrito = (os: OneSignalApi) => avisosPorApp() || suscritoWeb(os);
 
 // Si el usuario los quita a mano desde el perfil, no se le vuelven a dar de alta solos
 const CLAVE_DESACTIVADOS = "pisalo:avisos-desactivados";
@@ -191,6 +199,31 @@ export const apuntarDesactivados = (si: boolean) => {
 };
 export const avisosDesactivados = () => leer(CLAVE_DESACTIVADOS);
 export const quiereAvisos = () => leer(CLAVE_QUIERE);
+
+// La app de Android de este móvil: su suscripción de avisos y su versión. Chrome,
+// la web instalada y la app comparten este recuerdo (ver lib/appAndroid.ts).
+const CLAVE_APP = "pisalo:movil-app";
+const CLAVE_VERSION = "pisalo:version-app";
+const leerTexto = (clave: string) => {
+  try {
+    return localStorage.getItem(clave);
+  } catch {
+    return null;
+  }
+};
+export const movilApp = () => leerTexto(CLAVE_APP);
+export const versionApp = () => Number(leerTexto(CLAVE_VERSION) ?? 0); // 0: no la tiene
+export function apuntarApp(movil: string | null, version: string | null) {
+  try {
+    for (const [clave, valor] of [[CLAVE_APP, movil], [CLAVE_VERSION, version]] as const) {
+      if (valor) localStorage.setItem(clave, valor);
+      else localStorage.removeItem(clave);
+    }
+  } catch {
+    /* sin almacenamiento disponible */
+  }
+}
+export const avisosPorApp = () => Boolean(movilApp()) && !avisosDesactivados();
 
 // ¿Hay que decirle que sus avisos no funcionan en este aparato? Solo si los había
 // aceptado aquí: a quien no los quiere, o los tiene en otro aparato, no se le molesta.

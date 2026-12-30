@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import BotonNotificaciones from "@/components/BotonNotificaciones";
 import Hoja from "@/components/ui/Hoja";
-import { activandoAvisos, avisosRotos, getOneSignal, quiereAvisos, suscrito, terminarAlta } from "@/lib/onesignal";
+import { activandoAvisos, avisosPorApp, avisosRotos, getOneSignal, quiereAvisos, suscrito, terminarAlta } from "@/lib/onesignal";
 import { tutorialEnCurso } from "@/lib/tutorial";
 import { useUsuario } from "@/lib/useUsuario";
 
@@ -26,7 +26,7 @@ export default function AvisosSinAlta() {
     let t: ReturnType<typeof setTimeout>;
 
     async function comprobar() {
-      if (typeof Notification === "undefined") return;
+      if (typeof Notification === "undefined" || avisosPorApp()) return;
       const os = await getOneSignal();
       if (!os || activandoAvisos()) return;
       await terminarAlta(os); // lo primero, intentar arreglarlo sin molestar

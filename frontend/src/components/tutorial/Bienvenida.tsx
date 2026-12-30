@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { estaInstalada } from "@/lib/instalar";
-import { activarAvisos as darDeAlta, getOneSignal } from "@/lib/onesignal";
+import { activarAvisos as darDeAlta, avisosPorApp, getOneSignal } from "@/lib/onesignal";
 import { cobrarMision, getPretemporada, marcarTutorial } from "@/lib/pretemporada";
 import { EVENTO_TUTORIAL, iniciarTutorial, TUTORIAL_LISTO, tutorialEnCurso } from "@/lib/tutorial";
 import { useUsuario } from "@/lib/useUsuario";
@@ -33,7 +33,7 @@ const yaOfrecidos = () => {
 
 // ¿Se pueden pedir los avisos aquí y aún no se han pedido?
 async function puedePedirAvisos(): Promise<boolean> {
-  if (typeof Notification === "undefined" || Notification.permission !== "default") return false;
+  if (avisosPorApp() || typeof Notification === "undefined" || Notification.permission !== "default") return false;
   const os = await getOneSignal();
   return Boolean(os?.Notifications.isPushSupported());
 }

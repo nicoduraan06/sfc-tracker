@@ -1,37 +1,51 @@
+import { apuntarApp, avisosDesactivados, movilApp } from "@/lib/onesignal";
 import { supabase } from "@/lib/supabase";
 
-// La app de Android (carpeta android/) abre la web con ?movil=<su suscripción de
-// avisos>. Se guarda por si aún no ha entrado en su cuenta, y se quita del enlace
-// para que no acabe compartido.
-const CLAVE = "pisalo:movil-app";
+// La app de Android (carpeta android/) abre la web con ?app=<versión>&movil=<su
+// suscripción de avisos> (movil solo si dio permiso). Se guardan y se quitan del
+// enlace para que no acaben compartidos.
+let abiertaDesdeLaApp = false;
 
 export function guardarMovilDeLaApp() {
   const url = new URL(window.location.href);
   const movil = url.searchParams.get("movil");
-  if (!movil) return;
-  try {
-    localStorage.setItem(CLAVE, movil);
-  } catch {
-    /* sin almacenamiento disponible */
-  }
+  const version = url.searchParams.get("app");
+  if (!movil && !version) return;
+  abiertaDesdeLaApp = Boolean(movil);
+  apuntarApp(movil, version ?? "1"); // las dos primeras versiones no la decían
   url.searchParams.delete("movil");
+  url.searchParams.delete("app");
   history.replaceState(history.state, "", url);
 }
 
-// Con la sesión abierta: los avisos de la app pasan a ser los de esta cuenta
-export async function vincularApp() {
-  let movil: string | null = null;
-  try {
-    movil = localStorage.getItem(CLAVE);
-  } catch {
-    /* sin almacenamiento disponible */
-  }
+// Con la sesión abierta, los avisos de la app pasan a ser los de esta cuenta.
+// - vinculada: le llegan por la app, así que Chrome sobra en este móvil
+// - pendiente: no se ha podido saber (sin conexión): se deja todo como esté
+// - no: aquí no hay app, o la han borrado: los avisos van por Chrome
+export async function vincularApp(): Promise<"vinculada" | "pendiente" | "no"> {
+  const movil = movilApp();
+  if (!movil || avisosDesactivados()) return "no";
   const { data } = await supabase.auth.getSession();
-  if (!movil || !data.session) return;
+  if (!data.session) return "pendiente";
   const r = await fetch("/api/vincular-app", {
     method: "POST",
     headers: { Authorization: `Bearer ${data.session.access_token}`, "Content-Type": "application/json" },
     body: JSON.stringify({ movil }),
   }).catch(() => null);
-  if (r?.ok) localStorage.removeItem(CLAVE); // la app lo vuelve a mandar cada vez que se abre
+  if (r?.ok) return "vinculada";
+  // Recién abierta desde la app, OneSignal puede no tenerla lista todavía
+  if (r?.status !== 410 || abiertaDesdeLaApp) return "pendiente";
+  apuntarApp(null, null);
+  return "no";
+}
+
+// Al cerrar sesión o desactivar los avisos: este móvil deja de ser de la cuenta
+export async function desvincularApp() {
+  const movil = movilApp();
+  if (!movil) return;
+  await fetch("/api/vincular-app", {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ movil }),
+  }).catch(() => null);
 }
