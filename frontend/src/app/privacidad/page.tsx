@@ -18,7 +18,7 @@ const APARTADOS: { titulo: string; texto: string }[] = [
   {
     titulo: "Qué guardamos",
     texto:
-      "Tu email, tu nombre y tu contraseña (cifrada: nadie puede leerla). También tu foto si la pones, y lo que haces en la app: porras, ligas, cartas, logros, votos y avisos que quieres recibir. Si activas las notificaciones y algo falla, los datos técnicos del móvil para poder arreglarlo.",
+      "Tu email, tu nombre y tu contraseña (cifrada: nadie puede leerla). También tu foto si la pones, y lo que haces en la app: porras, ligas, cartas, logros, votos y avisos que quieres recibir. Si activas las notificaciones, a qué hora te llega cada una (se borra a los 30 días) y, si algo falla, los datos técnicos del móvil para poder arreglarlo.",
   },
   {
     titulo: "Para qué",
