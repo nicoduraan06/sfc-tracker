@@ -3,6 +3,8 @@
 Cruza los últimos avisos de OneSignal con los recibos que apunta cada móvil.
 "Sin recibo" es que no le ha llegado o que aún no ha abierto la app desde que
 existen los recibos (30-12-2026).
+En la app de Android puede faltar el recibo aunque el aviso haya llegado: pasó en
+un Xiaomi bloqueado. Ahí solo vale mirar el móvil.
 """
 
 import sys
