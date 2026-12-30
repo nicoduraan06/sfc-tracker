@@ -13,9 +13,13 @@ export type EventoInstalacion = Event & {
 // es su versionCode; para sacar otra, ver backend/publicar_app.py.
 export const APP_ANDROID = {
   publicada: true,
-  version: 4,
+  version: 5,
   url: `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/descargas/PISALO.apk`,
 };
+// Desde la 1.4 la app se actualiza sola (android/.../Actualizar.java). Si ya no está
+// en el móvil, este enlace descarga el archivo
+export const seActualizaSola = () => versionApp() >= 5;
+export const ENLACE_ACTUALIZAR = `intent://actualizar#Intent;scheme=pisalo;package=es.pisalo.app;S.browser_fallback_url=${encodeURIComponent(APP_ANDROID.url)};end`;
 // ¿Hay que ofrecerla aquí? A quien no la tiene, aunque tenga la web instalada, y a
 // quien tiene una versión anterior
 export const ofrecerApp = () =>

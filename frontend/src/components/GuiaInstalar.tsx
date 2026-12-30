@@ -2,7 +2,7 @@
 
 import { motion } from "motion/react";
 import { useState } from "react";
-import { APP_ANDROID, type Sitio } from "@/lib/instalar";
+import { APP_ANDROID, ENLACE_ACTUALIZAR, seActualizaSola, type Sitio } from "@/lib/instalar";
 import { versionApp } from "@/lib/onesignal";
 
 // Guía para instalar a mano, con los mismos iconos y botones que se ven en el
@@ -157,13 +157,36 @@ function PasosAndroid() {
   );
 }
 
-// La app de Android se descarga y se instala a mano: Android no deja hacerlo sola
+const BOTON_APP =
+  "mb-5 block w-full rounded-full bg-sevilla py-3.5 text-center text-base font-bold text-white transition-transform active:scale-95";
+
+// La primera vez se descarga y se instala a mano: Android no deja hacerlo sola
 function PasosAppAndroid({ actualizar }: { actualizar: boolean }) {
+  if (actualizar && seActualizaSola())
+    return (
+      <>
+        <a href={ENLACE_ACTUALIZAR} className={BOTON_APP}>
+          Actualizar ahora
+        </a>
+        <ol className="flex flex-col gap-4">
+          <Paso n={1} titulo="Toca Actualizar en la ventana que sale">
+            <Nota>La primera vez, el móvil te pedirá permiso: actívalo y vuelve atrás.</Nota>
+          </Paso>
+          <Paso n={2} titulo="Cuando termine, toca Abrir" />
+        </ol>
+        <Nota>
+          ¿No se abre nada?{" "}
+          <a href={APP_ANDROID.url} className="font-semibold underline">
+            Descárgala a mano
+          </a>
+        </Nota>
+      </>
+    );
   return (
     <>
       <a
         href={APP_ANDROID.url}
-        className="mb-5 block w-full rounded-full bg-sevilla py-3.5 text-center text-base font-bold text-white transition-transform active:scale-95"
+        className={BOTON_APP}
       >
         {actualizar ? "Descargar la versión nueva" : "Descargar PÍSALO"}
       </a>
