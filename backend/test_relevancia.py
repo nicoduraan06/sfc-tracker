@@ -3,7 +3,8 @@
 Cuando se cuele una noticia que no toca (o falte una que sí), se añade aquí.
 """
 
-from relevancia import es_del_sevilla, es_publicidad
+from clasificador import es_otro_deporte
+from relevancia import es_de_otra_seccion, es_del_sevilla, es_publicidad
 
 CLAVES = {"agoume", "carmona", "castrin", "ejuke", "fofana", "cardoso", "salas", "guridi"}
 NOMBRES = {"juan iglesias", "isaac romero", "ruben vargas", "miguel sierra", "kike salas"}
@@ -38,9 +39,23 @@ NO = [
     ("Estadio Deportivo", "Wesley Fofana vuelve con el Chelsea", "El central francés", ["Chelsea"], "chelsea"),
 ]
 
+# (titular, enlace, ¿se descarta por la sección o por ser de otro deporte?)
+SECCIONES = [
+    ("Motocross Freestyle (La Puebla de Cazalla - Sevilla)", "https://www.muchodeporte.com/agenda/motocross/", True),
+    ("El MT400 Sevilla consolida su proyección con cerca de 150 tenistas", "https://www.muchodeporte.com/deporte-andaluz/mt400/", True),
+    ('Andrés Jiménez presenta en Carmona su "loca historia del básquet"', "https://www.muchodeporte.com/polideportivo/andres/", True),
+    ("Lucas Bermúdez da el primer triunfo al Betis antes del derbi", "https://www.muchodeporte.com/real-betis/lucas/", True),
+    ("El alcalde ve compatible que Sevilla y Betis compartan La Cartuja", "https://www.muchodeporte.com/real-betis/alcalde/", False),
+    ("Peque, intervenido de su rodilla en Madrid", "https://www.muchodeporte.com/sevilla-fc/peque/", False),
+]
+
 
 def probar() -> int:
     fallos = 0
+    for titular, enlace, fuera in SECCIONES:
+        if (es_otro_deporte(titular) or es_de_otra_seccion(titular, enlace, NOMBRES)) != fuera:
+            fallos += 1
+            print("FALLA sección:", titular)
     for casos, esperado in ((SI, True), (NO, False)):
         for medio, titular, resumen, secciones, texto in casos:
             if es_del_sevilla(titular, resumen, medio, CLAVES, NOMBRES, secciones, texto) != esperado:
@@ -49,7 +64,7 @@ def probar() -> int:
     if not es_publicidad("Cómo los creadores pueden monetizar su pasión con el Programa de Influencers de Temu"):
         fallos += 1
         print("FALLA: se cuela publicidad")
-    print(f"{len(SI) + len(NO) + 1 - fallos} bien, {fallos} mal")
+    print(f"{len(SI) + len(NO) + len(SECCIONES) + 1 - fallos} bien, {fallos} mal")
     return fallos
 
 

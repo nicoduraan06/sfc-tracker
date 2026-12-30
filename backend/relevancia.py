@@ -55,6 +55,22 @@ def es_publicidad(titulo: str) -> bool:
     return re.search(PUBLICIDAD, norm(titulo)) is not None
 
 
+# Secciones de los medios (van en el enlace) que no son de fútbol o son del Betis
+OTRA_SECCION = r"/(agenda|polideportivo|baloncesto|deporte-andaluz|balonmano|motor|tenis)/"
+SECCION_BETIS = r"/(real-betis|betis)/"
+
+
+def es_de_otra_seccion(titulo: str, url: str, nombres: set[str]) -> bool:
+    """El medio la ha puesto en otro deporte, o en la del Betis sin que el titular
+    nombre al Sevilla, a alguien de la plantilla o a un exsevillista."""
+    if re.search(OTRA_SECCION, url):
+        return True
+    t = norm(titulo)
+    return re.search(SECCION_BETIS, url) is not None and not (
+        _habla(t) or re.search(EXSEVILLISTAS, t) or any(n in t for n in nombres)
+    )
+
+
 def _sin_ex(texto: str) -> str:
     return re.sub(EX, " ", texto)
 
