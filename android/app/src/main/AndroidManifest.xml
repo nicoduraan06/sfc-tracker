@@ -29,11 +29,18 @@
             <meta-data
                 android:name="android.support.customtabs.trusted.DEFAULT_URL"
                 android:value="@string/web" />
+            <!-- Las barras del móvil, del color de fondo de la web en claro y en oscuro -->
             <meta-data
                 android:name="android.support.customtabs.trusted.STATUS_BAR_COLOR"
+                android:resource="@color/fondo_claro" />
+            <meta-data
+                android:name="android.support.customtabs.trusted.STATUS_BAR_COLOR_DARK"
                 android:resource="@color/fondo" />
             <meta-data
                 android:name="android.support.customtabs.trusted.NAVIGATION_BAR_COLOR"
+                android:resource="@color/fondo_claro" />
+            <meta-data
+                android:name="android.support.customtabs.trusted.NAVIGATION_BAR_COLOR_DARK"
                 android:resource="@color/fondo" />
 
             <intent-filter>
