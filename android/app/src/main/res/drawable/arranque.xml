@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mientras carga: el icono sobre el fondo, como en la web instalada -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/fondo" />
+    <item>
+        <bitmap
+            android:gravity="center"
+            android:src="@drawable/ic_onesignal_large_icon_default" />
+    </item>
+</layer-list>
