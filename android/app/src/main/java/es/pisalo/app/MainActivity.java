@@ -14,7 +14,7 @@ import com.onesignal.OneSignal;
  * es (?movil=) para que la web lo vincule con la cuenta que tenga la sesión abierta.
  */
 public class MainActivity extends LauncherActivity {
-    private static final long ESPERA_MAXIMA_MS = 4000;
+    private static final long ESPERA_MAXIMA_MS = 10000;
 
     private final Handler reloj = new Handler(Looper.getMainLooper());
 
