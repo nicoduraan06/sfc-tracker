@@ -30,7 +30,7 @@ El nombre viene de la famosa frase de Carlos Bilardo en el banquillo del Sevilla
 ## Qué hace
 
 - **Partidos en directo.** Marcador, reloj, cronología, VAR, alineación y tanda de penaltis, con la clasificación de LaLiga moviéndose según los resultados del momento.
-- **Avisos push.** Convocatoria, alineación, goles, expulsiones, final, fichajes y sorteos. Cada persona elige cuáles quiere.
+- **Avisos push.** Convocatoria, alineación, goles, expulsiones, final, fichajes, sorteos y la tirada gratis del día. Cada persona elige cuáles quiere.
 - **Porra con cuotas.** Boletos simples y combinados sobre resultado, goles, jugadores, córners o tarjetas. Sin dinero real: se juega con puntos.
 - **Ligas privadas.** Se entra con un código y cada 5 partidos se reparten premios.
 - **Gachapón y álbum.** Una máquina en 3D que da cartas de momentos históricos, con rarezas, brillos holográficos y páginas que completar.

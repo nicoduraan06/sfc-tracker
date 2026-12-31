@@ -60,7 +60,7 @@ export async function guardarCandidatos(sb: SupabaseClient, partidoId: string, d
 }
 
 const HORA = 3600_000;
-const horaMadrid = () => Number(new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", hour: "numeric", hourCycle: "h23" }).format());
+export const horaMadrid = () => Number(new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", hour: "numeric", hourCycle: "h23" }).format());
 
 // Cierra la votación si ya han votado casi todos y, con ella cerrada, avisa del
 // ganador. De madrugada no: espera a las 9

@@ -1,6 +1,7 @@
 // Avisos push lo más en directo posible: convocatoria (en cuanto la publica el
 // club en sevillafc.es), porra sin hacer 1 h antes, alineación, inicio, goles, VAR, expulsiones de los dos equipos y
-// final. También el mercado de fichajes (fichajesServidor.ts).
+// final. También el mercado de fichajes (fichajesServidor.ts) y, a las 10:00, la
+// tirada gratis del gachapón.
 // cron-job.org llama a esta dirección cada minuto; la función responde
 // al momento y, después, revisa el partido 3 veces (cada 20 s). Si no hay
 // partido cerca, solo mira si ha salido la convocatoria.
@@ -28,7 +29,7 @@ import { getConvocatoria, getOnceOficial } from "@/lib/listaConvocatoria";
 import { buscarPartidoEspn, getDirecto, type Directo } from "@/lib/directo";
 import { nombreCorto } from "@/lib/equipos";
 import { seguirMercado } from "@/lib/fichajesServidor";
-import { anunciarMvp, guardarCandidatos } from "@/lib/mvpServidor";
+import { anunciarMvp, guardarCandidatos, horaMadrid } from "@/lib/mvpServidor";
 import {
   COMPETICION_CORTA,
   posiblesRivales,
@@ -47,6 +48,7 @@ const REVISIONES = 3; // por llamada
 const PAUSA = 20_000; // entre revisiones
 const VENTANA_CONVOCATORIA = 30 * 3600_000; // sale 24-25 h antes del partido
 const VENTANA_PORRA = 60; // minutos antes del partido: aviso de porra sin hacer
+const HORA_TIRADA = 10; // hora de Madrid: se renueva a las 00:00, pero de madrugada no se avisa
 // La alineación sale 1 h - 1 h 30 antes: se vigila desde 2 h antes
 
 type Partido = { id: string; fecha: string; es_local: boolean; estado: string };
@@ -260,6 +262,28 @@ async function avisarPorraPendiente(sb: SupabaseClient) {
   return { porra: ok ? `avisados ${sinPorra.length}` : "error al enviar" };
 }
 
+// La tirada gratis del gachapón, una vez al día a quien aún no la ha usado
+async function avisarTiradaGratis(sb: SupabaseClient) {
+  const hoy = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" });
+  const clave = `tirada_gratis:${hoy}`;
+  const { data: ids, error } = await sb.rpc("sin_tirada_gratis");
+  if (error) return { tirada: error.message };
+  if (!ids?.length) return { tirada: "nadie pendiente" };
+  const { data: nuevo } = await sb
+    .from("notificaciones_enviadas")
+    .upsert({ clave }, { onConflict: "clave", ignoreDuplicates: true })
+    .select();
+  if (!nuevo?.length) return { tirada: "ya avisada" };
+  const aviso = {
+    clave,
+    titulo: "🎁 Ya tienes tu tirada gratis",
+    texto: "Entra en el gachapón y descubre qué carta te toca hoy.",
+  };
+  const ok = await enviar(aviso, ids as string[], `${WEB}/gachapon`);
+  if (!ok) await sb.from("notificaciones_enviadas").delete().eq("clave", clave);
+  return { tirada: ok ? `avisados ${ids.length}` : "error al enviar" };
+}
+
 // La alineación en cuanto la publica el club en su crónica en directo (sale
 // antes que en ESPN). Misma clave que la de ESPN: solo llega una de las dos.
 async function avisarOnceOficial(sb: SupabaseClient, partido: Partido & { rival: string }) {
@@ -403,6 +427,14 @@ export async function GET(req: Request) {
     const r = await seguirMercado(sb, enviar, WEB, minuto).catch((e) => ({ error: String(e) }));
     if (r) console.log("avisos-directo mercado", JSON.stringify(r));
   });
+
+  // Cada 5 minutos dentro de esa hora, por si falla el primer intento
+  if (minuto % 5 === 0 && horaMadrid() === HORA_TIRADA) {
+    after(async () => {
+      const r = await avisarTiradaGratis(sb).catch((e) => ({ error: String(e) }));
+      console.log("avisos-directo tirada", JSON.stringify(r));
+    });
+  }
 
   // Sin partido cerca basta con mirar cada 5 minutos: así se gasta mucha menos
   // CPU de Vercel (el plan gratuito da 4 h al mes y esto corre cada minuto)
