@@ -3,10 +3,9 @@
 import { AnimatePresence } from "motion/react";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import GuiaInstalar from "@/components/GuiaInstalar";
 import {
-  APP_ANDROID,
   EVENTO_INSTALABLE,
   EVENTO_INSTALAR,
   avisoDeChrome,
@@ -18,8 +17,9 @@ import {
 } from "@/lib/instalar";
 import { versionApp } from "@/lib/onesignal";
 
-// Cada versión de la app de Android se ofrece aunque se descartara la anterior
-const clave = () => (ofrecerApp() ? `pisalo:app-descartada-${APP_ANDROID.version}` : "sfc-instalar-descartado");
+// La crucecita la quita solo por esta vez: vuelve al entrar de nuevo, o al volver
+// a la pestaña después de este rato
+const RATO = 5 * 60_000;
 // Aquí no se ofrece: la sala va a pantalla completa
 const SIN_AVISO = ["/gachapon"];
 
@@ -34,12 +34,9 @@ export default function InstalarApp() {
   // Tras aceptar, Chrome la instala en segundo plano y puede tardar un rato
   const [instalando, setInstalando] = useState(false);
 
+  const cerrada = useRef(false);
   const cerrar = useCallback(() => {
-    try {
-      localStorage.setItem(clave(), "1");
-    } catch {
-      /* sin almacenamiento disponible */
-    }
+    cerrada.current = true;
     setVisible(false);
   }, []);
 
@@ -75,14 +72,8 @@ export default function InstalarApp() {
         if (ofrecerApp()) setGuia("app-android");
       }
       if (estaInstalada() && !ofrecerApp()) return;
-      let descartado = false;
-      try {
-        descartado = Boolean(localStorage.getItem(clave()));
-      } catch {
-        /* sin almacenamiento disponible: seguimos igualmente */
-      }
       setConBoton(avisoDeChrome() !== null);
-      if (!descartado && (dondeEstoy() !== "ordenador" || avisoDeChrome())) setVisible(true);
+      if (!cerrada.current && (dondeEstoy() !== "ordenador" || avisoDeChrome())) setVisible(true);
     };
     const t = setTimeout(mirar, 0);
     const alInstalar = () => {
@@ -90,11 +81,22 @@ export default function InstalarApp() {
       setGuia(null);
     };
 
+    let salio = 0;
+    const alVolver = () => {
+      if (document.hidden) salio = Date.now();
+      else if (salio && Date.now() - salio > RATO) {
+        cerrada.current = false;
+        mirar();
+      }
+    };
+
+    document.addEventListener("visibilitychange", alVolver);
     window.addEventListener(EVENTO_INSTALABLE, mirar);
     window.addEventListener(EVENTO_INSTALAR, instalar);
     window.addEventListener("appinstalled", alInstalar);
     return () => {
       clearTimeout(t);
+      document.removeEventListener("visibilitychange", alVolver);
       window.removeEventListener(EVENTO_INSTALABLE, mirar);
       window.removeEventListener(EVENTO_INSTALAR, instalar);
       window.removeEventListener("appinstalled", alInstalar);
