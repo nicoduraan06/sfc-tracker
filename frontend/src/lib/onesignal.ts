@@ -72,7 +72,7 @@ export type ResultadoAvisos = "activos" | "cancelado" | "bloqueados" | "sin-alta
 
 const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-function conPlazo<T>(p: Promise<T>, ms: number): Promise<T | "plazo"> {
+export function conPlazo<T>(p: Promise<T>, ms: number): Promise<T | "plazo"> {
   return Promise.race([p, esperar(ms).then(() => "plazo" as const)]);
 }
 

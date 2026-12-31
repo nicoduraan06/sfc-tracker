@@ -2,8 +2,8 @@
 
 import Script from "next/script";
 import { useEffect } from "react";
-import { desvincularApp, guardarMovilDeLaApp, vincularApp } from "@/lib/appAndroid";
-import { getOneSignal, suscritoWeb, terminarAlta } from "@/lib/onesignal";
+import { apagarChrome, desvincularApp, guardarMovilDeLaApp, vincularApp } from "@/lib/appAndroid";
+import { conPlazo, getOneSignal, terminarAlta } from "@/lib/onesignal";
 import { useUsuario } from "@/lib/useUsuario";
 
 export default function OneSignalInit() {
@@ -19,12 +19,12 @@ export default function OneSignalInit() {
       .then(async (OneSignal) => {
         if (!OneSignal) return;
         if (!id) return OneSignal.logout();
-        await OneSignal.login(id);
-        // Los avisos llegan por la app: los de Chrome saldrían repetidos
+        const entrar = OneSignal.login(id);
         if ((await app) === "vinculada") {
-          if (suscritoWeb(OneSignal)) await OneSignal.User.PushSubscription.optOut();
-          return;
+          await conPlazo(entrar, 10_000).catch(() => null); // aunque falle, Chrome se apaga igual
+          return apagarChrome(OneSignal);
         }
+        await entrar;
         await terminarAlta(OneSignal);
       })
       .catch((error) => console.warn("OneSignal", error));

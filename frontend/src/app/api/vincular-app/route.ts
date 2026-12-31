@@ -1,7 +1,8 @@
 // La app de Android abre la web con ?movil=<su suscripción de OneSignal>. Aquí esa
 // suscripción pasa a la cuenta que tenga la sesión abierta (POST), y así le llegan
 // sus avisos, o deja de ser de nadie (DELETE: cerró sesión o los desactivó). La app
-// pregunta con GET de quién es al abrirse (Cuenta.java).
+// pregunta con GET de quién es al abrirse (Cuenta.java). PUT apaga los avisos que
+// tenía ese mismo móvil en Chrome, para que no lleguen dobles.
 
 import { createClient } from "@supabase/supabase-js";
 
@@ -9,13 +10,13 @@ export const dynamic = "force-dynamic";
 
 const API = "https://api.onesignal.com/apps/f09f9903-075f-486d-aac1-773b12f9e475";
 
-type Suscripcion = { id: string; enabled?: boolean; notification_types?: number };
+type Suscripcion = { id: string; type?: string; enabled?: boolean; notification_types?: number };
 
-const pedir = (ruta: string, method: string, usuario?: string) =>
+const pedir = (ruta: string, method: string, usuario?: string, cuerpo?: object) =>
   fetch(`${API}/${ruta}`, {
     method,
     headers: { Authorization: `Key ${process.env.ONESIGNAL_API_KEY}`, "Content-Type": "application/json" },
-    body: usuario && JSON.stringify({ identity: { external_id: usuario } }),
+    body: cuerpo ? JSON.stringify(cuerpo) : usuario && JSON.stringify({ identity: { external_id: usuario } }),
     cache: "no-store",
   }).catch(() => null);
 
@@ -32,6 +33,11 @@ const esMovil = (movil: unknown): movil is string =>
 async function leerMovil(req: Request) {
   const { movil, version } = ((await req.json().catch(() => null)) ?? {}) as { movil?: unknown; version?: unknown };
   return esMovil(movil) ? { movil, version: Number.isInteger(version) ? (version as number) : 1 } : null;
+}
+
+async function suscripcionesDe(usuario: string): Promise<Suscripcion[]> {
+  const u = await pedir(`users/by/external_id/${usuario}`, "GET");
+  return u?.ok ? ((await u.json()).subscriptions ?? []) : [];
 }
 
 const conectar = () =>
@@ -63,8 +69,7 @@ export async function POST(req: Request) {
   if (r?.status === 404) return Response.json({ vinculado: false }, { status: 410 });
   if (!r?.ok) return Response.json({ vinculado: false }, { status: 502 });
 
-  const u = await pedir(`users/by/external_id/${auth.user.id}`, "GET");
-  const suscripciones: Suscripcion[] = u?.ok ? ((await u.json()).subscriptions ?? []) : [];
+  const suscripciones = await suscripcionesDe(auth.user.id);
   const app = suscripciones.find((s) => s.id === movil);
   if (app && (app.enabled === false || (app.notification_types ?? 1) <= 0)) {
     return Response.json({ vinculado: false }, { status: 410 });
@@ -72,6 +77,27 @@ export async function POST(req: Request) {
   const { error } = await sb.from("apps_android").upsert({ movil, usuario_id: auth.user.id, version });
   if (error) return Response.json({ vinculado: false }, { status: 502 });
   return Response.json({ vinculado: true });
+}
+
+export async function PUT(req: Request) {
+  const token = req.headers.get("authorization")?.replace(/^Bearer /, "");
+  if (!token) return Response.json({ error: "sin sesión" }, { status: 401 });
+  const { movil, web } = ((await req.json().catch(() => null)) ?? {}) as { movil?: unknown; web?: unknown };
+  if (!esMovil(movil) || !esMovil(web)) return Response.json({ error: "falta el móvil" }, { status: 400 });
+  const { data: auth } = await conectar().auth.getUser(token);
+  if (!auth.user) return Response.json({ error: "sin sesión" }, { status: 401 });
+
+  // Solo la suya, y solo si la app ya recibe: nadie se queda sin avisos por esto
+  const suyas = await suscripcionesDe(auth.user.id);
+  const app = suyas.find((s) => s.id === movil && s.type === "AndroidPush" && s.enabled);
+  const chrome = suyas.find((s) => s.id === web && s.type === "ChromePush");
+  if (!app || !chrome) return Response.json({ error: "no es de esta cuenta" }, { status: 409 });
+  if (chrome.enabled) {
+    const cuerpo = { subscription: { enabled: false, notification_types: -2 } };
+    const r = await pedir(`subscriptions/${web}`, "PATCH", undefined, cuerpo);
+    if (!r?.ok) return Response.json({ error: "no se pudo apagar" }, { status: 502 });
+  }
+  return new Response(null, { status: 204 });
 }
 
 // Sin sesión, porque se llama cuando ya se ha cerrado: el identificador del móvil

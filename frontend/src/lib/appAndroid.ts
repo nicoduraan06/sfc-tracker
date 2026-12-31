@@ -1,4 +1,12 @@
-import { apuntarApp, avisosDesactivados, movilApp, versionApp } from "@/lib/onesignal";
+import {
+  apuntarApp,
+  avisosDesactivados,
+  conPlazo,
+  movilApp,
+  suscritoWeb,
+  versionApp,
+  type OneSignalApi,
+} from "@/lib/onesignal";
 import { supabase } from "@/lib/supabase";
 
 // La app de Android (carpeta android/) abre la web con ?app=<versión>&movil=<su
@@ -40,6 +48,26 @@ export async function vincularApp(): Promise<"vinculada" | "pendiente" | "no"> {
   if (r?.status !== 410 || abiertaDesdeLaApp) return "pendiente";
   apuntarApp(null, null);
   return "no";
+}
+
+// Los avisos llegan por la app: los de Chrome saldrían repetidos. OneSignal no siempre
+// los apaga desde aquí (tarda, o ya no ve el permiso), así que se pide también al servidor.
+const CLAVE_APAGADO = "pisalo:chrome-apagado";
+export async function apagarChrome(os: OneSignalApi) {
+  const web = os.User.PushSubscription.id;
+  const movil = movilApp();
+  if (!web || !movil) return;
+  const activo = suscritoWeb(os);
+  if (activo) await conPlazo(os.User.PushSubscription.optOut(), 10_000).catch(() => null);
+  if (!activo && localStorage.getItem(CLAVE_APAGADO) === web) return;
+  const { data } = await supabase.auth.getSession();
+  if (!data.session) return;
+  const r = await fetch("/api/vincular-app", {
+    method: "PUT",
+    headers: { Authorization: `Bearer ${data.session.access_token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ movil, web }),
+  }).catch(() => null);
+  if (r?.ok) localStorage.setItem(CLAVE_APAGADO, web);
 }
 
 // Al cerrar sesión o desactivar los avisos: este móvil deja de ser de la cuenta
