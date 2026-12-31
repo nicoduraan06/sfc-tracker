@@ -162,6 +162,8 @@ const BOTON_APP =
 
 // La primera vez se descarga y se instala a mano: Android no deja hacerlo sola
 function PasosAppAndroid({ actualizar }: { actualizar: boolean }) {
+  // Los pasos salen al tocar Descargar: el mensaje de Chrome dura unos segundos
+  const [descargada, setDescargada] = useState(false);
   if (actualizar && seActualizaSola())
     return (
       <>
@@ -182,37 +184,49 @@ function PasosAppAndroid({ actualizar }: { actualizar: boolean }) {
         </Nota>
       </>
     );
+  if (!descargada)
+    return (
+      <>
+        <a href={APP_ANDROID.url} onClick={() => setDescargada(true)} className={BOTON_APP}>
+          {actualizar ? "Descargar la versión nueva" : "Descargar PÍSALO"}
+        </a>
+        <p className="-mt-2 text-center text-xs text-texto-3">Después te decimos qué tocar</p>
+      </>
+    );
   return (
     <>
-      <a
-        href={APP_ANDROID.url}
-        className={BOTON_APP}
-      >
-        {actualizar ? "Descargar la versión nueva" : "Descargar PÍSALO"}
-      </a>
       <ol className="flex flex-col gap-4">
-        <Paso n={1} titulo="Cuando termine, toca Abrir">
-          <Nota>Si no sale, está en las descargas del móvil: PISALO.apk</Nota>
+        <Paso n={1} titulo="Cuando termine de descargarse, toca Abrir">
+          <span className="mt-2 flex items-center justify-between gap-3 rounded-xl bg-superficie-3 px-3.5 py-2.5 font-semibold">
+            PISALO.apk
+            <span className="text-[#3d8bff]">Abrir</span>
+          </span>
+          <div className="mt-2 rounded-xl p-3 ring-1 ring-borde">
+            <p className="font-semibold">¿Ya no sale el mensaje?</p>
+            <p className="mt-1 text-xs leading-snug text-texto-2">
+              Baja las notificaciones del móvil y toca <strong>PISALO.apk</strong>.
+            </p>
+            <p className="mt-1 text-xs leading-snug text-texto-2">
+              O en el menú <strong>⋮</strong> de Chrome, entra en <strong>Descargas</strong> y tócala ahí.
+            </p>
+          </div>
         </Paso>
-        <Paso n={2} titulo="Si te lo pide, permite instalar desde aquí">
-          <Nota>
-            Toca <strong>Ajustes</strong>, activa el permiso y vuelve atrás. Sale porque la app no viene de Play Store.
-          </Nota>
+        <Paso n={2} titulo="Si te pide permiso, actívalo y vuelve atrás">
+          <Nota>Es normal: sale porque la app no viene de Play Store.</Nota>
         </Paso>
         <Paso n={3} titulo={actualizar ? "Toca Actualizar" : "Toca Instalar"}>
           <Nota>
             Si Play Protect quiere analizarla, dale a <strong>Analizar app</strong>.
           </Nota>
         </Paso>
-        {!actualizar && (
-          <>
-            <Paso n={4} titulo="Ábrela y permite los avisos" />
-            <Paso n={5} titulo="¿Ya tenías PÍSALO? Borra el icono antiguo">
-              <Nota>Mantenlo pulsado y toca Desinstalar. Así te quedas solo con la app, y no pierdes nada.</Nota>
-            </Paso>
-          </>
-        )}
+        {!actualizar && <Paso n={4} titulo="Ábrela y permite los avisos" />}
       </ol>
+      <p className="mt-4 text-center text-xs text-texto-3">
+        ¿No se ha descargado?{" "}
+        <a href={APP_ANDROID.url} className="font-semibold underline">
+          Descargar otra vez
+        </a>
+      </p>
     </>
   );
 }
