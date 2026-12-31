@@ -13,6 +13,7 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178c6?logo=typescript&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-0ea5e9?logo=tailwindcss&logoColor=white)
 ![Three.js](https://img.shields.io/badge/Three.js-000?logo=threedotjs)
+![Android](https://img.shields.io/badge/Android-34a853?logo=android&logoColor=white)
 ![Python](https://img.shields.io/badge/Python_3.12-3776ab?logo=python&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-1c1c1c?logo=supabase)
 
@@ -24,7 +25,7 @@
 | **Ligas de amigos** | **Logros** | **Calendario** |
 | <img src="docs/liga.webp" width="250" alt="Clasificación de una liga privada"> | <img src="docs/logros.webp" width="250" alt="Medallas conseguidas y por conseguir"> | <img src="docs/calendario.webp" width="250" alt="Próximos partidos del Sevilla"> |
 
-El nombre viene de la famosa frase de Carlos Bilardo en el banquillo del Sevilla. Es una PWA: se instala en Android y en iPhone, manda avisos y se actualiza sola. Funciona entera con planes gratuitos.
+El nombre viene de la famosa frase de Carlos Bilardo en el banquillo del Sevilla. En Android tiene su propia app y en iPhone se instala como PWA. En los dos manda avisos. Funciona entera con planes gratuitos.
 
 ## Qué hace
 
@@ -59,7 +60,7 @@ flowchart LR
     DB[(Supabase<br/>PostgreSQL + Auth)]
     CRON[cron-job.org<br/>cada minuto]
     PUSH[OneSignal]
-    APP([App en el móvil])
+    APP([App de Android<br/>o PWA])
 
     FD & ESPN & TM & RSS & ODDS --> PY --> DB
     CRON --> API
@@ -79,6 +80,8 @@ Los datos que cambian despacio los guardan los scripts de Python. Lo que no pued
 
 **La economía vive en la base de datos.** Tirar del gachapón, cobrar un premio o cerrar una ronda son funciones de PostgreSQL: o se completan enteras o no pasa nada, y el azar no lo decide el cliente. Los premios no se pueden cobrar dos veces aunque un script se repita.
 
+**Una app de Android que no duplica la web.** Android retrasaba los avisos web con el móvil en reposo, así que la app los recibe de forma nativa con prioridad alta. El resto es la misma web a pantalla completa (Trusted Web Activity): los cambios llegan a todos sin publicar otra versión. Se distribuye fuera de Play Store: cuando hay versión nueva, la descarga ella misma y abre el instalador de Android.
+
 **3D que no castiga al móvil.** Three.js se descarga solo cuando hace falta. Si el teléfono pierde la gráfica o no puede con la escena, la tirada continúa con una versión en 2D. A los móviles con poca memoria se les quitan desenfoques y 3D de adorno, con el mismo diseño.
 
 **Preparada para que fallen los demás.** Cada fuente externa se sincroniza por separado: si una se cae, las otras siguen, y la que falló se reintenta. Las notificaciones que no llegan a activarse quedan registradas con su motivo.
@@ -97,10 +100,11 @@ Los datos que cambian despacio los guardan los scripts de Python. Lo que no pued
 | | |
 | --- | --- |
 | **Frontend** | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS, Motion |
+| **Android** | Java, Trusted Web Activity y SDK nativo de OneSignal |
 | **3D** | Three.js con React Three Fiber |
 | **Backend** | Rutas de API de Next.js, Python 3.12, funciones PL/pgSQL |
 | **Datos** | PostgreSQL en Supabase, con Auth, Storage y RLS |
-| **Avisos** | OneSignal (Web Push) |
+| **Avisos** | OneSignal: nativos en Android y Web Push en el resto |
 | **Automatización** | GitHub Actions y cron-job.org |
 | **Alojamiento** | Vercel |
 
@@ -115,6 +119,7 @@ backend/
   sync_*.py         una tarea de sincronización por archivo
   cuotas.py         modelo de goles esperados
   sql/              migraciones de la base de datos, numeradas
+android/            app de Android: arranque, avisos y actualizaciones
 .github/workflows/  sincronización programada
 ```
 
@@ -139,6 +144,8 @@ python sync_all.py
 | --- | --- |
 | `frontend/.env.local` | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `SUPABASE_SECRET_KEY`, `ONESIGNAL_API_KEY`, `CRON_SECRET` |
 | `backend/.env` | `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `FOOTBALL_DATA_KEY`, `ONESIGNAL_API_KEY`, `ODDS_API_KEY` |
+
+La app de Android se construye desde `android/` con `./gradlew assembleRelease`. Hacen falta una firma propia y el `google-services.json` de Firebase, que no están en el repositorio.
 
 Comprobaciones:
 
