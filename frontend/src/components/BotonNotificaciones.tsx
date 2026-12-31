@@ -130,7 +130,7 @@ export default function BotonNotificaciones({ conPreferencias = true }: { conPre
       const activos = d.dispositivos.filter((x) => x.activo).length;
       const apagados = Object.entries(d.preferencias ?? {})
         .filter(([, v]) => v === false)
-        .map(([k]) => ({ avisos_directo: "partido", avisos_porra: "porra", avisos_club: "club" })[k] ?? k);
+        .map(([k]) => ({ avisos_directo: "partido", avisos_porra: "porra", avisos_club: "club", avisos_gachapon: "tirada gratis" })[k] ?? k);
 
       const lineas: string[] = [];
       if (!este) lineas.push("Este móvil no estaba vinculado a tu cuenta. Ya lo he vinculado: vuelve a probar en unos segundos.");

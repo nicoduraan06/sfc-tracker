@@ -32,7 +32,7 @@ export async function POST(req: Request) {
 
   const { data: prefs } = await sb
     .from("usuarios")
-    .select("avisos_directo, avisos_porra, avisos_club")
+    .select("avisos_directo, avisos_porra, avisos_club, avisos_gachapon")
     .eq("id", id)
     .maybeSingle();
 
